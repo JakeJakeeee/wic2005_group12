@@ -1,0 +1,55 @@
+site:
+  name: Teras-Hub
+  ipv4-block: 10.83.0.0/16
+  ipv6-block: fd00:4883::/32
+
+tenant:
+  - name: startup
+    role: tenant
+    vni: 100
+    subnet: 10.83.10.0/24
+
+  - name: research
+    role: tenant
+    vni: 200
+    subnet: 10.83.10.0/24
+
+  - name: building-systems
+    role: building
+    vni: 999
+    subnet: 10.83.99.0/24
+
+policy:
+  - name: allow-startup-https
+    source-tenant: startup
+    dest-tenant: startup
+    protocol: tcp
+    port: 443
+    action: permit
+
+  - name: allow-research-ssh
+    source-tenant: research
+    dest-tenant: research
+    protocol: tcp
+    port: 22
+    action: permit
+
+  - name: allow-building-sensors
+    source-tenant: building-systems
+    dest-tenant: building-systems
+    protocol: udp
+    port: 514
+    action: permit
+
+  - name: deny-startup-to-building
+    source-tenant: startup
+    dest-tenant: building-systems
+    protocol: icmp
+    action: deny
+
+  - name: deny-research-to-building
+    source-tenant: research
+    dest-tenant: building-systems
+    protocol: icmp
+    port: 80
+    action: deny

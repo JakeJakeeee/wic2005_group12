@@ -1,0 +1,39 @@
+1. Checking YANG schema (pyang --strict)
+[OK] pyang --strict passed
+
+2. Checking valid intent
+[PASS] C1/teras.yaml is valid.
+
+3. Checking invalid intents (from created bad file)
+[REJECTED] C1/tests/bad-building-access.yaml failed YANG validation:
+libyang err : Invalid policy: no tenant may ever be permitted to reach building systems. (/intent:teras-hub/policy[name='deny-startup-to-building'])
+libyang err : Invalid policy: cross-tenant permit rules are forbidden. (/intent:teras-hub/policy[name='deny-startup-to-building'])
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpfeqjlbvd.json".
+[OK] C1/tests/bad-building-access.yaml was correctly rejected.
+
+[REJECTED] C1/tests/bad-duplicate-vni.yaml failed YANG validation:
+libyang err : Unique data leaf(s) "vni" not satisfied in "/intent:teras-hub/tenant[name='startup']" and "/intent:teras-hub/tenant[name='research']". (/intent:teras-hub/tenant[name='research'])
+YANGLINT[E]: Failed to parse input data file "/tmp/tmp4eudegea.json".
+[OK] C1/tests/bad-duplicate-vni.yaml was correctly rejected.
+
+[REJECTED] C1/tests/bad-port-on-icmp.yaml failed YANG validation:
+libyang err : When condition "../protocol = 'tcp' or ../protocol = 'udp'" not satisfied. (/intent:teras-hub/policy[name='deny-research-to-building']/port)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmp46st82rt.json".
+[OK] C1/tests/bad-port-on-icmp.yaml was correctly rejected.
+
+[REJECTED] C1/tests/bad-unknown-tenant.yaml failed YANG validation:
+libyang err : Invalid leafref value "ghost-tenant" - no target instance "../../tenant/name" with the same value. (/intent:teras-hub/policy[name='deny-startup-to-building']/source-tenant)
+libyang err : Invalid leafref value "ghost-tenant" - no target instance "../../tenant/name" with the same value. (/intent:teras-hub/policy[name='allow-startup-https']/source-tenant)
+libyang err : Invalid policy: cross-tenant permit rules are forbidden. (/intent:teras-hub/policy[name='allow-startup-https'])
+YANGLINT[E]: Failed to parse input data file "/tmp/tmppel1huv1.json".
+[OK] C1/tests/bad-unknown-tenant.yaml was correctly rejected.
+
+[REJECTED] C1/tests/bad-wrong-prefix.yaml failed YANG validation:
+libyang err : Unsatisfied pattern - "10.99.10.0/24" does not conform to "10\.83\..*". (/intent:teras-hub/tenant[name='startup']/subnet) (line 14)
+libyang err : Unsatisfied pattern - "10.99.10.0/24" does not conform to "10\.83\..*". (/intent:teras-hub/tenant[name='research']/subnet) (line 20)
+libyang err : Mandatory node "subnet" instance does not exist. (/intent:teras-hub/tenant[name='research'])
+libyang err : Mandatory node "subnet" instance does not exist. (/intent:teras-hub/tenant[name='startup'])
+YANGLINT[E]: Failed to parse input data file "/tmp/tmp9ldxhb2o.json".
+[OK] C1/tests/bad-wrong-prefix.yaml was correctly rejected.
+
+=== Summary: 7 passed, 0 failed ===
