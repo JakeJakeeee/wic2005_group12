@@ -1,0 +1,149 @@
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+*** Error setting resource limits. Mininet's performance may be affected.
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-arptables = 1 
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-iptables = 1 
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1 
+
+*** Underlay (bond) on hv1
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv1-sw1 down
+  ip link set hv1-sw1 master bond0
+  ip link set hv1-sw2 down
+  ip link set hv1-sw2 master bond0
+  ip link set bond0 type bond primary hv1-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.1/24 dev bond0
+
+*** Underlay (bond) on hv2
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv2-sw1 down
+  ip link set hv2-sw1 master bond0
+  ip link set hv2-sw2 down
+  ip link set hv2-sw2 master bond0
+  ip link set bond0 type bond primary hv2-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.2/24 dev bond0
+
+*** Underlay (bond) on hv3
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv3-sw1 down
+  ip link set hv3-sw1 master bond0
+  ip link set hv3-sw2 down
+  ip link set hv3-sw2 master bond0
+  ip link set bond0 type bond primary hv3-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.3/24 dev bond0
+
+*** VTEP commands on hv1 (10.83.0.1), tenants: building-systems, research, startup
+  ip link add br999 type bridge
+  ip link set br999 up
+  ip link add vxlan999 type vxlan id 999 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan999 master br999
+  ip link set vxlan999 up
+  ip link set hv1-cam1 master br999
+  ip link set hv1-cam1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.3
+  ip link add br200 type bridge
+  ip link set br200 up
+  ip link add vxlan200 type vxlan id 200 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan200 master br200
+  ip link set vxlan200 up
+  ip link set hv1-rs1 master br200
+  ip link set hv1-rs1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan200 dst 10.83.0.2
+  ip link add br100 type bridge
+  ip link set br100 up
+  ip link add vxlan100 type vxlan id 100 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan100 master br100
+  ip link set vxlan100 up
+  ip link set hv1-st1 master br100
+  ip link set hv1-st1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.2
+
+*** VTEP commands on hv2 (10.83.0.2), tenants: research, startup
+  ip link add br200 type bridge
+  ip link set br200 up
+  ip link add vxlan200 type vxlan id 200 local 10.83.0.2 dstport 4789 dev bond0
+  ip link set vxlan200 master br200
+  ip link set vxlan200 up
+  ip link set hv2-rs2 master br200
+  ip link set hv2-rs2 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan200 dst 10.83.0.1
+  ip link add br100 type bridge
+  ip link set br100 up
+  ip link add vxlan100 type vxlan id 100 local 10.83.0.2 dstport 4789 dev bond0
+  ip link set vxlan100 master br100
+  ip link set vxlan100 up
+  ip link set hv2-st2 master br100
+  ip link set hv2-st2 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.1
+
+*** VTEP commands on hv3 (10.83.0.3), tenants: building-systems
+  ip link add br999 type bridge
+  ip link set br999 up
+  ip link add vxlan999 type vxlan id 999 local 10.83.0.3 dstport 4789 dev bond0
+  ip link set vxlan999 master br999
+  ip link set vxlan999 up
+  ip link set hv3-cctv1 master br999
+  ip link set hv3-cctv1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.1
+
+Backup mechanism: bond
+Hypervisors: hv1 10.83.0.1, hv2 10.83.0.2, hv3 10.83.0.3
+Tenant startup (VNI 100): st1 10.83.10.1 on hv1, st2 10.83.10.2 on hv2
+Tenant research (VNI 200): rs1 10.83.10.1 on hv1, rs2 10.83.10.2 on hv2
+Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on hv3
+=== C2 demo: why the underlay MTU must be bigger than 1500 ===
+=== 0. MTUs now: tenant devices 1500, underlay (hv + switch ports) 9000 ===
+2: st1-eth0@if4: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 02:00:00:64:00:01 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+2: hv1-sw1@if56: <BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP> mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
+    link/ether 16:c4:5e:ba:80:03 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+56: sw1-eth1@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 9000 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
+    link/ether 92:f1:b2:af:ec:29 brd ff:ff:ff:ff:ff:ff link-netnsid 1
+=== 1. Small ping (100 bytes) st1 -> st2: works ===
+PING 10.83.10.2 (10.83.10.2) 100(128) bytes of data.
+108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.165 ms
+108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.195 ms
+
+--- 10.83.10.2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1016ms
+rtt min/avg/max/mdev = 0.165/0.180/0.195/0.015 ms
+=== 2. Full-size ping (1472 + 28 = 1500 bytes, do not fragment) st1 -> st2: works, because 1500 + 50 VXLAN = 1550 fits in 9000 ===
+PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
+1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.192 ms
+1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.177 ms
+
+--- 10.83.10.2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1016ms
+rtt min/avg/max/mdev = 0.177/0.184/0.192/0.007 ms
+=== 3. Misconfigure: lower ONLY the switch ports to 1500 (hv ports stay 9000) ===
+56: sw1-eth1@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
+    link/ether 92:f1:b2:af:ec:29 brd ff:ff:ff:ff:ff:ff link-netnsid 1
+2: hv1-sw1@if56: <BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP> mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
+    link/ether 16:c4:5e:ba:80:03 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+=== 4. Small ping still works -> the network LOOKS fine ===
+PING 10.83.10.2 (10.83.10.2) 100(128) bytes of data.
+108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.052 ms
+108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.216 ms
+
+--- 10.83.10.2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1007ms
+rtt min/avg/max/mdev = 0.052/0.134/0.216/0.082 ms
+=== 5. Full-size ping now fails silently: 1550-byte VXLAN packets are dropped at the switch = MTU black hole ===
+PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
+
+--- 10.83.10.2 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1013ms
+
+=== 6. Fix: put the switch ports back to 9000 -> full-size ping works again ===
+PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
+1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.198 ms
+1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.297 ms
+
+--- 10.83.10.2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1022ms
+rtt min/avg/max/mdev = 0.198/0.247/0.297/0.049 ms
