@@ -1,0 +1,125 @@
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+*** Error setting resource limits. Mininet's performance may be affected.
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-arptables = 1 
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-iptables = 1 
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1 
+
+*** Underlay (bond) on hv1
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv1-sw1 down
+  ip link set hv1-sw1 master bond0
+  ip link set hv1-sw2 down
+  ip link set hv1-sw2 master bond0
+  ip link set bond0 type bond primary hv1-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.1/24 dev bond0
+
+*** Underlay (bond) on hv2
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv2-sw1 down
+  ip link set hv2-sw1 master bond0
+  ip link set hv2-sw2 down
+  ip link set hv2-sw2 master bond0
+  ip link set bond0 type bond primary hv2-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.2/24 dev bond0
+
+*** Underlay (bond) on hv3
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv3-sw1 down
+  ip link set hv3-sw1 master bond0
+  ip link set hv3-sw2 down
+  ip link set hv3-sw2 master bond0
+  ip link set bond0 type bond primary hv3-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.3/24 dev bond0
+
+*** VTEP commands on hv1 (10.83.0.1), tenants: building-systems, research, startup
+  ip link add br999 type bridge
+  ip link set br999 up
+  ip link add vxlan999 type vxlan id 999 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan999 master br999
+  ip link set vxlan999 up
+  ip link set hv1-cam1 master br999
+  ip link set hv1-cam1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.3
+  ip link add br200 type bridge
+  ip link set br200 up
+  ip link add vxlan200 type vxlan id 200 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan200 master br200
+  ip link set vxlan200 up
+  ip link set hv1-rs1 master br200
+  ip link set hv1-rs1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan200 dst 10.83.0.2
+  ip link add br100 type bridge
+  ip link set br100 up
+  ip link add vxlan100 type vxlan id 100 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan100 master br100
+  ip link set vxlan100 up
+  ip link set hv1-st1 master br100
+  ip link set hv1-st1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.2
+
+*** VTEP commands on hv2 (10.83.0.2), tenants: research, startup
+  ip link add br200 type bridge
+  ip link set br200 up
+  ip link add vxlan200 type vxlan id 200 local 10.83.0.2 dstport 4789 dev bond0
+  ip link set vxlan200 master br200
+  ip link set vxlan200 up
+  ip link set hv2-rs2 master br200
+  ip link set hv2-rs2 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan200 dst 10.83.0.1
+  ip link add br100 type bridge
+  ip link set br100 up
+  ip link add vxlan100 type vxlan id 100 local 10.83.0.2 dstport 4789 dev bond0
+  ip link set vxlan100 master br100
+  ip link set vxlan100 up
+  ip link set hv2-st2 master br100
+  ip link set hv2-st2 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.1
+
+*** VTEP commands on hv3 (10.83.0.3), tenants: building-systems
+  ip link add br999 type bridge
+  ip link set br999 up
+  ip link add vxlan999 type vxlan id 999 local 10.83.0.3 dstport 4789 dev bond0
+  ip link set vxlan999 master br999
+  ip link set vxlan999 up
+  ip link set hv3-cctv1 master br999
+  ip link set hv3-cctv1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.1
+
+Backup mechanism: bond
+Hypervisors: hv1 10.83.0.1, hv2 10.83.0.2, hv3 10.83.0.3
+Tenant startup (VNI 100): st1 10.83.10.1 on hv1, st2 10.83.10.2 on hv2
+Tenant research (VNI 200): rs1 10.83.10.1 on hv1, rs2 10.83.10.2 on hv2
+Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on hv3
+
+=== C2 isolation tests (backup: bond) ===
+[PASS] T1 st1 -> st2 (startup, hv1 -> hv2) reachable
+[PASS] T2 rs1 -> rs2 (research, hv1 -> hv2) reachable
+[PASS] T3 cam1 -> cctv1 (building, hv1 -> hv3) reachable
+[PASS] T4 st1 -> 10.83.10.2 reaches st2 only, rs2 sees nothing from st1  (st2 saw 6 frames, rs2 saw 0)
+[PASS] T5 st1's ARP entry for 10.83.10.2 is st2's MAC  (10.83.10.2 dev st1-eth0 lladdr 02:00:00:64:00:02 REACHABLE)
+[PASS] T6 st1 with a fake building IP cannot reach cam1/cctv1
+[PASS] T7 rs1 with a fake building IP cannot reach cam1/cctv1
+[PASS] T8 rs1 -> 10.83.10.2 reaches rs2 only, st1 and st2 see nothing from rs1  (rs2 saw 6, st1 saw 0, st2 saw 0)
+    underlay capture on bond0:
+      tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+      listening on bond0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+      21:19:49.748800 IP 10.83.0.1.48859 > 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.1 > 10.83.10.2: ICMP echo request, id 3805, seq 1, length 64
+      21:19:49.748871 IP 10.83.0.2.48859 > 10.83.0.1.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.2 > 10.83.10.1: ICMP echo reply, id 3805, seq 1, length 64
+      21:19:50.767119 IP 10.83.0.1.48859 > 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.1 > 10.83.10.2: ICMP echo request, id 3805, seq 2, length 64
+      21:19:50.767210 IP 10.83.0.2.48859 > 10.83.0.1.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.2 > 10.83.10.1: ICMP echo reply, id 3805, seq 2, length 64
+      4 packets captured
+      4 packets received by filter
+      0 packets dropped by kernel
+[PASS] T9 underlay shows VXLAN (UDP 4789) with VNI 100
+
+=== Summary: 9 passed, 0 failed ===

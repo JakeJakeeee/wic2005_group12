@@ -1,12 +1,14 @@
 """
-C2: build the Teras Hub network in Mininet from C1/teras.yaml + C2/topology.yaml.
-- underlay: ONE switch; the second switch and the backup path 
-  are added in a later stage
+- underlay: TWO switches; every hv has one uplink to each (backup path).
+  --backup bond  : the two uplinks form one Linux bond (active-backup), sw1-sw2 linked
+  --backup static: VTEP IP on lo, main route via sw1 (metric 10),
+                   backup route via sw2 (metric 20)
 - every hypervisor is a VTEP: per tenant, a Linux bridge + a VXLAN device
 - every endpoint is a Mininet host plugged into its hypervisor
 """
 
 import ipaddress
+import re
 import subprocess
 import sys
 import time
@@ -20,10 +22,11 @@ from mininet.nodelib import LinuxBridge
 INTENT_FILE = "C1/teras.yaml"
 TOPOLOGY_FILE = "C2/topology.yaml"
 TENANT_MTU = 1500           # every tenant device uses a normal 1500-byte MTU
+BACKUP_MODES = ("bond", "static")
 
 
 # 1. Gate: validate before building anything
-def gate():
+def gate(topology_file):
     """Run C2/validate.py, which runs C1's check first. Stop if it fails."""
     result = subprocess.run([sys.executable, "C2/validate.py", topology_file])
     if result.returncode != 0:
@@ -36,16 +39,23 @@ def load_yaml(path):
 
 
 # 2. Plan: work out every name, IP, VNI and MAC from the two files
-def make_plan(intent, topo):
+def make_plan(intent, topo, backup):
     """Return a dict with everything the build needs."""
     tenants = {t["name"]: t for t in intent["tenant"]}
     underlay = ipaddress.ip_network(topo["underlay"]["network"])
+    switches = [s["name"] for s in topo["underlay"]["switch"]]
 
     hvs = {}
     for hv in topo["hypervisor"]:
+        last = int(ipaddress.ip_address(hv["underlay-ip"])) & 255
         hvs[hv["name"]] = {
-            "ip": hv["underlay-ip"],
+            "ip": hv["underlay-ip"],                          # the VTEP IP
             "cidr": f"{hv['underlay-ip']}/{underlay.prefixlen}",
+            "uplinks": list(hv["uplink"]),                    
+            # static mode only: one small subnet per switch, 10.83.<k>.<last>
+            # (k = 1 for the first switch, 2 for the second)
+            "link_ip": {sw: str(underlay.network_address + 256 * (k + 1) + last)
+                        for k, sw in enumerate(switches)},
         }
 
     eps = {}
@@ -64,7 +74,8 @@ def make_plan(intent, topo):
             "mac": f"02:{(vni >> 16) & 255:02x}:{(vni >> 8) & 255:02x}:{vni & 255:02x}:00:{last:02x}",
         }
     return {
-        "switch": topo["underlay"]["switch"][0]["name"],   # stage 1: first switch only
+        "backup": backup,
+        "switches": switches,
         "mtu": int(topo["underlay"]["mtu"]),
         "hvs": hvs,
         "eps": eps,
@@ -72,9 +83,58 @@ def make_plan(intent, topo):
     }
 
 
-def uplink_port(hv, plan):
+def uplink_port(hv, sw):
     """The hv's interface towards the underlay switch, exp: hv1-sw1."""
-    return f"{hv}-{plan['switch']}"
+    return f"{hv}-{sw}"
+
+
+def vtep_dev(hv, plan):
+    """Which interface VXLAN sends out of: the bond, or (static) let routing decide."""
+    return "bond0" if plan["backup"] == "bond" else None
+
+
+def capture_port(hv, plan):
+    """Where to watch the underlay traffic of one hv."""
+    return "bond0" if plan["backup"] == "bond" else uplink_port(hv, plan["switches"][0])
+
+
+def underlay_commands(plan, hv):
+    """give one hv its underlay address and backup path."""
+    h = plan["hvs"][hv]
+    mtu = plan["mtu"]
+    cmds = []
+    if plan["backup"] == "bond":
+        # Two uplinks -> one bond. active-backup: only one uplink is used at a
+        # time; miimon 100 = check the link every 100 ms and switch if it is down.
+        cmds.append("ip link add bond0 type bond mode active-backup miimon 100")
+        for sw in h["uplinks"]:
+            port = uplink_port(hv, sw)
+            cmds.append(f"ip link set {port} down")           # must be down to join a bond
+            cmds.append(f"ip link set {port} master bond0")
+        # prefer the first switch; go back to it when it recovers
+        cmds.append(f"ip link set bond0 type bond primary {uplink_port(hv, h['uplinks'][0])}")
+        cmds.append(f"ip link set bond0 mtu {mtu}")
+        cmds.append("ip link set bond0 up")
+        cmds.append(f"ip addr add {h['cidr']} dev bond0")
+    else:
+        # Static. VTEP IP on 'lo', so it stays up whichever uplink works.
+        cmds.append(f"ip addr add {h['ip']}/32 dev lo")
+        # Ignore routes whose link is down, so the metric 20 backup takes over.
+        cmds.append("sysctl -qw net.ipv4.conf.all.ignore_routes_with_linkdown=1")
+        # Replies may come back on the other uplink; do not drop them.
+        cmds.append("sysctl -qw net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.default.rp_filter=0")
+        for sw in h["uplinks"]:
+            port = uplink_port(hv, sw)
+            cmds.append(f"ip addr add {h['link_ip'][sw]}/24 dev {port}")
+            cmds.append(f"ip link set {port} mtu {mtu} up")
+        for other, o in plan["hvs"].items():
+            if other == hv:
+                continue
+            for k, sw in enumerate(h["uplinks"]):
+                metric = 10 * (k + 1)                         # sw1 = 10 (main), sw2 = 20 (backup)
+                cmds.append(f"ip route add {o['ip']}/32 via {o['link_ip'][sw]} "
+                            f"dev {uplink_port(hv, sw)} metric {metric}")
+    return cmds
 
 
 def tenant_commands(plan, hv, tenant_name):
@@ -82,13 +142,15 @@ def tenant_commands(plan, hv, tenant_name):
     vni = int(plan["tenants"][tenant_name]["vni"])
     br, vx = f"br{vni}", f"vxlan{vni}"
     local = plan["hvs"][hv]["ip"]
+    dev = vtep_dev(hv, plan)
     cmds = []
 
     # a private bridge for this tenant on this hv
     cmds.append(f"ip link add {br} type bridge")
     cmds.append(f"ip link set {br} up")
-    # the VTEP: VXLAN device with this tenant's VNI, sent out of the uplink
-    cmds.append(f"ip link add {vx} type vxlan id {vni} local {local} dstport 4789 dev {uplink_port(hv, plan)}")
+    # the VTEP: VXLAN device with this tenant's VNI
+    cmds.append(f"ip link add {vx} type vxlan id {vni} local {local} dstport 4789"
+                + (f" dev {dev}" if dev else ""))
     cmds.append(f"ip link set {vx} master {br}")
     cmds.append(f"ip link set {vx} up")
     # this tenant's endpoints on this hv join the bridge
@@ -104,19 +166,37 @@ def tenant_commands(plan, hv, tenant_name):
     return cmds
 
 
+def run(node, cmds, title):
+    """Print and run a list of commands on one node."""
+    print(f"\n*** {title}")
+    for c in cmds:
+        print(f"  {c}")
+        out = node.cmd(c).strip()
+        if out:
+            print(f"      {out}")
+
+
 # 3. Build the network in Mininet
 def build(plan):
     net = Mininet(controller=None, switch=LinuxBridge)   
-    sw = net.addSwitch(plan["switch"])
+    sws = {sw: net.addSwitch(sw) for sw in plan["switches"]}
 
     for hv in plan["hvs"]:
         net.addHost(hv, ip=None)
     for ep in plan["eps"]:
         net.addHost(ep, ip=None)
 
-    # Underlay cables: hv <-> switch.
+    # Underlay cables: every hv <-> each of its switches (hv1-sw1, hv1-sw2).
     for hv, h in plan["hvs"].items():
-        net.addLink(hv, sw, intfName1=uplink_port(hv, plan), params1={"ip": h["cidr"]})
+        for sw in h["uplinks"]:
+            net.addLink(hv, sws[sw], intfName1=uplink_port(hv, sw))
+
+
+    # bond mode: one cable between the switches, so hv1 on sw1 can still reach
+    # hv2 after hv2 has moved to sw2. (No loop: a bond uses one uplink at a time.)
+    if plan["backup"] == "bond":
+        first, second = plan["switches"][0], plan["switches"][1]
+        net.addLink(sws[first], sws[second])
 
     # Endpoint cables: endpoint <-> its hv.
     for ep, e in plan["eps"].items():
@@ -125,17 +205,22 @@ def build(plan):
 
     net.start()
 
-    nodes = [*plan["hvs"], *plan["eps"]]
-    for n in nodes:
+    for n in [*plan["hvs"], *plan["eps"]]:
         # IPv4 only, so captures show only our traffic
         net.get(n).cmd("sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1")
 
-    # Underlay MTU (9000) on every underlay port, both ends
+    # Underlay MTU (9000) on every switch port and every hv uplink
+    for sw in sws.values():
+        for intf in sw.intfList():
+            if intf.name != "lo":
+                sw.cmd(f"ip link set {intf.name} mtu {plan['mtu']}")
+    for hv, h in plan["hvs"].items():
+        for sw in h["uplinks"]:
+            net.get(hv).cmd(f"ip link set {uplink_port(hv, sw)} mtu {plan['mtu']}")
+
+    # Underlay addresses + backup path
     for hv in plan["hvs"]:
-        net.get(hv).cmd(f"ip link set {uplink_port(hv, plan)} mtu {plan['mtu']}")
-    for intf in sw.intfList():
-        if intf.name != "lo":
-            sw.cmd(f"ip link set {intf.name} mtu {plan['mtu']}")
+        run(net.get(hv), underlay_commands(plan, hv), f"Underlay ({plan['backup']}) on {hv}")
 
     # Endpoints: fixed MAC + tenant MTU
     for ep, e in plan["eps"].items():
@@ -144,15 +229,14 @@ def build(plan):
                         f"ip link set {ep}-eth0 address {e['mac']} mtu {TENANT_MTU}; "
                         f"ip link set {ep}-eth0 up")
 
+    # VTEPs: for every tenant it hosts
     for hv in plan["hvs"]:
         hosted = sorted({e["tenant"] for e in plan["eps"].values() if e["hv"] == hv})
-        print(f"\n*** VTEP commands on {hv} ({plan['hvs'][hv]['ip']}), tenants: {', '.join(hosted)}")
+        cmds = []
         for t in hosted:
-            for c in tenant_commands(plan, hv, t):
-                print(f"  {c}")
-                out = net.get(hv).cmd(c).strip()
-                if out:
-                    print(f"      {out}")
+            cmds += tenant_commands(plan, hv, t)
+        run(net.get(hv), cmds, f"VTEP commands on {hv} ({plan['hvs'][hv]['ip']}), tenants: {', '.join(hosted)}")
+        for t in hosted:
             vni = plan["tenants"][t]["vni"]
             net.get(hv).cmd(f"ip link set br{vni} type bridge mcast_snooping 0; ip link set br{vni} multicast off")
     return net
@@ -190,7 +274,7 @@ def check(results, name, ok, detail=""):
 def run_tests(net, plan):
     eps = plan["eps"]
     results = []
-    print("\n=== C2 isolation tests ===")
+    print(f"\n=== C2 isolation tests (backup: {plan['backup']}) ===")
     time.sleep(2)                      # let links settle before the first ping
 
     # T1-T3: same tenant, different hv -- using VXLAN -- can ping
@@ -233,12 +317,12 @@ def run_tests(net, plan):
     # T9: show the underlay really carries VXLAN with the right VNI
     if net.get("hv1").cmd("which tcpdump").strip():
         hv1 = net.get("hv1")
-        port = uplink_port("hv1", plan)
+        port = capture_port("hv1", plan)
         hv1.cmd(f"tcpdump -i {port} -nn -c 4 udp port 4789 > /tmp/c2_vxlan.txt 2>&1 &")
         time.sleep(1)
         ping(net, "st1", eps["st2"]["ip"], count=2)
         time.sleep(1)
-        hv1.cmd("kill %tcpdump 2>/dev/null; pkill -f 'tcpdump -i hv1' 2>/dev/null")
+        hv1.cmd("kill %tcpdump 2>/dev/null")
         cap = hv1.cmd("cat /tmp/c2_vxlan.txt").strip()
         print("    underlay capture on", port + ":")
         for line in cap.splitlines():
@@ -252,26 +336,107 @@ def run_tests(net, plan):
     return all(results)
 
 
+
+# 5. Failover tests: cut one underlay cable while st1 keeps pinging st2
+def active_uplink(net, hv, plan):
+    """Which uplink hv is using right now (for the printout)."""
+    if plan["backup"] == "bond":
+        out = net.get(hv).cmd("cat /proc/net/bonding/bond0")
+        m = re.search(r"Currently Active Slave: (\S+)", out)
+        return m.group(1) if m else "?"
+    other = plan["hvs"]["hv2" if hv != "hv2" else "hv1"]["ip"]
+    out = net.get(hv).cmd(f"ip route get {other}")
+    m = re.search(r"dev (\S+)", out)
+    return m.group(1) if m else "?"
+
+
+def set_cable(net, hv, sw, state):
+    """Simulate pulling (state='down') or plugging back (state='up') the
+    hv <-> sw cable. Only the SWITCH end is switched off, like a dead switch
+    port: the hv just sees 'no carrier', exactly as with a real cable pull,
+    and keeps its own settings (addresses, routes, bond membership)."""
+    link = net.linksBetween(net.get(hv), net.get(sw))[0]
+    sw_end = link.intf1 if link.intf1.node.name == sw else link.intf2
+    sw_end.node.cmd(f"ip link set {sw_end.name} {state}")
+
+
+def failover_case(net, plan, hv, sw, label):
+    """st1 pings st2 every 0.1 s for 8 s; the hv<->sw cable is cut after 2 s.
+    Returns a dict with what happened."""
+    st1, dst = net.get("st1"), plan["eps"]["st2"]["ip"]
+    print(f"\n--- {label}: cut {hv} <-> {sw} while st1 pings st2 every 0.1 s ---")
+    print(f"    before: hv1 uses {active_uplink(net, 'hv1', plan)}, hv2 uses {active_uplink(net, 'hv2', plan)}")
+
+    st1.cmd(f"ping -i 0.1 -c 80 -W 1 {dst} > /tmp/c2_failover.txt 2>&1 &")
+    time.sleep(2)
+    set_cable(net, hv, sw, "down")                       # pull the cable
+    print(f"    cable {hv} <-> {sw} is DOWN")
+    time.sleep(7)                                        # let the 80 pings finish
+    st1.cmd("wait")
+    out = st1.cmd("cat /tmp/c2_failover.txt")
+    m = re.search(r"(\d+) packets transmitted, (\d+) received", out)
+    sent, got = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+    lost = sent - got
+
+    print(f"    after:  hv1 uses {active_uplink(net, 'hv1', plan)}, hv2 uses {active_uplink(net, 'hv2', plan)}")
+    still_ok = ping(net, "st1", dst, count=3)            # works with the cable still cut?
+    print(f"    {sent} sent, {got} received, {lost} lost (~{lost * 100} ms without traffic)")
+    print(f"    st1 -> st2 with the cable still down: {'WORKS' if still_ok else 'BROKEN'}")
+
+    set_cable(net, hv, sw, "up")                         # plug it back in
+    time.sleep(3)
+    back = ping(net, "st1", dst, count=3)
+    print(f"    cable back up, st1 -> st2: {'WORKS' if back else 'BROKEN'}")
+    return {"case": label, "sent": sent, "lost": lost, "survived": still_ok, "back": back}
+
+
+def run_failover(net, plan):
+    print(f"\n=== C2 failover tests (backup: {plan['backup']}) ===")
+    time.sleep(2)
+    ping(net, "st1", plan["eps"]["st2"]["ip"], count=3)  # warm up ARP / VTEP tables
+    first = plan["switches"][0]
+    results = [
+        failover_case(net, plan, "hv1", first, "F1 local cable"),    # st1's own hv loses sw1
+        failover_case(net, plan, "hv2", first, "F2 remote cable"),   # the other end loses sw1
+    ]
+    print(f"\n=== Failover summary (backup: {plan['backup']}) ===")
+    for r in results:
+        print(f"{r['case']}: lost {r['lost']}/{r['sent']} pings (~{r['lost'] * 100} ms), "
+              f"survives cable cut: {'YES' if r['survived'] else 'NO'}, "
+              f"after repair: {'OK' if r['back'] else 'BROKEN'}")
+    return all(r["survived"] and r["back"] for r in results)
+
+
+def arg_value(flag, default=None):
+    """Value after a command-line flag, e.g. --backup static -> 'static'."""
+    return sys.argv[sys.argv.index(flag) + 1] if flag in sys.argv else default
+
+
 if __name__ == "__main__":
     test_mode = "--test" in sys.argv[1:]
+    failover_mode = "--failover" in sys.argv[1:]
+    script = arg_value("--script")
+    topology_file = arg_value("--topology", TOPOLOGY_FILE)
+    backup = arg_value("--backup", "bond")
+    if backup not in BACKUP_MODES:
+        sys.exit(f"--backup must be one of {BACKUP_MODES}")
 
-    script = sys.argv[sys.argv.index("--script") + 1] if "--script" in sys.argv else None
-    # --topology FILE: build from another topology file instead of C2/topology.yaml
-    topology_file = sys.argv[sys.argv.index("--topology") + 1] if "--topology" in sys.argv else TOPOLOGY_FILE
-
-    gate()                                           # 1. validate first
-    plan = make_plan(load_yaml(INTENT_FILE), load_yaml(topology_file))   # 2. plan
+    gate(topology_file)                                              # 1. validate first
+    plan = make_plan(load_yaml(INTENT_FILE), load_yaml(topology_file), backup)   # 2. plan
     setLogLevel("output")
-    net = build(plan)                                # 3. build
+    net = build(plan)                                                # 3. build
 
-    print("\nHypervisors: " + ", ".join(f"{hv} {h['ip']}" for hv, h in plan["hvs"].items()))
+    print(f"\nBackup mechanism: {backup}")
+    print("Hypervisors: " + ", ".join(f"{hv} {h['ip']}" for hv, h in plan["hvs"].items()))
     for t in plan["tenants"]:
         members = [f"{ep} {e['ip']} on {e['hv']}" for ep, e in plan["eps"].items() if e["tenant"] == t]
         print(f"Tenant {t} (VNI {plan['tenants'][t]['vni']}): " + ", ".join(members))
 
     try:
         if test_mode:
-            ok = run_tests(net, plan)                # 4. test
+            ok = run_tests(net, plan)                # 4. isolation tests
+        elif failover_mode:
+            ok = run_failover(net, plan)             # 5. failover tests
         elif script:
             CLI(net, script=script)                  # scripted demo
             ok = True
