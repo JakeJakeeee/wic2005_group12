@@ -1,0 +1,146 @@
+module c2-topology {
+  yang-version 1.1;
+  namespace "urn:teras-hub:c2-topology";
+  prefix c2;
+
+  import ietf-inet-types {
+    prefix inet;
+  }
+  import intent {
+    prefix th;
+  }
+
+  organization
+    "WIC2005 Group 12 - Teras Hub";
+  description
+    "C2 topology: underlay switches, hypervisors (VTEPs) and where each
+     tenant endpoint is attached.";
+
+  revision "2026-12-06" {
+    description
+      "Initial C2 topology model.";
+  }
+
+  typedef group-ipv4-address {
+    type inet:ipv4-address {
+      pattern '10\.83\..*';
+    }
+    description
+      "Single IPv4 address inside group block 10.83.0.0/16.";
+  }
+
+  // Our own top-level container. It sits next to C1's 'teras-hub' in the
+  // same validation run, so leafrefs can point into C1's tenants.
+  container topology {
+    description
+      "Physical layout for Teras Hub (C2).";
+
+    // Underlay: the physical network between hypervisors
+    container underlay {
+      description
+        "Physical network that carries VXLAN traffic between hypervisors.";
+
+      leaf network {
+        type th:group-ipv4-prefix;    
+        mandatory true;
+        description "Subnet for hypervisor underlay IPs (VTEP addresses).";
+      }
+
+      leaf mtu {
+        type uint16 {
+          // Tenant frames are 1500 bytes; VXLAN adds 50 bytes of headers.
+          range "1550..9216" {
+            error-message "Underlay MTU must be at least 1550 (1500 tenant MTU + 50 VXLAN overhead).";
+          }
+        }
+        default 9000;
+        description "Underlay MTU.";
+      }
+
+      list switch {
+        key "name";
+        min-elements 2;                 // two switches -> a backup path exists
+        description "Underlay switches.";
+
+        leaf name {
+          type string {
+            length "1..16";
+          }
+          description "Switch name, exp: sw1.";
+        }
+      }
+    }
+
+    // Hypervisors: each one is a VTEP 
+    list hypervisor {
+      key "name";
+      unique "underlay-ip";             // two VTEPs cannot share one IP
+      min-elements 2;                   // need min 2 to prove traffic crosses VXLAN
+      description
+        "Hosts that run the Linux bridge + VXLAN (VTEP) for every tenant.";
+
+      leaf name {
+        type string {
+          length "1..16";
+        }
+        description "Hypervisor name, exp: hv1.";
+      }
+
+      leaf location {
+        type string;
+        description "Where it sits in the building, exp: 1F.";
+      }
+
+      leaf underlay-ip {
+        type group-ipv4-address;
+        mandatory true;
+        description "VTEP IP used as the VXLAN source/destination.";
+      }
+
+      leaf-list uplink {
+        type leafref {
+          path "../../underlay/switch/name";   // must be a switch listed above
+        }
+        min-elements 2;                 // two uplinks = backup path
+        description "Switches this hypervisor connects to.";
+      }
+    }
+
+    // Endpoints: tenant devices and where they plug in 
+    list endpoint {
+      key "name";                       // key = name, so names are unique
+      unique "tenant ip";               // same IP allowed only in different tenants
+      description
+        "Devices of each tenant and the hypervisor each one is attached to.";
+
+      leaf name {
+        type string {
+          length "1..10";
+        }
+        description "Endpoint name, exp: st1.";
+      }
+
+      leaf tenant {
+        type leafref {
+          path "/th:teras-hub/th:tenant/th:name";   // must be a tenant in C1/teras.yaml
+        }
+        mandatory true;
+        description "Tenant (overlay) this endpoint belongs to.";
+      }
+
+      leaf hypervisor {
+        type leafref {
+          path "../../hypervisor/name";         // must be a hypervisor listed above
+        }
+        mandatory true;
+        description "Hypervisor this endpoint is attached to.";
+      }
+
+      leaf ip {
+        type group-ipv4-address;
+        mandatory true;
+        description "Endpoint IP; may repeat in another tenant (overlap is allowed).";
+      }
+    }
+  }
+}
