@@ -1,0 +1,14 @@
+sh echo "=== C2 demo: prove st1 -> st2 really goes through VXLAN ==="
+sh echo "=== 1. st1 -> st2 works (startup, hv1 -> hv2) ==="
+st1 ping -c 2 10.83.10.2
+sh echo "=== 2. hv1's VTEP table: st2's MAC (02:00:00:64:00:02) is sent to hv2 (10.83.0.2) ==="
+hv1 bridge fdb show dev vxlan100
+sh echo "=== 3. Turn OFF hv1's startup VTEP (vxlan100) -> st1 can no longer reach st2 ==="
+hv1 ip link set vxlan100 down
+st1 ping -c 2 10.83.10.2
+sh echo "=== 4. research uses its own VTEP (vxlan200), so rs1 -> rs2 still works ==="
+rs1 ping -c 2 10.83.10.2
+sh echo "=== 5. Turn vxlan100 back ON -> st1 reaches st2 again ==="
+hv1 ip link set vxlan100 up
+sh sleep 1
+st1 ping -c 2 10.83.10.2
