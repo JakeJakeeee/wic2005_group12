@@ -12,6 +12,11 @@ module intent {
   description
     "Intent schema for the Teras Hub multi-tenant co-working network.";
 
+  revision "2026-12-05" {
+    description
+      "C2: add underlay, hypervisors and tenant endpoints.";
+  }
+
   revision "2026-12-03" {
     description
       "Initial Teras Hub intent model for C1.";
@@ -31,6 +36,14 @@ module intent {
     }
     description
       "IPv6 CIDR prefix restricted to group block fd00:4883::/32.";
+  }
+
+  typedef group-ipv4-address {
+    type inet:ipv4-address {
+      pattern '10\.83\..*';
+    }
+    description
+      "Single IPv4 address inside group block 10.83.0.0/16.";
   }
 
   container teras-hub {
@@ -61,6 +74,77 @@ module intent {
         description "Group IPv6 allocation (fd00:4883::/32).";
       }
     }
+
+    // C2: underlay (physical network between hypervisors)
+    container underlay {
+      description
+        "Physical network that carries VXLAN traffic between hypervisors.";
+
+      leaf network {
+        type group-ipv4-prefix;
+        mandatory true;
+        description "Subnet for hypervisor underlay IPs (VTEP addresses).";
+      }
+
+      leaf mtu {
+        type uint16 {
+          // Tenant frames are 1500 bytes; VXLAN adds 50 bytes of headers.
+          range "1550..9216" {
+            error-message "Underlay MTU must be at least 1550 (1500 tenant MTU + 50 VXLAN overhead).";
+          }
+        }
+        default 9000;
+        description "Underlay MTU; must fit a 1500-byte tenant frame plus VXLAN overhead.";
+      }
+
+      list switch {
+        key "name";
+        min-elements 2;
+        description "Underlay switches. At least two, so a backup path exists.";
+
+        leaf name {
+          type string {
+            length "1..16";
+          }
+          description "Switch name, sw1 and sw2";
+        }
+      }
+    }
+
+    // C2: hypervisors (each one is a VTEP)
+    list hypervisor {
+      key "name";
+      unique "underlay-ip";
+      min-elements 2;
+      description
+        "Hosts that run the Linux bridge + VXLAN (VTEP) for every tenant.";
+
+      leaf name {
+        type string {
+          length "1..16";
+        }
+        description "Hypervisor name, hv1, hv2 and hv3";
+      }
+
+      leaf location {
+        type string;
+        description "Where it sits in the building.";
+      }
+
+      leaf underlay-ip {
+        type group-ipv4-address;
+        mandatory true;
+        description "VTEP IP used as the VXLAN source/destination.";
+      }
+
+      leaf-list uplink {
+        type leafref {
+          path "../../underlay/switch/name";
+        }
+        min-elements 2;
+        description "Switches this hypervisor connects to. Two = backup path.";
+      }
+    }    
 
     list tenant {
       key "name";
@@ -102,6 +186,39 @@ module intent {
         type group-ipv4-prefix;
         mandatory true;
         description "IPv4 subnet inside 10.83.0.0/16 (may overlap across tenants).";
+      }
+
+      // C2: devices that belong to this tenant
+      list endpoint {
+        key "name";
+        unique "ip";
+        min-elements 1;
+        description "Devices in this tenant and the hypervisor each one is attached to.";
+
+        must "count(../../tenant/endpoint[name = current()/name]) = 1" {
+          error-message "Endpoint names must be unique across all tenants.";
+        }
+
+        leaf name {
+          type string {
+            length "1..10";
+          }
+          description "Endpoint name, for example: st1, st2.";
+        }
+
+        leaf hypervisor {
+          type leafref {
+            path "../../../hypervisor/name";
+          }
+          mandatory true;
+          description "Hypervisor this endpoint is attached to (must exist).";
+        }
+
+        leaf ip {
+          type group-ipv4-address;
+          mandatory true;
+          description "Endpoint IP; may repeat in another tenant (overlap is allowed).";
+        }
       }
     }
 

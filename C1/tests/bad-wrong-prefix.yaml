@@ -3,21 +3,69 @@ site:
   ipv4-block: 10.83.0.0/16
   ipv6-block: fd00:4883::/32
 
+# C2: underlay (physical network)
+# Two switches so every hypervisor has a backup path.
+underlay:
+  network: 10.83.0.0/24
+  mtu: 9000            # >= 1550 so VXLAN (+50 bytes) never needs fragmenting
+  switch:
+    - name: sw1
+    - name: sw2
+
+# C2: hypervisors (each one is a VTEP)
+# Each hypervisor uplinks to both switches.
+hypervisor:
+  - name: hv1
+    location: 1F
+    underlay-ip: 10.83.0.1
+    uplink: [sw1, sw2]
+
+  - name: hv2
+    location: 2F
+    underlay-ip: 10.83.0.2
+    uplink: [sw1, sw2]
+
+  - name: hv3
+    location: server-room
+    underlay-ip: 10.83.0.3
+    uplink: [sw1, sw2]
+
 tenant:
   - name: startup
     role: tenant
     vni: 100
     subnet: 10.99.10.0/24
+    endpoint:                       # C2: split across hv1 and hv2
+      - name: st1
+        hypervisor: hv1
+        ip: 10.83.10.1
+      - name: st2
+        hypervisor: hv2
+        ip: 10.83.10.2
 
   - name: research
     role: tenant
     vni: 200
-    subnet: 10.99.10.0/24
+    subnet: 10.99.10.0/24           # same subnet as startup on purpose
+    endpoint:                       # C2: same IPs as startup, isolated by VNI
+      - name: rs1
+        hypervisor: hv1
+        ip: 10.83.10.1
+      - name: rs2
+        hypervisor: hv2
+        ip: 10.83.10.2
 
   - name: building-systems
     role: building
     vni: 999
     subnet: 10.83.99.0/24
+    endpoint:                       # C2: cam1 shares hv1 with both tenants
+      - name: cam1
+        hypervisor: hv1
+        ip: 10.83.99.1
+      - name: cctv1
+        hypervisor: hv3
+        ip: 10.83.99.2
 
 policy:
   - name: allow-startup-https
