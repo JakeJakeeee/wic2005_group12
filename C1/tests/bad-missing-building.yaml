@@ -44,11 +44,11 @@ policy:
   - name: deny-startup-to-building
     source-tenant: startup
     dest-tenant: building-systems
-    protocol: icmp
-    action: permit
+    protocol: any
+    action: deny
 
   - name: deny-research-to-building
     source-tenant: research
     dest-tenant: building-systems
-    protocol: icmp
+    protocol: any
     action: deny
