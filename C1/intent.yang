@@ -37,6 +37,10 @@ module intent {
     description
       "Top-level desired state for Teras Hub.";
 
+      must "count(tenant[role = 'building']) >= 1" {
+      error-message "Invalid intent: at least one overlay with role 'building' is required.";
+      }
+
     container site {
       description
         "Building metadata and assigned address blocks.";
@@ -119,6 +123,7 @@ module intent {
         error-message "Invalid policy: cross-tenant permit rules are forbidden.";
       }
 
+
       leaf name {
         type string {
           length "1..64";
@@ -147,6 +152,7 @@ module intent {
           enum tcp;
           enum udp;
           enum icmp;
+          enum any;
         }
         mandatory true;
         description "Transport protocol.";
