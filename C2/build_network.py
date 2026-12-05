@@ -25,7 +25,7 @@ TENANT_MTU = 1500           # every tenant device uses a normal 1500-byte MTU
 # 1. Gate: validate before building anything
 def gate():
     """Run C2/validate.py, which runs C1's check first. Stop if it fails."""
-    result = subprocess.run([sys.executable, "C2/validate.py", TOPOLOGY_FILE])
+    result = subprocess.run([sys.executable, "C2/validate.py", topology_file])
     if result.returncode != 0:
         sys.exit("Validation failed: nothing was built.")
 
@@ -256,9 +256,11 @@ if __name__ == "__main__":
     test_mode = "--test" in sys.argv[1:]
 
     script = sys.argv[sys.argv.index("--script") + 1] if "--script" in sys.argv else None
+    # --topology FILE: build from another topology file instead of C2/topology.yaml
+    topology_file = sys.argv[sys.argv.index("--topology") + 1] if "--topology" in sys.argv else TOPOLOGY_FILE
 
     gate()                                           # 1. validate first
-    plan = make_plan(load_yaml(INTENT_FILE), load_yaml(TOPOLOGY_FILE))   # 2. plan
+    plan = make_plan(load_yaml(INTENT_FILE), load_yaml(topology_file))   # 2. plan
     setLogLevel("output")
     net = build(plan)                                # 3. build
 
