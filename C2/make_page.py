@@ -1,0 +1,333 @@
+"""
+C2: generate the C2 web page from the intent.
+"""
+
+import datetime
+import html
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "C2")
+sys.path.insert(0, "docs")
+from build_network import (INTENT_FILE, TOPOLOGY_FILE, load_yaml, make_plan,  
+                           tenant_commands, underlay_commands)
+from make_site import CSS, load_site, nav                                       
+
+OUT = Path("docs/c2/index.html")
+DIAGRAM = Path("docs/design-c2.svg")
+EV = Path("C2/evidence")
+BACKUP = "bond"                       # the mechanism we chose (ADR C2-01)
+
+# file, what it shows.
+EVIDENCE = [
+    ("validation-tests.txt", "The topology rules: the good file passes, every bad file is rejected for its own reason"),
+    ("gate.txt", "A wrong topology is stopped by the gate and nothing is built"),
+    ("isolation-bond.txt", "Isolation on the final design (2 switches, bond)"),
+    ("vxlan-demo.txt", "Traffic really goes through VXLAN: VTEP off = no reach, on = reach"),
+    ("failover-bond.txt", "Backup path with the bond: one cable pulled on each side"),
+    ("failover-static.txt", "Backup path with static routes, the option we compared against"),
+    ("mtu-bond.txt", "Why the underlay MTU must be above 1500: the black hole"),
+    ("isolation.txt", "First build (1 switch): the same isolation tests"),
+    ("mtu.txt", "First build (1 switch): the same MTU demo"),
+]
+
+
+def esc(text):
+    return html.escape(str(text))
+
+
+def read(name):
+    p = EV / name
+    return p.read_text(encoding="utf-8", errors="replace") if p.exists() else ""
+
+
+def gate():
+    """Same gate as the build: refuse to publish a design that would be rejected."""
+    result = subprocess.run([sys.executable, "C2/validate.py", TOPOLOGY_FILE])
+    if result.returncode != 0:
+        sys.exit("Validation failed: nothing was published.")
+
+
+def table(headers, rows):
+    head = "".join(f"<th>{esc(h)}</th>" for h in headers)
+    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in rows)
+    return f"<table><tr>{head}</tr>{body}</table>"
+
+
+# reading results out of the evidence files 
+def summary_line(text):
+    """'9 passed, 0 failed' from '=== Summary: 9 passed, 0 failed ==='."""
+    m = re.search(r"Summary: (\d+) passed, (\d+) failed", text)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def failover_results(text):
+    """[(case, lost, sent, survived, repaired), ...] from the failover summary."""
+    out = []
+    for m in re.finditer(r"^(F\d \w+ cable): lost (\d+)/(\d+) pings .*?survives cable cut: (YES|NO), "
+                         r"after repair: (OK|BROKEN)", text, re.M):
+        out.append((m.group(1), int(m.group(2)), int(m.group(3)), m.group(4), m.group(5)))
+    return out
+
+
+def mtu_sections(text):
+    """{section number: packet loss %} for each '=== N. ...' block of the MTU demo."""
+    out = {}
+    for m in re.finditer(r"=== (\d)\. .*?===(.*?)(?==== \d\.|\Z)", text, re.S):
+        loss = re.search(r"(\d+)% packet loss", m.group(2))
+        if loss:
+            out[int(m.group(1))] = int(loss.group(1))
+    return out
+
+
+# topology diagram, drawn from the intent (like the lab pages) 
+TENANT_COLORS = ["fill:#dbeafe,stroke:#1d4ed8", "fill:#ffedd5,stroke:#c2410c",
+                 "fill:#dcfce7,stroke:#15803d", "fill:#ede9fe,stroke:#6d28d9"]
+BUILDING_COLOR = "fill:#fee2e2,stroke:#b91c1c"
+
+
+def mermaid_diagram(intent, topo, plan):
+    """Mermaid source for the topology. It is rebuilt from the files every run,
+    so adding a hypervisor, a switch or an endpoint changes the picture too."""
+    lines = ["graph TB"]
+    sws = plan["switches"]
+    u = topo["underlay"]
+    # switches side by side on top, inside one box for the underlay
+    lines.append(f'  subgraph underlay["underlay {u["network"]} · MTU {u["mtu"]}"]')
+    lines.append("    direction LR")
+    for sw in sws:
+        lines.append(f"    {sw}[[{sw}]]")
+    if BACKUP == "bond":                                   # the cable between the switches
+        for a, b in zip(sws, sws[1:]):
+            lines.append(f"    {a} === {b}")
+    lines.append("  end")
+    for hv in topo["hypervisor"]:
+        name = hv["name"]
+        lines.append(f'  {name}["{name} · {hv.get("location", "")}<br>bond0 {hv["underlay-ip"]}"]')
+        for k, sw in enumerate(hv["uplink"]):
+            lines.append(f"  {sw} {'---' if k == 0 else '-.-'} {name}")   # first = active, others = backup
+    classes = {}
+    others = 0
+    for t in intent["tenant"]:
+        if t["role"] == "building":
+            classes[t["name"]] = ("bld", BUILDING_COLOR)
+        else:
+            classes[t["name"]] = (f"t{others}", TENANT_COLORS[others % len(TENANT_COLORS)])
+            others += 1
+    vni = {t["name"]: t["vni"] for t in intent["tenant"]}
+    for ep, e in plan["eps"].items():
+        lines.append(f'  {e["hv"]} --- {ep}("{ep}<br>{e["ip"]}<br>{e["tenant"]} · VNI {vni[e["tenant"]]}")')
+    for tname, (cls, style) in classes.items():
+        members = [ep for ep, e in plan["eps"].items() if e["tenant"] == tname]
+        lines.append(f"  classDef {cls} {style}")
+        if members:
+            lines.append(f"  class {','.join(members)} {cls}")
+    return "\n".join(lines)
+
+
+# page sections
+def cards_section():
+    iso = summary_line(read("isolation-bond.txt"))
+    val = summary_line(read("validation-tests.txt"))
+    fo = failover_results(read("failover-bond.txt"))
+    gate_hits = read("gate.txt").count("nothing was built")
+
+    def card(title, value, note):
+        return f"<div class='card'><div class='id'>{esc(title)}</div><div class='big'>{value}</div><div class='who'>{esc(note)}</div></div>"
+
+    cards = []
+    if iso:
+        cards.append(card("Isolation", f"{iso[0]} / {iso[0] + iso[1]} passed", "tenants cannot reach each other"))
+    if fo:
+        worst = max(r[1] for r in fo)
+        cards.append(card("Failover (bond)", f"{worst} / {fo[0][2]} lost", "one cable pulled, on either side"))
+    if gate_hits:
+        cards.append(card("Gate", f"{gate_hits} / {gate_hits} stopped", "wrong topologies, nothing built"))
+    if val:
+        cards.append(card("Topology rules", f"{val[0]} / {val[0] + val[1]} passed", "schema and address checks"))
+    return f"<div class='cards'>{''.join(cards)}</div>"
+
+
+def requirements_section():
+    return table(["What the brief asks for C2", "Where it is shown"], [
+        ["An emulated building network with a backup path",
+         "<a href='#underlay'>Underlay</a>, <a href='#backup'>bond vs static</a>"],
+        ["Each tenant in its own overlay, even with shared addresses",
+         "<a href='#tenants'>Tenants</a>; isolation tests T4, T5, T8"],
+        ["A test that proves tenants can't reach each other",
+         "<code>isolation-bond.txt</code>; tests T6, T7 (even with a faked building IP)"],
+    ])
+
+
+def underlay_section(topo, plan):
+    u = topo["underlay"]
+    rows = [[esc(hv["name"]), esc(hv.get("location", "")), f"<code>{esc(hv['underlay-ip'])}</code>",
+             esc(", ".join(hv["uplink"]))] for hv in topo["hypervisor"]]
+    return (f"<p>Underlay <code>{esc(u['network'])}</code>, MTU {esc(u['mtu'])}, switches "
+            f"{esc(', '.join(plan['switches']))} joined by one cable. Each hypervisor's two uplinks form one "
+            f"<code>bond0</code> (active-backup, link checked every 100 ms).</p>"
+            + table(["Hypervisor", "Location", "VTEP IP", "Uplinks"], rows))
+
+
+def tenants_section(intent, plan):
+    parts = ["<p>startup and research use the same addresses on purpose; each tenant is its own VXLAN "
+             "overlay (VNI). The MAC is 02:&lt;VNI&gt;:00:&lt;last IP byte&gt;, so a MAC shows its tenant.</p>"]
+    for t in intent["tenant"]:
+        rows = [[esc(ep), esc(e["hv"]), f"<code>{esc(e['ip'])}</code>", f"<code>{esc(e['mac'])}</code>"]
+                for ep, e in plan["eps"].items() if e["tenant"] == t["name"]]
+        parts.append(f"<h3>{esc(t['name'])} · VNI {esc(t['vni'])} · <code>{esc(t['subnet'])}</code>"
+                     f" · role {esc(t['role'])}</h3>"
+                     + table(["Endpoint", "On", "Address", "MAC"], rows))
+    return "".join(parts)
+
+
+def backup_section():
+    rows = []
+    for mode, name in (("bond", "failover-bond.txt"), ("static", "failover-static.txt")):
+        for case, lost, sent, survived, repaired in failover_results(read(name)):
+            cls = "res" if survived == "YES" else "bad"
+            rows.append([esc(mode), esc(case), f"<span class='{cls}'>{lost} / {sent}</span>",
+                         f"<span class='{cls}'>{esc(survived)}</span>", esc(repaired)])
+    if not rows:
+        return "<p>No failover evidence yet.</p>"
+    return ("<p>st1 pings st2 every 0.1 s for 8 s; after 2 s one cable is pulled. "
+            "F1 = st1's own hypervisor loses sw1, F2 = st2's hypervisor loses sw1.</p>"
+            + table(["Backup", "Case", "Pings lost", "Works with cable down", "After repair"], rows)
+            + "<p>Static routes fail because only the hypervisor that lost its cable moves to sw2; the "
+              "other end keeps sending into the dead port. With the bond the IP and MAC never change. "
+              "Decision: <a href='#decisions'>C2-01</a>.</p>")
+
+
+def mtu_section():
+    s = mtu_sections(read("mtu-bond.txt") or read("mtu.txt"))
+    if not s:
+        return "<p>No MTU evidence yet.</p>"
+    plan = [(1, "9000", "small (100 bytes)"), (2, "9000", "full size (1500 bytes)"),
+            (4, "1500", "small (100 bytes)"), (5, "1500", "full size (1500 bytes)"),
+            (6, "9000 again", "full size (1500 bytes)")]
+    rows = []
+    for n, mtu, size in plan:
+        if n in s:
+            ok = s[n] == 0
+            rows.append([esc(mtu), esc(size),
+                         f"<span class='{'res' if ok else 'bad'}'>{'works' if ok else f'{s[n]}% lost'}</span>"])
+    return ("<p>Tenants send 1500-byte packets; VXLAN adds 50 bytes. We lowered only the switch ports.</p>"
+            + table(["Switch port MTU", "Ping", "Result"], rows)
+            + "<p>Small pings still work, so the network looks fine, while full-size packets are dropped "
+              "without any error: an MTU black hole. The schema rejects an underlay MTU below 1550. "
+              "Decision: <a href='#decisions'>C2-02</a>.</p>")
+
+
+def commands_section(plan):
+    parts = []
+    for hv in plan["hvs"]:
+        hosted = sorted({e["tenant"] for e in plan["eps"].values() if e["hv"] == hv})
+        cmds = underlay_commands(plan, hv)
+        for t in hosted:
+            cmds += tenant_commands(plan, hv, t)
+        parts.append(f"<details><summary>{esc(hv)} ({esc(plan['hvs'][hv]['ip'])}): "
+                     f"{len(cmds)} commands, tenants {esc(', '.join(hosted))}</summary>"
+                     f"<pre>{esc(chr(10).join(cmds))}</pre></details>")
+    return "".join(parts)
+
+
+def evidence_section():
+    parts = []
+    for name, what in EVIDENCE:
+        text = read(name)
+        if not text:
+            continue
+        lines = text.splitlines()
+        results = [ln.strip() for ln in lines
+                   if ln.startswith(("=== Summary", "F1 local cable:", "F2 remote cable:"))]
+        if not results and "nothing was built" in text:
+            results = ["Validation failed: nothing was built."]
+        shown = "".join(f"<br><span class='res'>{esc(r)}</span>" for r in results)
+        parts.append(f"<details><summary><b>{esc(name)}</b>: {esc(what)}{shown}</summary>"
+                     f"<pre>{esc(text)}</pre></details>")
+    return "".join(parts)
+
+
+def adr_section(repo):
+    items = ""
+    for p in sorted(Path("docs/adr").glob("C2-*.md")):
+        title = p.read_text(encoding="utf-8").splitlines()[0].lstrip("# ").strip()
+        items += f"<li><a href='{repo}/blob/main/{p.as_posix()}'>{esc(title)}</a></li>"
+    return f"<ul>{items}</ul>" if items else "<p>No C2 decision records yet.</p>"
+
+
+def main():
+    gate()
+    site = load_site()
+    intent = load_yaml(INTENT_FILE)
+    topo = load_yaml(TOPOLOGY_FILE)
+    plan = make_plan(intent, topo, BACKUP)
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    # the hand-drawn one-page overview (for the design review) is optional
+    overview = (f"<details><summary>One-page design overview (docs/design-c2.svg)</summary>"
+                f"<div class='diagram'>{DIAGRAM.read_text(encoding='utf-8')}</div></details>"
+                if DIAGRAM.exists() else "")
+
+    page = f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C2 · Underlay and tenants · {esc(site['title'])}</title><style>{CSS}</style></head><body>
+{nav('c2')}
+<h1>C2 · Underlay and tenants</h1>
+<p class="meta">Owner kqkq2004 · generated {esc(now)} from <code>{esc(INTENT_FILE)}</code> + <code>{esc(TOPOLOGY_FILE)}</code>
+after the gate passed · <a href="{esc(site['repository'])}/tree/main/C2">C2 folder</a></p>
+<p>An emulated building network with a backup path, and three tenants in their own VXLAN overlays,
+two of them sharing the same addresses.</p>
+{cards_section()}
+
+<h2>What the brief asks, and where it is shown</h2>
+{requirements_section()}
+
+<h2>Topology</h2>
+<p>Drawn from <code>{esc(TOPOLOGY_FILE)}</code> and <code>{esc(INTENT_FILE)}</code> every time this page is made.
+Solid line = active uplink, dotted = backup uplink, double line = sw1-sw2 cable.</p>
+<pre class="mermaid">{esc(mermaid_diagram(intent, topo, plan))}</pre>
+{overview}
+
+<h2 id="underlay">Underlay</h2>
+{underlay_section(topo, plan)}
+
+<h2 id="tenants">Tenants and endpoints</h2>
+{tenants_section(intent, plan)}
+
+<h2 id="backup">Backup path: bond vs static routes</h2>
+{backup_section()}
+
+<h2 id="mtu">MTU</h2>
+{mtu_section()}
+
+<h2>How to rebuild it</h2>
+<pre>bash C2/run_tests.sh                                    # check the topology rules
+python3 C2/build_network.py --test                      # build from the intent, isolation tests
+python3 C2/build_network.py --failover                  # pull a cable on each side, measure
+python3 C2/build_network.py --backup static --failover  # the option we compared against
+python3 C2/make_page.py                                 # regenerate this page</pre>
+
+<h2>Commands the build runs on each hypervisor</h2>
+{commands_section(plan)}
+
+<h2>Evidence</h2>
+<p>Raw output from our own network, saved with <code>tee</code>. Click to open.</p>
+{evidence_section()}
+
+<h2 id="decisions">Decisions</h2>
+{adr_section(site['repository'])}
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({{ startOnLoad: true }});
+</script>
+</body></html>
+"""
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(page, encoding="utf-8", newline="\n")
+    print(f"[WROTE] {OUT}")
+
+
+if __name__ == "__main__":
+    main()

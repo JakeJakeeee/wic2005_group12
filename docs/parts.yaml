@@ -1,0 +1,40 @@
+# Group site settings. Each owner edits only own part's lines.
+# ready: true once docs/<id>/index.html exists, so the button becomes clickable.
+title: Teras Hub network
+group: WIC2005 Group 12
+repository: https://github.com/JakeJakeeee/wic2005_group12
+about: >-
+  A small co-working building in Cyberjaya with three tenants: a start-up, a
+  research group that uses the same IP addresses, and the building's own systems,
+  which no tenant may ever reach. Every change goes through code.
+parts:
+  - id: c1
+    name: Intent with a schema
+    owner: JakeJakeeee
+    summary: ""
+    ready: false
+  - id: c2
+    name: Underlay and tenants
+    owner: kqkq2004
+    summary: "Isolation 9/9 · failover with bond: 0/80 pings lost"
+    ready: true
+  - id: c3
+    name: One job, two ways
+    owner: TBD
+    summary: ""
+    ready: false
+  - id: c4
+    name: Safe change pipeline
+    owner: JakeJakeeee
+    summary: ""
+    ready: false
+  - id: c5
+    name: Monitoring and one automatic fix
+    owner: TBD
+    summary: ""
+    ready: false
+  - id: c6
+    name: Security
+    owner: TBD
+    summary: ""
+    ready: false
