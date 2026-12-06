@@ -29,7 +29,7 @@ pre.mermaid{background:none;border:none;text-align:center}
 </style></head><body>
 <nav><a href='../index.html'>Home</a><span class='off' title='coming soon'>C1</span><span class='here'>C2</span><span class='off' title='coming soon'>C3</span><span class='off' title='coming soon'>C4</span><span class='off' title='coming soon'>C5</span><span class='off' title='coming soon'>C6</span></nav>
 <h1>C2 · Underlay and tenants</h1>
-<p class="meta">Owner kqkq2004 · generated 2026-12-06 11:25 from <code>C1/teras.yaml</code> + <code>C2/topology.yaml</code>
+<p class="meta">Owner kqkq2004 · generated 2026-12-06 20:19 MYT from <code>C1/teras.yaml</code> + <code>C2/topology.yaml</code>
 after the gate passed · <a href="https://github.com/JakeJakeeee/wic2005_group12/tree/main/C2">C2 folder</a></p>
 <p>An emulated building network with a backup path, and three tenants in their own VXLAN overlays,
 two of them sharing the same addresses.</p>
@@ -88,7 +88,8 @@ Solid line = active uplink, dotted = backup uplink, double line = sw1-sw2 cable.
 python3 C2/build_network.py --test                      # build from the intent, isolation tests
 python3 C2/build_network.py --failover                  # pull a cable on each side, measure
 python3 C2/build_network.py --backup static --failover  # the option we compared against
-python3 C2/make_page.py                                 # regenerate this page</pre>
+bash C2/refresh.sh                                      # all of the above + this page
+bash C2/refresh.sh --keep &lt;name&gt;                       # ...and keep a snapshot in History</pre>
 
 <h2>Commands the build runs on each hypervisor</h2>
 <details><summary>hv1 (10.83.0.1): 33 commands, tenants building-systems, research, startup</summary><pre>ip link add bond0 type bond mode active-backup miimon 100
@@ -176,12 +177,12 @@ bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.1</pre></details>
 3. Checking invalid topologies (each must be rejected)
 [REJECTED] C2/tests/bad-duplicate-ip-in-tenant.yaml failed YANG validation:
 libyang err : Unique data leaf(s) &quot;tenant ip&quot; not satisfied in &quot;/c2-topology:topology/endpoint[name=&#x27;st2&#x27;]&quot; and &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]&quot;. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp7gts7i0e.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpng0e2g_s.json&quot;.
 [OK] C2/tests/bad-duplicate-ip-in-tenant.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-duplicate-vtep-ip.yaml failed YANG validation:
 libyang err : Unique data leaf(s) &quot;underlay-ip&quot; not satisfied in &quot;/c2-topology:topology/hypervisor[name=&#x27;hv2&#x27;]&quot; and &quot;/c2-topology:topology/hypervisor[name=&#x27;hv1&#x27;]&quot;. (Data location &quot;/c2-topology:topology/hypervisor[name=&#x27;hv1&#x27;]&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpbofjkduo.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpnvib37h8.json&quot;.
 [OK] C2/tests/bad-duplicate-vtep-ip.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-ip-outside-subnet.yaml failed address checks:
@@ -190,27 +191,27 @@ YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpbofjkduo.json&quot;.
 
 [REJECTED] C2/tests/bad-low-mtu.yaml failed YANG validation:
 libyang err : Underlay MTU must be at least 1550 (1500 tenant MTU + 50 VXLAN overhead). (Data location &quot;/c2-topology:topology/underlay/mtu&quot;, line number 1.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpehv4xxni.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpynj1wswh.json&quot;.
 [OK] C2/tests/bad-low-mtu.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-single-uplink.yaml failed YANG validation:
 libyang err : Too few &quot;uplink&quot; instances. (Schema location &quot;/c2-topology:topology/hypervisor/uplink&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpmirdj_7r.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpplp73_wp.json&quot;.
 [OK] C2/tests/bad-single-uplink.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-unknown-hypervisor.yaml failed YANG validation:
 libyang err : Invalid leafref value &quot;hv9&quot; - no target instance &quot;../../hypervisor/name&quot; with the same value. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]/hypervisor&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpyjmwjlh9.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpeptmpi3t.json&quot;.
 [OK] C2/tests/bad-unknown-hypervisor.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-unknown-switch.yaml failed YANG validation:
 libyang err : Invalid leafref value &quot;sw9&quot; - no target instance &quot;../../underlay/switch/name&quot; with the same value. (Data location &quot;/c2-topology:topology/hypervisor[name=&#x27;hv1&#x27;]/uplink[.=&#x27;sw9&#x27;]&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpj_cyb2pp.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp_u1_zrkx.json&quot;.
 [OK] C2/tests/bad-unknown-switch.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-unknown-tenant.yaml failed YANG validation:
 libyang err : Invalid leafref value &quot;ghost-tenant&quot; - no target instance &quot;/th:teras-hub/th:tenant/th:name&quot; with the same value. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]/tenant&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp3tuw3x02.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpsv3dtqec.json&quot;.
 [OK] C2/tests/bad-unknown-tenant.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-vtep-outside-underlay.yaml failed address checks:
@@ -220,11 +221,11 @@ YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp3tuw3x02.json&quot;.
 === Summary: 11 passed, 0 failed ===
 </pre></details><details><summary><b>gate.txt</b>: A wrong topology is stopped by the gate and nothing is built<br><span class='res'>Validation failed: nothing was built.</span></summary><pre>[REJECTED] C2/tests/bad-low-mtu.yaml failed YANG validation:
 libyang err : Underlay MTU must be at least 1550 (1500 tenant MTU + 50 VXLAN overhead). (Data location &quot;/c2-topology:topology/underlay/mtu&quot;, line number 1.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpbiptlfh8.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmprt_xj8m5.json&quot;.
 Validation failed: nothing was built.
 [REJECTED] C2/tests/bad-unknown-tenant.yaml failed YANG validation:
 libyang err : Invalid leafref value &quot;ghost-tenant&quot; - no target instance &quot;/th:teras-hub/th:tenant/th:name&quot; with the same value. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]/tenant&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmprxyolkai.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmprqi78hkq.json&quot;.
 Validation failed: nothing was built.
 0
 </pre></details><details><summary><b>isolation-bond.txt</b>: Isolation on the final design (2 switches, bond)<br><span class='res'>=== Summary: 9 passed, 0 failed ===</span></summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
@@ -338,14 +339,14 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on h
     underlay capture on bond0:
       tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
       listening on bond0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
-      21:19:49.748800 IP 10.83.0.1.48859 &gt; 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
-      IP 10.83.10.1 &gt; 10.83.10.2: ICMP echo request, id 3805, seq 1, length 64
-      21:19:49.748871 IP 10.83.0.2.48859 &gt; 10.83.0.1.4789: VXLAN, flags [I] (0x08), vni 100
-      IP 10.83.10.2 &gt; 10.83.10.1: ICMP echo reply, id 3805, seq 1, length 64
-      21:19:50.767119 IP 10.83.0.1.48859 &gt; 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
-      IP 10.83.10.1 &gt; 10.83.10.2: ICMP echo request, id 3805, seq 2, length 64
-      21:19:50.767210 IP 10.83.0.2.48859 &gt; 10.83.0.1.4789: VXLAN, flags [I] (0x08), vni 100
-      IP 10.83.10.2 &gt; 10.83.10.1: ICMP echo reply, id 3805, seq 2, length 64
+      12:02:26.744293 IP 10.83.0.1.48859 &gt; 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.1 &gt; 10.83.10.2: ICMP echo request, id 5230, seq 1, length 64
+      12:02:26.744341 IP 10.83.0.2.48859 &gt; 10.83.0.1.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.2 &gt; 10.83.10.1: ICMP echo reply, id 5230, seq 1, length 64
+      12:02:27.775544 IP 10.83.0.1.48859 &gt; 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.1 &gt; 10.83.10.2: ICMP echo request, id 5230, seq 2, length 64
+      12:02:27.775605 IP 10.83.0.2.48859 &gt; 10.83.0.1.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.2 &gt; 10.83.10.1: ICMP echo reply, id 5230, seq 2, length 64
       4 packets captured
       4 packets received by filter
       0 packets dropped by kernel
@@ -358,10 +359,43 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-arptables = 1
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-iptables = 1 
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1 
 
+*** Underlay (bond) on hv1
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv1-sw1 down
+  ip link set hv1-sw1 master bond0
+  ip link set hv1-sw2 down
+  ip link set hv1-sw2 master bond0
+  ip link set bond0 type bond primary hv1-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.1/24 dev bond0
+
+*** Underlay (bond) on hv2
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv2-sw1 down
+  ip link set hv2-sw1 master bond0
+  ip link set hv2-sw2 down
+  ip link set hv2-sw2 master bond0
+  ip link set bond0 type bond primary hv2-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.2/24 dev bond0
+
+*** Underlay (bond) on hv3
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv3-sw1 down
+  ip link set hv3-sw1 master bond0
+  ip link set hv3-sw2 down
+  ip link set hv3-sw2 master bond0
+  ip link set bond0 type bond primary hv3-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.3/24 dev bond0
+
 *** VTEP commands on hv1 (10.83.0.1), tenants: building-systems, research, startup
   ip link add br999 type bridge
   ip link set br999 up
-  ip link add vxlan999 type vxlan id 999 local 10.83.0.1 dstport 4789 dev hv1-sw1
+  ip link add vxlan999 type vxlan id 999 local 10.83.0.1 dstport 4789 dev bond0
   ip link set vxlan999 master br999
   ip link set vxlan999 up
   ip link set hv1-cam1 master br999
@@ -369,7 +403,7 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
   bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.3
   ip link add br200 type bridge
   ip link set br200 up
-  ip link add vxlan200 type vxlan id 200 local 10.83.0.1 dstport 4789 dev hv1-sw1
+  ip link add vxlan200 type vxlan id 200 local 10.83.0.1 dstport 4789 dev bond0
   ip link set vxlan200 master br200
   ip link set vxlan200 up
   ip link set hv1-rs1 master br200
@@ -377,7 +411,7 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
   bridge fdb append 00:00:00:00:00:00 dev vxlan200 dst 10.83.0.2
   ip link add br100 type bridge
   ip link set br100 up
-  ip link add vxlan100 type vxlan id 100 local 10.83.0.1 dstport 4789 dev hv1-sw1
+  ip link add vxlan100 type vxlan id 100 local 10.83.0.1 dstport 4789 dev bond0
   ip link set vxlan100 master br100
   ip link set vxlan100 up
   ip link set hv1-st1 master br100
@@ -387,7 +421,7 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
 *** VTEP commands on hv2 (10.83.0.2), tenants: research, startup
   ip link add br200 type bridge
   ip link set br200 up
-  ip link add vxlan200 type vxlan id 200 local 10.83.0.2 dstport 4789 dev hv2-sw1
+  ip link add vxlan200 type vxlan id 200 local 10.83.0.2 dstport 4789 dev bond0
   ip link set vxlan200 master br200
   ip link set vxlan200 up
   ip link set hv2-rs2 master br200
@@ -395,7 +429,7 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
   bridge fdb append 00:00:00:00:00:00 dev vxlan200 dst 10.83.0.1
   ip link add br100 type bridge
   ip link set br100 up
-  ip link add vxlan100 type vxlan id 100 local 10.83.0.2 dstport 4789 dev hv2-sw1
+  ip link add vxlan100 type vxlan id 100 local 10.83.0.2 dstport 4789 dev bond0
   ip link set vxlan100 master br100
   ip link set vxlan100 up
   ip link set hv2-st2 master br100
@@ -405,13 +439,14 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
 *** VTEP commands on hv3 (10.83.0.3), tenants: building-systems
   ip link add br999 type bridge
   ip link set br999 up
-  ip link add vxlan999 type vxlan id 999 local 10.83.0.3 dstport 4789 dev hv3-sw1
+  ip link add vxlan999 type vxlan id 999 local 10.83.0.3 dstport 4789 dev bond0
   ip link set vxlan999 master br999
   ip link set vxlan999 up
   ip link set hv3-cctv1 master br999
   ip link set hv3-cctv1 up
   bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.1
 
+Backup mechanism: bond
 Hypervisors: hv1 10.83.0.1, hv2 10.83.0.2, hv3 10.83.0.3
 Tenant startup (VNI 100): st1 10.83.10.1 on hv1, st2 10.83.10.2 on hv2
 Tenant research (VNI 200): rs1 10.83.10.1 on hv1, rs2 10.83.10.2 on hv2
@@ -419,19 +454,19 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on h
 === C2 demo: prove st1 -&gt; st2 really goes through VXLAN ===
 === 1. st1 -&gt; st2 works (startup, hv1 -&gt; hv2) ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
-64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.124 ms
-64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.218 ms
+64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.114 ms
+64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.119 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1027ms
-rtt min/avg/max/mdev = 0.124/0.171/0.218/0.047 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1003ms
+rtt min/avg/max/mdev = 0.114/0.116/0.119/0.002 ms
 === 2. hv1&#x27;s VTEP table: st2&#x27;s MAC (02:00:00:64:00:02) is sent to hv2 (10.83.0.2) ===
 02:00:00:64:00:02 master br100 
-0e:e8:e0:19:54:8d master br100 
-ee:fb:33:24:c5:8c vlan 1 master br100 permanent
-ee:fb:33:24:c5:8c master br100 permanent
+46:30:f2:ca:98:bb master br100 
+06:38:7c:20:e0:ac vlan 1 master br100 permanent
+06:38:7c:20:e0:ac master br100 permanent
 02:00:00:64:00:02 dst 10.83.0.2 self 
-0e:e8:e0:19:54:8d dst 10.83.0.2 self 
+46:30:f2:ca:98:bb dst 10.83.0.2 self 
 00:00:00:00:00:00 dst 10.83.0.2 self permanent
 === 3. Turn OFF hv1&#x27;s startup VTEP (vxlan100) -&gt; st1 can no longer reach st2 ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
@@ -441,20 +476,20 @@ PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
 
 === 4. research uses its own VTEP (vxlan200), so rs1 -&gt; rs2 still works ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
-64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.479 ms
-64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.234 ms
+64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.166 ms
+64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.143 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1028ms
-rtt min/avg/max/mdev = 0.234/0.356/0.479/0.122 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1003ms
+rtt min/avg/max/mdev = 0.143/0.154/0.166/0.011 ms
 === 5. Turn vxlan100 back ON -&gt; st1 reaches st2 again ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
-64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.192 ms
-64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.118 ms
+64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.160 ms
+64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.139 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1028ms
-rtt min/avg/max/mdev = 0.118/0.155/0.192/0.037 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1023ms
+rtt min/avg/max/mdev = 0.139/0.149/0.160/0.010 ms
 </pre></details><details><summary><b>failover-bond.txt</b>: Backup path with the bond: one cable pulled on each side<br><span class='res'>F1 local cable: lost 0/80 pings (~0 ms), survives cable cut: YES, after repair: OK</span><br><span class='res'>F2 remote cable: lost 0/80 pings (~0 ms), survives cable cut: YES, after repair: OK</span></summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
 *** Error setting resource limits. Mininet&#x27;s performance may be affected.
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-arptables = 1 
@@ -803,53 +838,53 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on h
 === 0. MTUs now: tenant devices 1500, underlay (hv + switch ports) 9000 ===
 2: st1-eth0@if4: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
     link/ether 02:00:00:64:00:01 brd ff:ff:ff:ff:ff:ff link-netnsid 0
-2: hv1-sw1@if56: &lt;BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
-    link/ether 16:c4:5e:ba:80:03 brd ff:ff:ff:ff:ff:ff link-netnsid 0
-56: sw1-eth1@if2: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
-    link/ether 92:f1:b2:af:ec:29 brd ff:ff:ff:ff:ff:ff link-netnsid 1
+2: hv1-sw1@if104: &lt;BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
+    link/ether 22:35:5b:18:5f:35 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+104: sw1-eth1@if2: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
+    link/ether b6:82:41:70:53:dd brd ff:ff:ff:ff:ff:ff link-netnsid 1
 === 1. Small ping (100 bytes) st1 -&gt; st2: works ===
 PING 10.83.10.2 (10.83.10.2) 100(128) bytes of data.
-108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.165 ms
-108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.195 ms
+108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.074 ms
+108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.122 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1016ms
-rtt min/avg/max/mdev = 0.165/0.180/0.195/0.015 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1011ms
+rtt min/avg/max/mdev = 0.074/0.098/0.122/0.024 ms
 === 2. Full-size ping (1472 + 28 = 1500 bytes, do not fragment) st1 -&gt; st2: works, because 1500 + 50 VXLAN = 1550 fits in 9000 ===
 PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
-1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.192 ms
-1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.177 ms
+1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.063 ms
+1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.077 ms
 
 --- 10.83.10.2 ping statistics ---
 2 packets transmitted, 2 received, 0% packet loss, time 1016ms
-rtt min/avg/max/mdev = 0.177/0.184/0.192/0.007 ms
+rtt min/avg/max/mdev = 0.063/0.070/0.077/0.007 ms
 === 3. Misconfigure: lower ONLY the switch ports to 1500 (hv ports stay 9000) ===
-56: sw1-eth1@if2: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
-    link/ether 92:f1:b2:af:ec:29 brd ff:ff:ff:ff:ff:ff link-netnsid 1
-2: hv1-sw1@if56: &lt;BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
-    link/ether 16:c4:5e:ba:80:03 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+104: sw1-eth1@if2: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
+    link/ether b6:82:41:70:53:dd brd ff:ff:ff:ff:ff:ff link-netnsid 1
+2: hv1-sw1@if104: &lt;BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
+    link/ether 22:35:5b:18:5f:35 brd ff:ff:ff:ff:ff:ff link-netnsid 0
 === 4. Small ping still works -&gt; the network LOOKS fine ===
 PING 10.83.10.2 (10.83.10.2) 100(128) bytes of data.
-108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.052 ms
-108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.216 ms
+108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.046 ms
+108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.134 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1007ms
-rtt min/avg/max/mdev = 0.052/0.134/0.216/0.082 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1012ms
+rtt min/avg/max/mdev = 0.046/0.090/0.134/0.044 ms
 === 5. Full-size ping now fails silently: 1550-byte VXLAN packets are dropped at the switch = MTU black hole ===
 PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 0 received, 100% packet loss, time 1013ms
+2 packets transmitted, 0 received, 100% packet loss, time 1017ms
 
 === 6. Fix: put the switch ports back to 9000 -&gt; full-size ping works again ===
 PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
-1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.198 ms
-1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.297 ms
+1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.049 ms
+1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.134 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1022ms
-rtt min/avg/max/mdev = 0.198/0.247/0.297/0.049 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1030ms
+rtt min/avg/max/mdev = 0.049/0.091/0.134/0.042 ms
 </pre></details><details><summary><b>isolation.txt</b>: First build (1 switch): the same isolation tests<br><span class='res'>=== Summary: 9 passed, 0 failed ===</span></summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
 *** Error setting resource limits. Mininet&#x27;s performance may be affected.
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-arptables = 1 
@@ -1057,6 +1092,9 @@ PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
 2 packets transmitted, 2 received, 0% packet loss, time 1021ms
 rtt min/avg/max/mdev = 0.137/0.158/0.179/0.021 ms
 </pre></details>
+
+<h2 id="history">History</h2>
+<p>Snapshots kept with <code>bash C2/refresh.sh --keep &lt;name&gt;</code>, oldest first.</p><table><tr><th>Snapshot</th><th>Date</th><th>Commit</th><th>Isolation</th><th>Failover lost (F1 · F2)</th><th>Topology rules</th><th>Files</th></tr><tr><td><b>design-review</b></td><td>2026-12-06 20:04 MYT (container clock showed 12:04 UTC)</td><td><code>5735043</code></td><td>9/9</td><td>0/80 · 0/80</td><td>11/11</td><td><code>C2/evidence/history/design-review/</code></td></tr></table>
 
 <h2 id="decisions">Decisions</h2>
 <ul><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C2-01-backup-path-bond.md'>C2-01: Backup path uses a Linux bond, not static backup routes</a></li><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C2-02-underlay-mtu.md'>C2-02: Underlay MTU is 9000, and the schema rejects anything below 1550</a></li></ul>

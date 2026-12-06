@@ -4,10 +4,17 @@ C2: generate the C2 web page from the intent.
 
 import datetime
 import html
+import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
+
+
+os.environ["TZ"] = "MYT-8"            # Malaysia time (UTC+8); the container clock is UTC
+time.tzset()
+
 
 sys.path.insert(0, "C2")
 sys.path.insert(0, "docs")
@@ -38,8 +45,8 @@ def esc(text):
     return html.escape(str(text))
 
 
-def read(name):
-    p = EV / name
+def read(name, folder=EV):
+    p = folder / name
     return p.read_text(encoding="utf-8", errors="replace") if p.exists() else ""
 
 
@@ -250,6 +257,30 @@ def evidence_section():
     return "".join(parts)
 
 
+def history_section():
+    """One row per snapshot kept with 'bash C2/refresh.sh --keep <name>'."""
+    hist = EV / "history"
+    rows = []
+    snaps = sorted((d for d in hist.iterdir() if d.is_dir()), key=lambda d: read("info.txt", d)) \
+        if hist.exists() else []
+    for d in snaps:
+        info = dict(ln.split(": ", 1) for ln in read("info.txt", d).splitlines() if ": " in ln)
+        iso = summary_line(read("isolation-bond.txt", d))
+        val = summary_line(read("validation-tests.txt", d))
+        fo = failover_results(read("failover-bond.txt", d))
+        rows.append([f"<b>{esc(d.name)}</b>", esc(info.get("date", "")), f"<code>{esc(info.get('commit', ''))}</code>",
+                     f"{iso[0]}/{sum(iso)}" if iso else "-",
+                     " · ".join(f"{r[1]}/{r[2]}" for r in fo) if fo else "-",
+                     f"{val[0]}/{sum(val)}" if val else "-",
+                     f"<code>{esc(d.as_posix())}/</code>"])
+    if not rows:
+        return ("<p>No snapshots yet. Keep one with <code>bash C2/refresh.sh --keep &lt;name&gt;</code> "
+                "at moments worth comparing later.</p>")
+    return ("<p>Snapshots kept with <code>bash C2/refresh.sh --keep &lt;name&gt;</code>, oldest first.</p>"
+            + table(["Snapshot", "Date", "Commit", "Isolation", "Failover lost (F1 · F2)",
+                     "Topology rules", "Files"], rows))
+
+
 def adr_section(repo):
     items = ""
     for p in sorted(Path("docs/adr").glob("C2-*.md")):
@@ -264,7 +295,7 @@ def main():
     intent = load_yaml(INTENT_FILE)
     topo = load_yaml(TOPOLOGY_FILE)
     plan = make_plan(intent, topo, BACKUP)
-    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M MYT")
     # the hand-drawn one-page overview (for the design review) is optional
     overview = (f"<details><summary>One-page design overview (docs/design-c2.svg)</summary>"
                 f"<div class='diagram'>{DIAGRAM.read_text(encoding='utf-8')}</div></details>"
@@ -307,7 +338,8 @@ Solid line = active uplink, dotted = backup uplink, double line = sw1-sw2 cable.
 python3 C2/build_network.py --test                      # build from the intent, isolation tests
 python3 C2/build_network.py --failover                  # pull a cable on each side, measure
 python3 C2/build_network.py --backup static --failover  # the option we compared against
-python3 C2/make_page.py                                 # regenerate this page</pre>
+bash C2/refresh.sh                                      # all of the above + this page
+bash C2/refresh.sh --keep &lt;name&gt;                       # ...and keep a snapshot in History</pre>
 
 <h2>Commands the build runs on each hypervisor</h2>
 {commands_section(plan)}
@@ -315,6 +347,9 @@ python3 C2/make_page.py                                 # regenerate this page</
 <h2>Evidence</h2>
 <p>Raw output from our own network, saved with <code>tee</code>. Click to open.</p>
 {evidence_section()}
+
+<h2 id="history">History</h2>
+{history_section()}
 
 <h2 id="decisions">Decisions</h2>
 {adr_section(site['repository'])}
