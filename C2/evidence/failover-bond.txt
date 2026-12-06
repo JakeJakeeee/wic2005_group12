@@ -1,0 +1,120 @@
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+*** Error setting resource limits. Mininet's performance may be affected.
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-arptables = 1 
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-iptables = 1 
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1 
+
+*** Underlay (bond) on hv1
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv1-sw1 down
+  ip link set hv1-sw1 master bond0
+  ip link set hv1-sw2 down
+  ip link set hv1-sw2 master bond0
+  ip link set bond0 type bond primary hv1-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.1/24 dev bond0
+
+*** Underlay (bond) on hv2
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv2-sw1 down
+  ip link set hv2-sw1 master bond0
+  ip link set hv2-sw2 down
+  ip link set hv2-sw2 master bond0
+  ip link set bond0 type bond primary hv2-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.2/24 dev bond0
+
+*** Underlay (bond) on hv3
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv3-sw1 down
+  ip link set hv3-sw1 master bond0
+  ip link set hv3-sw2 down
+  ip link set hv3-sw2 master bond0
+  ip link set bond0 type bond primary hv3-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.3/24 dev bond0
+
+*** VTEP commands on hv1 (10.83.0.1), tenants: building-systems, research, startup
+  ip link add br999 type bridge
+  ip link set br999 up
+  ip link add vxlan999 type vxlan id 999 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan999 master br999
+  ip link set vxlan999 up
+  ip link set hv1-cam1 master br999
+  ip link set hv1-cam1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.3
+  ip link add br200 type bridge
+  ip link set br200 up
+  ip link add vxlan200 type vxlan id 200 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan200 master br200
+  ip link set vxlan200 up
+  ip link set hv1-rs1 master br200
+  ip link set hv1-rs1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan200 dst 10.83.0.2
+  ip link add br100 type bridge
+  ip link set br100 up
+  ip link add vxlan100 type vxlan id 100 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan100 master br100
+  ip link set vxlan100 up
+  ip link set hv1-st1 master br100
+  ip link set hv1-st1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.2
+
+*** VTEP commands on hv2 (10.83.0.2), tenants: research, startup
+  ip link add br200 type bridge
+  ip link set br200 up
+  ip link add vxlan200 type vxlan id 200 local 10.83.0.2 dstport 4789 dev bond0
+  ip link set vxlan200 master br200
+  ip link set vxlan200 up
+  ip link set hv2-rs2 master br200
+  ip link set hv2-rs2 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan200 dst 10.83.0.1
+  ip link add br100 type bridge
+  ip link set br100 up
+  ip link add vxlan100 type vxlan id 100 local 10.83.0.2 dstport 4789 dev bond0
+  ip link set vxlan100 master br100
+  ip link set vxlan100 up
+  ip link set hv2-st2 master br100
+  ip link set hv2-st2 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.1
+
+*** VTEP commands on hv3 (10.83.0.3), tenants: building-systems
+  ip link add br999 type bridge
+  ip link set br999 up
+  ip link add vxlan999 type vxlan id 999 local 10.83.0.3 dstport 4789 dev bond0
+  ip link set vxlan999 master br999
+  ip link set vxlan999 up
+  ip link set hv3-cctv1 master br999
+  ip link set hv3-cctv1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.1
+
+Backup mechanism: bond
+Hypervisors: hv1 10.83.0.1, hv2 10.83.0.2, hv3 10.83.0.3
+Tenant startup (VNI 100): st1 10.83.10.1 on hv1, st2 10.83.10.2 on hv2
+Tenant research (VNI 200): rs1 10.83.10.1 on hv1, rs2 10.83.10.2 on hv2
+Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on hv3
+
+=== C2 failover tests (backup: bond) ===
+
+--- F1 local cable: cut hv1 <-> sw1 while st1 pings st2 every 0.1 s ---
+    before: hv1 uses hv1-sw1, hv2 uses hv2-sw1
+    cable hv1 <-> sw1 is DOWN
+    after:  hv1 uses hv1-sw2, hv2 uses hv2-sw1
+    80 sent, 80 received, 0 lost (~0 ms without traffic)
+    st1 -> st2 with the cable still down: WORKS
+    cable back up, st1 -> st2: WORKS
+
+--- F2 remote cable: cut hv2 <-> sw1 while st1 pings st2 every 0.1 s ---
+    before: hv1 uses hv1-sw1, hv2 uses hv2-sw1
+    cable hv2 <-> sw1 is DOWN
+    after:  hv1 uses hv1-sw1, hv2 uses hv2-sw2
+    80 sent, 80 received, 0 lost (~0 ms without traffic)
+    st1 -> st2 with the cable still down: WORKS
+    cable back up, st1 -> st2: WORKS
+
+=== Failover summary (backup: bond) ===
+F1 local cable: lost 0/80 pings (~0 ms), survives cable cut: YES, after repair: OK
+F2 remote cable: lost 0/80 pings (~0 ms), survives cable cut: YES, after repair: OK

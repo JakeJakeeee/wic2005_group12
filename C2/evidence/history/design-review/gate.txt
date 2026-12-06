@@ -1,0 +1,9 @@
+[REJECTED] C2/tests/bad-low-mtu.yaml failed YANG validation:
+libyang err : Underlay MTU must be at least 1550 (1500 tenant MTU + 50 VXLAN overhead). (Data location "/c2-topology:topology/underlay/mtu", line number 1.)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmprt_xj8m5.json".
+Validation failed: nothing was built.
+[REJECTED] C2/tests/bad-unknown-tenant.yaml failed YANG validation:
+libyang err : Invalid leafref value "ghost-tenant" - no target instance "/th:teras-hub/th:tenant/th:name" with the same value. (Data location "/c2-topology:topology/endpoint[name='st1']/tenant".)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmprqi78hkq.json".
+Validation failed: nothing was built.
+0

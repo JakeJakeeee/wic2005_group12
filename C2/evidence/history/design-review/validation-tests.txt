@@ -1,0 +1,51 @@
+1. Checking YANG schema (pyang --strict)
+[OK] pyang --strict passed
+
+2. Checking valid topology (with C1/teras.yaml)
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+
+3. Checking invalid topologies (each must be rejected)
+[REJECTED] C2/tests/bad-duplicate-ip-in-tenant.yaml failed YANG validation:
+libyang err : Unique data leaf(s) "tenant ip" not satisfied in "/c2-topology:topology/endpoint[name='st2']" and "/c2-topology:topology/endpoint[name='st1']". (Data location "/c2-topology:topology/endpoint[name='st1']".)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpng0e2g_s.json".
+[OK] C2/tests/bad-duplicate-ip-in-tenant.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-duplicate-vtep-ip.yaml failed YANG validation:
+libyang err : Unique data leaf(s) "underlay-ip" not satisfied in "/c2-topology:topology/hypervisor[name='hv2']" and "/c2-topology:topology/hypervisor[name='hv1']". (Data location "/c2-topology:topology/hypervisor[name='hv1']".)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpnvib37h8.json".
+[OK] C2/tests/bad-duplicate-vtep-ip.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-ip-outside-subnet.yaml failed address checks:
+  - cam1: ip 10.83.10.9 is not in building-systems subnet 10.83.99.0/24
+[OK] C2/tests/bad-ip-outside-subnet.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-low-mtu.yaml failed YANG validation:
+libyang err : Underlay MTU must be at least 1550 (1500 tenant MTU + 50 VXLAN overhead). (Data location "/c2-topology:topology/underlay/mtu", line number 1.)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpynj1wswh.json".
+[OK] C2/tests/bad-low-mtu.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-single-uplink.yaml failed YANG validation:
+libyang err : Too few "uplink" instances. (Schema location "/c2-topology:topology/hypervisor/uplink".)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpplp73_wp.json".
+[OK] C2/tests/bad-single-uplink.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-unknown-hypervisor.yaml failed YANG validation:
+libyang err : Invalid leafref value "hv9" - no target instance "../../hypervisor/name" with the same value. (Data location "/c2-topology:topology/endpoint[name='st1']/hypervisor".)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpeptmpi3t.json".
+[OK] C2/tests/bad-unknown-hypervisor.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-unknown-switch.yaml failed YANG validation:
+libyang err : Invalid leafref value "sw9" - no target instance "../../underlay/switch/name" with the same value. (Data location "/c2-topology:topology/hypervisor[name='hv1']/uplink[.='sw9']".)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmp_u1_zrkx.json".
+[OK] C2/tests/bad-unknown-switch.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-unknown-tenant.yaml failed YANG validation:
+libyang err : Invalid leafref value "ghost-tenant" - no target instance "/th:teras-hub/th:tenant/th:name" with the same value. (Data location "/c2-topology:topology/endpoint[name='st1']/tenant".)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpsv3dtqec.json".
+[OK] C2/tests/bad-unknown-tenant.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-vtep-outside-underlay.yaml failed address checks:
+  - hv3: underlay-ip 10.83.5.3 is not in 10.83.0.0/24
+[OK] C2/tests/bad-vtep-outside-underlay.yaml was correctly rejected.
+
+=== Summary: 11 passed, 0 failed ===

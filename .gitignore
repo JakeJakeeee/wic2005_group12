@@ -1,0 +1,3 @@
+# Python cache files, made automatically on every computer
+__pycache__/
+*.pyc
