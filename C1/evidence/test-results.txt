@@ -8,42 +8,46 @@
 [REJECTED] C1/tests/bad-building-access.yaml failed YANG validation:
 libyang err : Invalid policy: no tenant may ever be permitted to reach building systems. (/intent:teras-hub/policy[name='deny-startup-to-building'])
 libyang err : Invalid policy: cross-tenant permit rules are forbidden. (/intent:teras-hub/policy[name='deny-startup-to-building'])
-YANGLINT[E]: Failed to parse input data file "/tmp/tmpsqk76h4w.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmp0xm4zsxy.json".
 [OK] C1/tests/bad-building-access.yaml was correctly rejected.
 
 [REJECTED] C1/tests/bad-cross-tenant.yaml failed YANG validation:
 libyang err : Invalid policy: cross-tenant permit rules are forbidden. (/intent:teras-hub/policy[name='allow-startup-to-research'])
-YANGLINT[E]: Failed to parse input data file "/tmp/tmp2qngbpew.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpzijlepgh.json".
 [OK] C1/tests/bad-cross-tenant.yaml was correctly rejected.
 
 [REJECTED] C1/tests/bad-duplicate-vni.yaml failed YANG validation:
 libyang err : Unique data leaf(s) "vni" not satisfied in "/intent:teras-hub/tenant[name='startup']" and "/intent:teras-hub/tenant[name='research']". (/intent:teras-hub/tenant[name='research'])
-YANGLINT[E]: Failed to parse input data file "/tmp/tmpmr7f38a0.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmptm93zgej.json".
 [OK] C1/tests/bad-duplicate-vni.yaml was correctly rejected.
 
 [REJECTED] C1/tests/bad-missing-building.yaml failed YANG validation:
 libyang err : Invalid intent: at least one overlay with role 'building' is required. (/intent:teras-hub)
-YANGLINT[E]: Failed to parse input data file "/tmp/tmpovrf9h9i.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpebqjly9p.json".
 [OK] C1/tests/bad-missing-building.yaml was correctly rejected.
 
 [REJECTED] C1/tests/bad-port-on-icmp.yaml failed YANG validation:
 libyang err : When condition "../protocol = 'tcp' or ../protocol = 'udp'" not satisfied. (/intent:teras-hub/policy[name='deny-research-to-building']/port)
-YANGLINT[E]: Failed to parse input data file "/tmp/tmpvq5l1cbb.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpsuc9_9k6.json".
 [OK] C1/tests/bad-port-on-icmp.yaml was correctly rejected.
 
 [REJECTED] C1/tests/bad-unknown-tenant.yaml failed YANG validation:
 libyang err : Invalid leafref value "ghost-tenant" - no target instance "../../tenant/name" with the same value. (/intent:teras-hub/policy[name='deny-startup-to-building']/source-tenant)
-libyang err : Invalid leafref value "ghost-tenant" - no target instance "../../tenant/name" with the same value. (/intent:teras-hub/policy[name='allow-startup-https']/source-tenant)
+libyang err : Invalid leafref value "unknown-tenant" - no target instance "../../tenant/name" with the same value. (/intent:teras-hub/policy[name='allow-startup-https']/source-tenant)
 libyang err : Invalid policy: cross-tenant permit rules are forbidden. (/intent:teras-hub/policy[name='allow-startup-https'])
-YANGLINT[E]: Failed to parse input data file "/tmp/tmp_qfz8knr.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmp1gzhi2sb.json".
 [OK] C1/tests/bad-unknown-tenant.yaml was correctly rejected.
 
 [REJECTED] C1/tests/bad-wrong-prefix.yaml failed YANG validation:
-libyang err : Unsatisfied pattern - "10.99.10.0/24" does not conform to "10\.83\..*". (/intent:teras-hub/tenant[name='startup']/subnet) (line 14)
-libyang err : Unsatisfied pattern - "10.99.10.0/24" does not conform to "10\.83\..*". (/intent:teras-hub/tenant[name='research']/subnet) (line 20)
+libyang err : Unsatisfied pattern - "10.99.10.0/24" does not conform to "10\.83\.[0-9]{1,3}\.[0-9]{1,3}/(1[6-9]|2[0-9]|3[0-2])". (/intent:teras-hub/tenant[name='startup']/subnet) (line 13)
+libyang err : Unsatisfied pattern - "fd00:4983:10::/64" does not conform to "fd00:4883:.*/(3[2-9]|[4-9][0-9]|1[01][0-9]|12[0-8])". (/intent:teras-hub/tenant[name='startup']/ipv6-subnet) (line 15)
+libyang err : Unsatisfied pattern - "10.99.10.0/24" does not conform to "10\.83\.[0-9]{1,3}\.[0-9]{1,3}/(1[6-9]|2[0-9]|3[0-2])". (/intent:teras-hub/tenant[name='research']/subnet) (line 20)
+libyang err : Unsatisfied pattern - "fd00:4983:10::/64" does not conform to "fd00:4883:.*/(3[2-9]|[4-9][0-9]|1[01][0-9]|12[0-8])". (/intent:teras-hub/tenant[name='research']/ipv6-subnet) (line 22)
 libyang err : Mandatory node "subnet" instance does not exist. (/intent:teras-hub/tenant[name='research'])
+libyang err : Mandatory node "ipv6-subnet" instance does not exist. (/intent:teras-hub/tenant[name='research'])
 libyang err : Mandatory node "subnet" instance does not exist. (/intent:teras-hub/tenant[name='startup'])
-YANGLINT[E]: Failed to parse input data file "/tmp/tmpta4n6z7a.json".
+libyang err : Mandatory node "ipv6-subnet" instance does not exist. (/intent:teras-hub/tenant[name='startup'])
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpbq78xhv0.json".
 [OK] C1/tests/bad-wrong-prefix.yaml was correctly rejected.
 
 === Summary: 9 passed, 0 failed ===

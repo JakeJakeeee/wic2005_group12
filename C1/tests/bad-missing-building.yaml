@@ -8,16 +8,22 @@ tenant:
     role: tenant
     vni: 100
     subnet: 10.83.10.0/24
+    ipv6-subnet: fd00:4883:10::/64
+
 
   - name: research
     role: tenant
     vni: 200
     subnet: 10.83.10.0/24
+    ipv6-subnet: fd00:4883:10::/64
+
 
   - name: building-systems
     role: tenant
     vni: 999
     subnet: 10.83.99.0/24
+    ipv6-subnet: fd00:4883:99::/64
+
 
 policy:
   - name: allow-startup-https

@@ -11,8 +11,8 @@ parts:
   - id: c1
     name: Intent with a schema
     owner: JakeJakeeee
-    summary: ""
-    ready: false
+    summary: "YANG 1.1 schema · 3 tenants · bad intents rejected before deploy"
+    ready: true
   - id: c2
     name: Underlay and tenants
     owner: kqkq2004

@@ -5,9 +5,9 @@ import sys
 import tempfile
 import yaml
 
-YANG_FILE = "C1/intent.yang"
-YANG_SEARCH_PATH = "/usr/local/share/yang/modules"
-
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+YANG_FILE = os.path.join(BASE_DIR, "intent.yang")
+YANG_SEARCH_PATH = os.environ.get("YANG_SEARCH_PATH", "/usr/local/share/yang/modules")
 
 def validate_intent(yaml_path: str) -> bool:
     if not os.path.exists(yaml_path):
@@ -28,13 +28,12 @@ def validate_intent(yaml_path: str) -> bool:
         tmp_path = tmp.name
 
     try:
-        cmd = [
-            "yanglint",
-            "-p", YANG_SEARCH_PATH,
-            "-t", "config",
-            YANG_FILE,
-            tmp_path,
-        ]
+        cmd = ["yanglint"]
+
+        if os.path.isdir(YANG_SEARCH_PATH):
+            cmd += ["-p", YANG_SEARCH_PATH]
+
+        cmd += ["-t", "config", YANG_FILE, tmp_path]
         result = subprocess.run(cmd, capture_output=True, text=True)
     finally:
         if os.path.exists(tmp_path):
