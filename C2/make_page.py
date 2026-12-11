@@ -90,48 +90,358 @@ def mtu_sections(text):
 
 
 # topology diagram, drawn from the intent (like the lab pages) 
-TENANT_COLORS = ["fill:#dbeafe,stroke:#1d4ed8", "fill:#ffedd5,stroke:#c2410c",
+"""TENANT_COLORS = ["fill:#dbeafe,stroke:#1d4ed8", "fill:#ffedd5,stroke:#c2410c",
                  "fill:#dcfce7,stroke:#15803d", "fill:#ede9fe,stroke:#6d28d9"]
 BUILDING_COLOR = "fill:#fee2e2,stroke:#b91c1c"
+"""
+
+TENANT_STYLES = [
+    ("#dbeafe", "#1d4ed8"),  # blue (startup)
+    ("#ffedd5", "#c2410c"),  # orange (research)
+    ("#dcfce7", "#15803d"),  # green
+    ("#ede9fe", "#6d28d9"),  # violet
+]
+BUILDING_STYLE = ("#fee2e2", "#b91c1c")  # red (building-systems)
 
 
-def mermaid_diagram(intent, topo, plan):
-    """Mermaid source for the topology. It is rebuilt from the files every run,
-    so adding a hypervisor, a switch or an endpoint changes the picture too."""
-    lines = ["graph TB"]
+def topology_diagram(intent, topo, plan):
+    """Inline SVG topology rebuilt from intent and topology files."""
     sws = plan["switches"]
+    hvs = topo["hypervisor"]
     u = topo["underlay"]
-    # switches side by side on top, inside one box for the underlay
-    lines.append(f'  subgraph underlay["underlay {u["network"]} · MTU {u["mtu"]}"]')
-    lines.append("    direction LR")
-    for sw in sws:
-        lines.append(f"    {sw}[[{sw}]]")
-    if BACKUP == "bond":                                   # the cable between the switches
-        for a, b in zip(sws, sws[1:]):
-            lines.append(f"    {a} === {b}")
-    lines.append("  end")
-    for hv in topo["hypervisor"]:
-        name = hv["name"]
-        lines.append(f'  {name}["{name} · {hv.get("location", "")}<br>bond0 {hv["underlay-ip"]}"]')
-        for k, sw in enumerate(hv["uplink"]):
-            lines.append(f"  {sw} {'---' if k == 0 else '-.-'} {name}")   # first = active, others = backup
-    classes = {}
-    others = 0
+
+    # Tenant colors and VNIs
+    t_style, vni, idx = {}, {}, 0
     for t in intent["tenant"]:
+        vni[t["name"]] = t["vni"]
         if t["role"] == "building":
-            classes[t["name"]] = ("bld", BUILDING_COLOR)
+            t_style[t["name"]] = BUILDING_STYLE
         else:
-            classes[t["name"]] = (f"t{others}", TENANT_COLORS[others % len(TENANT_COLORS)])
-            others += 1
-    vni = {t["name"]: t["vni"] for t in intent["tenant"]}
+            t_style[t["name"]] = TENANT_STYLES[idx % len(TENANT_STYLES)]
+            idx += 1
+
+    # Layout constants
+    ep_w, ep_h, ep_gap = 154, 66, 12
+    hv_w, hv_h = 166, 54
+    sw_w, sw_h = 68, 36
+    pad_x = 14
+    ul_y, ul_h = 12, 98
+    sw_y = 54
+    hv_y = 205
+    ep_y = 335
+    total_h = ep_y + ep_h + 14
+
+    # Group endpoints under each hypervisor in declaration order
+    hv_eps = {hv["name"]: [] for hv in hvs}
     for ep, e in plan["eps"].items():
-        lines.append(f'  {e["hv"]} --- {ep}("{ep}<br>{e["ip"]}<br>{e["tenant"]} · VNI {vni[e["tenant"]]}")')
-    for tname, (cls, style) in classes.items():
-        members = [ep for ep, e in plan["eps"].items() if e["tenant"] == tname]
-        lines.append(f"  classDef {cls} {style}")
+        hv_eps.setdefault(e["hv"], []).append((ep, e))
+
+    ep_list = [item for hv in hvs for item in hv_eps[hv["name"]]]
+    n_eps = max(len(ep_list), 1)
+    total_w = max(2 * pad_x + n_eps * ep_w + (n_eps - 1) * ep_gap, 680)
+
+    # Bottom tier X positions (endpoints)
+    ep_cx = {}
+    for i, (ep, _) in enumerate(ep_list):
+        ep_cx[ep] = pad_x + i * (ep_w + ep_gap) + ep_w / 2
+
+    # Middle tier X positions (each hypervisor centered over its endpoints)
+    hv_cx = {}
+    for i, hv in enumerate(hvs):
+        members = hv_eps[hv["name"]]
         if members:
-            lines.append(f"  class {','.join(members)} {cls}")
-    return "\n".join(lines)
+            hv_cx[hv["name"]] = sum(ep_cx[ep] for ep, _ in members) / len(members)
+        else:
+            hv_cx[hv["name"]] = (i + 1) * total_w / (len(hvs) + 1)
+
+    # Top tier X positions: place each switch equidistant in the gaps between hypervisors
+    hv_centers = [hv_cx[hv["name"]] for hv in hvs]
+    sw_cx = {}
+    if len(sws) == 1:
+        sw_cx[sws[0]] = sum(hv_centers) / len(hv_centers)
+    elif len(sws) == len(hv_centers) - 1:
+        for i, sw in enumerate(sws):
+            sw_cx[sw] = (hv_centers[i] + hv_centers[i + 1]) / 2
+    else:
+        left, right = hv_centers[0], hv_centers[-1]
+        for i, sw in enumerate(sws):
+            sw_cx[sw] = left + (right - left) * (i + 0.5) / len(sws)
+
+    ul_pad = 110
+    ul_x = min(sw_cx.values()) - sw_w / 2 - ul_pad
+    ul_w = (max(sw_cx.values()) + sw_w / 2 + ul_pad) - ul_x
+    ul_center_x = ul_x + ul_w / 2
+
+    svg = [
+        f'<svg viewBox="0 0 {total_w:.0f} {total_h:.0f}" '
+        f'style="width:100%;height:auto;display:block;margin:0.5rem auto;" '
+        f'role="img" aria-label="Network topology diagram">',
+        "<style>"
+        ".lbl{font-family:system-ui,-apple-system,sans-serif;text-anchor:middle;fill:#1f2937}"
+        ".b{font-weight:600;font-size:12px}"
+        ".s{font-size:11px;fill:#374151}"
+        ".xs{font-size:10.5px;fill:#374151}"
+        "</style>",
+    ]
+
+    # 1. Yellow underlay box + switches
+    svg.append(
+        f'<rect x="{ul_x:.1f}" y="{ul_y}" width="{ul_w:.1f}" height="{ul_h}" rx="4" '
+        f'fill="#fefce8" stroke="#ca8a04" stroke-width="1.3"/>'
+    )
+    svg.append(
+        f'<text x="{ul_center_x:.1f}" y="{ul_y + 22}" class="lbl s">'
+        f'underlay {esc(u["network"])} · MTU {esc(u["mtu"])}</text>'
+    )
+
+    if BACKUP == "bond" and len(sws) > 1:
+        for a, b in zip(sws, sws[1:]):
+            x1, x2 = sw_cx[a] + sw_w / 2, sw_cx[b] - sw_w / 2
+            mid_y = sw_y + sw_h / 2
+            svg.append(
+                f'<line x1="{x1:.1f}" y1="{mid_y:.1f}" '
+                f'x2="{x2:.1f}" y2="{mid_y:.1f}" '
+                f'stroke="#1f2937" stroke-width="1.8"/>'
+            )
+
+    for sw in sws:
+        sx = sw_cx[sw] - sw_w / 2
+        svg.append(
+            f'<rect x="{sx:.1f}" y="{sw_y}" width="{sw_w}" height="{sw_h}" rx="3" '
+            f'fill="#ede9fe" stroke="#7c3aed" stroke-width="1.2"/>'
+        )
+        for inset in (6, sw_w - 6):
+            svg.append(
+                f'<line x1="{sx + inset:.1f}" y1="{sw_y}" x2="{sx + inset:.1f}" y2="{sw_y + sw_h}" '
+                f'stroke="#7c3aed" stroke-width="1"/>'
+            )
+        svg.append(f'<text x="{sw_cx[sw]:.1f}" y="{sw_y + 22}" class="lbl b">{esc(sw)}</text>')
+
+    # 2. Straight lines from switches to hypervisors (solid = active, dashed = backup)
+    for hv in hvs:
+        hx = hv_cx[hv["name"]]
+        for k, sw in enumerate(hv["uplink"]):
+            if sw not in sw_cx:
+                continue
+            sx = sw_cx[sw]
+            tx = hx + (-12 if k == 0 else 12)
+            dash = "" if k == 0 else ' stroke-dasharray="4 3"'
+            stroke = "#374151" if k == 0 else "#6b7280"
+            svg.append(
+                f'<line x1="{sx:.1f}" y1="{sw_y + sw_h}" x2="{tx:.1f}" y2="{hv_y}" '
+                f'stroke="{stroke}" stroke-width="1.3"{dash}/>'
+            )
+
+    # 3. Hypervisor-to-endpoint lines matching Picture 1:
+    #    spread start points along the hypervisor bottom edge + single gentle arch landing vertically
+    for hv in hvs:
+        hx = hv_cx[hv["name"]]
+        hy = hv_y + hv_h
+        ctrl_y = hy + (ep_y - hy) * 0.45
+        max_offset = hv_w * 0.32
+        for ep, _ in hv_eps[hv["name"]]:
+            ex = ep_cx[ep]
+            start_x = hx + max(-max_offset, min(max_offset, (ex - hx) * 0.32))
+            svg.append(
+                f'<path d="M {start_x:.1f},{hy} Q {ex:.1f},{ctrl_y:.1f} {ex:.1f},{ep_y}" '
+                f'fill="none" stroke="#374151" stroke-width="1.3"/>'
+            )
+
+    # 4. Hypervisor boxes
+    for hv in hvs:
+        name = hv["name"]
+        hx = hv_cx[name] - hv_w / 2
+        loc = f' · {hv["location"]}' if hv.get("location") else ""
+        svg.append(
+            f'<rect x="{hx:.1f}" y="{hv_y}" width="{hv_w}" height="{hv_h}" rx="4" '
+            f'fill="#ede9fe" stroke="#7c3aed" stroke-width="1.2"/>'
+        )
+        svg.append(
+            f'<text x="{hv_cx[name]:.1f}" y="{hv_y + 22}" class="lbl b">'
+            f'{esc(name + loc)}</text>'
+        )
+        svg.append(
+            f'<text x="{hv_cx[name]:.1f}" y="{hv_y + 40}" class="lbl s">'
+            f'bond0 {esc(hv["underlay-ip"])}</text>'
+        )
+
+    # 5. Color-coded tenant endpoint boxes
+    for ep, e in ep_list:
+        fill, stroke = t_style.get(e["tenant"], ("#f3f4f6", "#4b5563"))
+        ex = ep_cx[ep] - ep_w / 2
+        svg.append(
+            f'<rect x="{ex:.1f}" y="{ep_y}" width="{ep_w}" height="{ep_h}" rx="6" '
+            f'fill="{fill}" stroke="{stroke}" stroke-width="1.3"/>'
+        )
+        svg.append(f'<text x="{ep_cx[ep]:.1f}" y="{ep_y + 20}" class="lbl b">{esc(ep)}</text>')
+        svg.append(f'<text x="{ep_cx[ep]:.1f}" y="{ep_y + 37}" class="lbl s">{esc(e["ip"])}</text>')
+        svg.append(
+            f'<text x="{ep_cx[ep]:.1f}" y="{ep_y + 54}" class="lbl xs">'
+            f'{esc(e["tenant"])} · VNI {esc(vni[e["tenant"]])}</text>'
+        )
+
+    svg.append("</svg>")
+    return "\n".join(svg)
+    """Inline SVG topology rebuilt from intent and topology files."""
+    sws = plan["switches"]
+    hvs = topo["hypervisor"]
+    u = topo["underlay"]
+
+    # Tenant colors and VNIs
+    t_style, vni, idx = {}, {}, 0
+    for t in intent["tenant"]:
+        vni[t["name"]] = t["vni"]
+        if t["role"] == "building":
+            t_style[t["name"]] = BUILDING_STYLE
+        else:
+            t_style[t["name"]] = TENANT_STYLES[idx % len(TENANT_STYLES)]
+            idx += 1
+
+    # Layout constants
+    ep_w, ep_h, ep_gap = 154, 66, 12
+    hv_w, hv_h = 166, 54
+    sw_w, sw_h = 68, 36
+    pad_x = 14
+    ul_y, ul_h = 12, 98
+    sw_y = 54
+    hv_y = 205
+    ep_y = 335
+    total_h = ep_y + ep_h + 14
+
+    # Group endpoints under each hypervisor in declaration order
+    hv_eps = {hv["name"]: [] for hv in hvs}
+    for ep, e in plan["eps"].items():
+        hv_eps.setdefault(e["hv"], []).append((ep, e))
+
+    ep_list = [item for hv in hvs for item in hv_eps[hv["name"]]]
+    n_eps = max(len(ep_list), 1)
+    total_w = max(2 * pad_x + n_eps * ep_w + (n_eps - 1) * ep_gap, 680)
+
+    # Bottom tier X positions (endpoints)
+    ep_cx = {}
+    for i, (ep, _) in enumerate(ep_list):
+        ep_cx[ep] = pad_x + i * (ep_w + ep_gap) + ep_w / 2
+
+    # Middle tier X positions (each hypervisor centered over its endpoints)
+    hv_cx = {}
+    for i, hv in enumerate(hvs):
+        members = hv_eps[hv["name"]]
+        if members:
+            hv_cx[hv["name"]] = sum(ep_cx[ep] for ep, _ in members) / len(members)
+        else:
+            hv_cx[hv["name"]] = (i + 1) * total_w / (len(hvs) + 1)
+
+    # Top tier X positions (switches evenly centered inside the underlay box)
+    sw_cx = {}
+    if len(sws) == 1:
+        sw_cx[sws[0]] = total_w / 2
+    else:
+        span = total_w * 0.30
+        for i, sw in enumerate(sws):
+            sw_cx[sw] = (total_w / 2 - span / 2) + i * (span / (len(sws) - 1))
+
+    ul_x = min(sw_cx.values()) - sw_w / 2 - 140
+    ul_w = (max(sw_cx.values()) + sw_w / 2 + 140) - ul_x
+
+    svg = [
+        f'<svg viewBox="0 0 {total_w:.0f} {total_h:.0f}" '
+        f'style="width:100%;height:auto;display:block;margin:0.5rem auto;" '
+        f'role="img" aria-label="Network topology diagram">',
+        "<style>"
+        ".lbl{font-family:system-ui,-apple-system,sans-serif;text-anchor:middle;fill:#1f2937}"
+        ".b{font-weight:600;font-size:12px}"
+        ".s{font-size:11px;fill:#374151}"
+        ".xs{font-size:10.5px;fill:#374151}"
+        "</style>",
+    ]
+
+    # 1. Yellow underlay box + switches
+    svg.append(
+        f'<rect x="{ul_x:.1f}" y="{ul_y}" width="{ul_w:.1f}" height="{ul_h}" rx="4" '
+        f'fill="#fefce8" stroke="#ca8a04" stroke-width="1.3"/>'
+    )
+    svg.append(
+        f'<text x="{total_w / 2:.1f}" y="{ul_y + 22}" class="lbl s">'
+        f'underlay {esc(u["network"])} · MTU {esc(u["mtu"])}</text>'
+    )
+
+  
+
+    for sw in sws:
+        sx = sw_cx[sw] - sw_w / 2
+        svg.append(
+            f'<rect x="{sx:.1f}" y="{sw_y}" width="{sw_w}" height="{sw_h}" rx="3" '
+            f'fill="#ede9fe" stroke="#7c3aed" stroke-width="1.2"/>'
+        )
+        for inset in (6, sw_w - 6):
+            svg.append(
+                f'<line x1="{sx + inset:.1f}" y1="{sw_y}" x2="{sx + inset:.1f}" y2="{sw_y + sw_h}" '
+                f'stroke="#7c3aed" stroke-width="1"/>'
+            )
+        svg.append(f'<text x="{sw_cx[sw]:.1f}" y="{sw_y + 22}" class="lbl b">{esc(sw)}</text>')
+
+    # 2. Straight lines from switches to hypervisors (solid = active, dashed = backup)
+    for hv in hvs:
+        hx = hv_cx[hv["name"]]
+        for k, sw in enumerate(hv["uplink"]):
+            if sw not in sw_cx:
+                continue
+            sx = sw_cx[sw] + (-6 if k == 0 else 6)
+            tx = hx + (-10 if k == 0 else 10)
+            dash = "" if k == 0 else ' stroke-dasharray="4 3"'
+            stroke = "#374151" if k == 0 else "#6b7280"
+            svg.append(
+                f'<line x1="{sx:.1f}" y1="{sw_y + sw_h}" x2="{tx:.1f}" y2="{hv_y}" '
+                f'stroke="{stroke}" stroke-width="1.3"{dash}/>'
+            )
+
+    # 3. Curved lines from hypervisors to endpoints
+    for hv in hvs:
+        hx = hv_cx[hv["name"]]
+        hy = hv_y + hv_h
+        mid_y = (hy + ep_y) / 2
+        for ep, _ in hv_eps[hv["name"]]:
+            ex = ep_cx[ep]
+            svg.append(
+                f'<path d="M {hx:.1f},{hy} C {hx:.1f},{mid_y:.1f} {ex:.1f},{mid_y:.1f} {ex:.1f},{ep_y}" '
+                f'fill="none" stroke="#374151" stroke-width="1.3"/>'
+            )
+
+    # 4. Hypervisor boxes
+    for hv in hvs:
+        name = hv["name"]
+        hx = hv_cx[name] - hv_w / 2
+        loc = f' · {hv["location"]}' if hv.get("location") else ""
+        svg.append(
+            f'<rect x="{hx:.1f}" y="{hv_y}" width="{hv_w}" height="{hv_h}" rx="4" '
+            f'fill="#ede9fe" stroke="#7c3aed" stroke-width="1.2"/>'
+        )
+        svg.append(
+            f'<text x="{hv_cx[name]:.1f}" y="{hv_y + 22}" class="lbl b">'
+            f'{esc(name + loc)}</text>'
+        )
+        svg.append(
+            f'<text x="{hv_cx[name]:.1f}" y="{hv_y + 40}" class="lbl s">'
+            f'bond0 {esc(hv["underlay-ip"])}</text>'
+        )
+
+    # 5. Color-coded tenant endpoint boxes
+    for ep, e in ep_list:
+        fill, stroke = t_style.get(e["tenant"], ("#f3f4f6", "#4b5563"))
+        ex = ep_cx[ep] - ep_w / 2
+        svg.append(
+            f'<rect x="{ex:.1f}" y="{ep_y}" width="{ep_w}" height="{ep_h}" rx="6" '
+            f'fill="{fill}" stroke="{stroke}" stroke-width="1.3"/>'
+        )
+        svg.append(f'<text x="{ep_cx[ep]:.1f}" y="{ep_y + 20}" class="lbl b">{esc(ep)}</text>')
+        svg.append(f'<text x="{ep_cx[ep]:.1f}" y="{ep_y + 37}" class="lbl s">{esc(e["ip"])}</text>')
+        svg.append(
+            f'<text x="{ep_cx[ep]:.1f}" y="{ep_y + 54}" class="lbl xs">'
+            f'{esc(e["tenant"])} · VNI {esc(vni[e["tenant"]])}</text>'
+        )
+
+    svg.append("</svg>")
+    return "\n".join(svg)
 
 
 # page sections
@@ -318,7 +628,8 @@ two of them sharing the same addresses.</p>
 <h2>Topology</h2>
 <p>Drawn from <code>{esc(TOPOLOGY_FILE)}</code> and <code>{esc(INTENT_FILE)}</code> every time this page is made.
 Solid line = active uplink, dotted = backup uplink, double line = sw1-sw2 cable.</p>
-<pre class="mermaid">{esc(mermaid_diagram(intent, topo, plan))}</pre>
+{topology_diagram(intent, topo, plan)}
+
 {overview}
 
 <h2 id="underlay">Underlay</h2>
@@ -356,6 +667,7 @@ bash C2/refresh.sh --keep &lt;name&gt;                       # ...and keep a sna
 <script type="module">
 import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
 mermaid.initialize({{ startOnLoad: true }});
+
 </script>
 </body></html>
 """
