@@ -121,7 +121,7 @@ def topology_diagram(intent, topo, plan):
             idx += 1
 
     # Layout constants
-    ep_w, ep_h, ep_gap = 154, 66, 12
+    ep_w, ep_h, ep_gap = 154, 82, 12  
     hv_w, hv_h = 166, 54
     sw_w, sw_h = 68, 36
     pad_x = 14
@@ -275,8 +275,9 @@ def topology_diagram(intent, topo, plan):
         )
         svg.append(f'<text x="{ep_cx[ep]:.1f}" y="{ep_y + 20}" class="lbl b">{esc(ep)}</text>')
         svg.append(f'<text x="{ep_cx[ep]:.1f}" y="{ep_y + 37}" class="lbl s">{esc(e["ip"])}</text>')
+        svg.append(f'<text x="{ep_cx[ep]:.1f}" y="{ep_y + 53}" class="lbl xs">{esc(e["ipv6"])}</text>')   # IPv6 under the IPv4
         svg.append(
-            f'<text x="{ep_cx[ep]:.1f}" y="{ep_y + 54}" class="lbl xs">'
+            f'<text x="{ep_cx[ep]:.1f}" y="{ep_y + 70}" class="lbl xs">'
             f'{esc(e["tenant"])} · VNI {esc(vni[e["tenant"]])}</text>'
         )
 
@@ -472,9 +473,9 @@ def requirements_section():
         ["An emulated building network with a backup path",
          "<a href='#underlay'>Underlay</a>, <a href='#backup'>bond vs static</a>"],
         ["Each tenant in its own overlay, even with shared addresses",
-         "<a href='#tenants'>Tenants</a>; isolation tests T4, T5, T8"],
+         "<a href='#tenants'>Tenants</a>; isolation tests T4, T5, T8 (IPv4) and T13, T14 (IPv6)"],
         ["A test that proves tenants can't reach each other",
-         "<code>isolation-bond.txt</code>; tests T6, T7 (even with a faked building IP)"],
+         "<code>isolation-bond.txt</code>; tests T6, T7 (IPv4) and T15, T16 (IPv6), even with a faked building address"],
     ])
 
 
@@ -492,11 +493,13 @@ def tenants_section(intent, plan):
     parts = ["<p>startup and research use the same addresses on purpose; each tenant is its own VXLAN "
              "overlay (VNI). The MAC is 02:&lt;VNI&gt;:00:&lt;last IP byte&gt;, so a MAC shows its tenant.</p>"]
     for t in intent["tenant"]:
-        rows = [[esc(ep), esc(e["hv"]), f"<code>{esc(e['ip'])}</code>", f"<code>{esc(e['mac'])}</code>"]
+        rows = [[esc(ep), esc(e["hv"]), f"<code>{esc(e['ip'])}</code>", f"<code>{esc(e['ipv6'])}</code>",
+                 f"<code>{esc(e['mac'])}</code>"]                                    # one row per endpoint, now with IPv6
                 for ep, e in plan["eps"].items() if e["tenant"] == t["name"]]
         parts.append(f"<h3>{esc(t['name'])} · VNI {esc(t['vni'])} · <code>{esc(t['subnet'])}</code>"
+                     f" · <code>{esc(t['ipv6-subnet'])}</code>"                       # the tenant's IPv6 subnet too
                      f" · role {esc(t['role'])}</h3>"
-                     + table(["Endpoint", "On", "Address", "MAC"], rows))
+                     + table(["Endpoint", "On", "IPv4", "IPv6", "MAC"], rows))       # column headers match the rows
     return "".join(parts)
 
 
@@ -618,8 +621,8 @@ def main():
 <h1>C2 · Underlay and tenants</h1>
 <p class="meta">Owner kqkq2004 · generated {esc(now)} from <code>{esc(INTENT_FILE)}</code> + <code>{esc(TOPOLOGY_FILE)}</code>
 after the gate passed · <a href="{esc(site['repository'])}/tree/main/C2">C2 folder</a></p>
-<p>An emulated building network with a backup path, and three tenants in their own VXLAN overlays,
-two of them sharing the same addresses.</p>
+<p>An emulated building network with a backup path, and three tenants in their own dual-stack (IPv4 + IPv6)
+VXLAN overlays, two of them sharing the same addresses in both.</p>
 {cards_section()}
 
 <h2>What the brief asks, and where it is shown</h2>
