@@ -25,7 +25,7 @@ We chose **Option 2: underlay MTU 9000, with tenants at 1500**, plus a YANG rule
 - With 9000, a full-size 1500-byte ping with "do not fragment" works.
 - With only the switch ports lowered to 1500, small pings still work but the full-size ping loses 100%; back at 9000 it works again (4 work, 1 black-holed).
 - A topology with MTU 1500 (`C2/tests/bad-low-mtu.yaml`) is rejected by the schema, and the gate stops the build: nothing is built.
-- IPv6 tenant traffic also fits: tenants still send at most 1500 bytes, so the same 1550 minimum applies (see C2-03).
+- IPv6 tenant traffic also fits: tenants still send at most 1500 bytes, so the same 1550 minimum applies.
 
 ## 4. What It Costs and What Would Make Us Change It
 **Costs.**
