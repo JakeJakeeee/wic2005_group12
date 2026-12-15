@@ -29,7 +29,7 @@ pre.mermaid{background:none;border:none;text-align:center}
 </style></head><body>
 <nav><a href='../index.html'>Home</a><a href='../c1/index.html'>C1</a><span class='here'>C2</span><span class='off' title='coming soon'>C3</span><span class='off' title='coming soon'>C4</span><span class='off' title='coming soon'>C5</span><span class='off' title='coming soon'>C6</span></nav>
 <h1>C2 · Underlay and tenants</h1>
-<p class="meta">Owner kqkq2004 · generated 2026-12-15 19:36 MYT from <code>C1/teras.yaml</code> + <code>C2/topology.yaml</code>
+<p class="meta">Owner kqkq2004 · generated 2026-12-15 20:28 MYT from <code>C1/teras.yaml</code> + <code>C2/topology.yaml</code>
 after the gate passed · <a href="https://github.com/JakeJakeeee/wic2005_group12/tree/main/C2">C2 folder</a></p>
 <p>An emulated building network with a backup path, and three tenants in their own dual-stack (IPv4 + IPv6)
 VXLAN overlays, two of them sharing the same addresses in both.</p>
@@ -1156,7 +1156,7 @@ rtt min/avg/max/mdev = 0.137/0.158/0.179/0.021 ms
 <p>Snapshots kept with <code>bash C2/refresh.sh --keep &lt;name&gt;</code>, oldest first.</p><table><tr><th>Snapshot</th><th>Date</th><th>Commit</th><th>Isolation</th><th>Failover lost (F1 · F2)</th><th>Topology rules</th><th>Files</th></tr><tr><td><b>design-review</b></td><td>2026-12-06 20:04 MYT (container clock showed 12:04 UTC)</td><td><code>5735043</code></td><td>9/9</td><td>0/80 · 0/80</td><td>11/11</td><td><code>C2/evidence/history/design-review/</code></td></tr><tr><td><b>dual-stack</b></td><td>2026-12-15 19:36 MYT</td><td><code>09c5c0b</code></td><td>16/16</td><td>0/80 · 0/80</td><td>14/14</td><td><code>C2/evidence/history/dual-stack/</code></td></tr></table>
 
 <h2 id="decisions">Decisions</h2>
-<ul><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C2-01-backup-path-bond.md'>C2-01: Backup path uses a Linux bond, not static backup routes</a></li><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C2-02-underlay-mtu.md'>C2-02: Underlay MTU is 9000, and the schema rejects anything below 1550</a></li></ul>
+<ul><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C2-01-backup-path-bond.md'>ADR C2-01: Backup Path Uses a Linux Bond, Not Static Backup Routes (C2)</a></li><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C2-02-underlay-mtu.md'>ADR C2-02: Underlay MTU Is 9000, and the Schema Rejects Anything Below 1550 (C2)</a></li></ul>
 <script type="module">
 import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
 mermaid.initialize({ startOnLoad: true });
