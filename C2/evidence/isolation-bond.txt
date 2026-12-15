@@ -93,9 +93,9 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
 
 Backup mechanism: bond
 Hypervisors: hv1 10.83.0.1, hv2 10.83.0.2, hv3 10.83.0.3
-Tenant startup (VNI 100): st1 10.83.10.1 on hv1, st2 10.83.10.2 on hv2
-Tenant research (VNI 200): rs1 10.83.10.1 on hv1, rs2 10.83.10.2 on hv2
-Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on hv3
+Tenant startup (VNI 100): st1 10.83.10.1 fd00:4883:10::1 on hv1, st2 10.83.10.2 fd00:4883:10::2 on hv2
+Tenant research (VNI 200): rs1 10.83.10.1 fd00:4883:10::1 on hv1, rs2 10.83.10.2 fd00:4883:10::2 on hv2
+Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1 10.83.99.2 fd00:4883:99::2 on hv3
 
 === C2 isolation tests (backup: bond) ===
 [PASS] T1 st1 -> st2 (startup, hv1 -> hv2) reachable
@@ -109,17 +109,24 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on h
     underlay capture on bond0:
       tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
       listening on bond0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
-      12:02:26.744293 IP 10.83.0.1.48859 > 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
-      IP 10.83.10.1 > 10.83.10.2: ICMP echo request, id 5230, seq 1, length 64
-      12:02:26.744341 IP 10.83.0.2.48859 > 10.83.0.1.4789: VXLAN, flags [I] (0x08), vni 100
-      IP 10.83.10.2 > 10.83.10.1: ICMP echo reply, id 5230, seq 1, length 64
-      12:02:27.775544 IP 10.83.0.1.48859 > 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
-      IP 10.83.10.1 > 10.83.10.2: ICMP echo request, id 5230, seq 2, length 64
-      12:02:27.775605 IP 10.83.0.2.48859 > 10.83.0.1.4789: VXLAN, flags [I] (0x08), vni 100
-      IP 10.83.10.2 > 10.83.10.1: ICMP echo reply, id 5230, seq 2, length 64
+      19:34:27.142719 IP 10.83.0.1.42987 > 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.1 > 10.83.10.2: ICMP echo request, id 3182, seq 1, length 64
+      19:34:27.142800 IP 10.83.0.2.42987 > 10.83.0.1.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.2 > 10.83.10.1: ICMP echo reply, id 3182, seq 1, length 64
+      19:34:28.159738 IP 10.83.0.1.42987 > 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.1 > 10.83.10.2: ICMP echo request, id 3182, seq 2, length 64
+      19:34:28.159830 IP 10.83.0.2.42987 > 10.83.0.1.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.2 > 10.83.10.1: ICMP echo reply, id 3182, seq 2, length 64
       4 packets captured
       4 packets received by filter
       0 packets dropped by kernel
 [PASS] T9 underlay shows VXLAN (UDP 4789) with VNI 100
+[PASS] T10 st1 -> st2 over IPv6 (startup, hv1 -> hv2) reachable
+[PASS] T11 rs1 -> rs2 over IPv6 (research, hv1 -> hv2) reachable
+[PASS] T12 cam1 -> cctv1 over IPv6 (building, hv1 -> hv3) reachable
+[PASS] T13 st1 -> fd00:4883:10::2 reaches st2 only, rs2 sees nothing from st1  (st2 saw 7 frames, rs2 saw 0)
+[PASS] T14 st1's NDP entry for fd00:4883:10::2 is st2's MAC  (fd00:4883:10::2 dev st1-eth0 lladdr 02:00:00:64:00:02 REACHABLE)
+[PASS] T15 st1 with a fake building IPv6 cannot reach cam1/cctv1
+[PASS] T16 rs1 with a fake building IPv6 cannot reach cam1/cctv1
 
-=== Summary: 9 passed, 0 failed ===
+=== Summary: 16 passed, 0 failed ===

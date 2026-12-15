@@ -56,6 +56,7 @@ def check_python(intent, topology):
     """Step 3: rules YANG cannot express. Returns a list of problems."""
     problems = []
     subnets = {t["name"]: ipaddress.ip_network(t["subnet"]) for t in intent["tenant"]}
+    subnets6 = {t["name"]: ipaddress.ip_network(t["ipv6-subnet"]) for t in intent["tenant"]}   # each tenant's IPv6 subnet
     underlay = ipaddress.ip_network(topology["underlay"]["network"])
 
     # Each VTEP IP must sit inside the underlay network.
@@ -68,6 +69,9 @@ def check_python(intent, topology):
         net = subnets[ep["tenant"]]
         if ipaddress.ip_address(ep["ip"]) not in net:
             problems.append(f"{ep['name']}: ip {ep['ip']} is not in {ep['tenant']} subnet {net}")
+        net6 = subnets6[ep["tenant"]]                                  # this endpoint's tenant IPv6 subnet
+        if ipaddress.ip_address(ep["ipv6"]) not in net6:               # IPv6 must sit inside it
+            problems.append(f"{ep['name']}: ipv6 {ep['ipv6']} is not in {ep['tenant']} ipv6-subnet {net6}")
 
     # Every tenant needs at least one endpoint.
     used = {ep["tenant"] for ep in topology["endpoint"]}

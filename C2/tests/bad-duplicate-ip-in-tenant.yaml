@@ -32,27 +32,33 @@ endpoint:
     tenant: startup
     hypervisor: hv1
     ip: 10.83.10.1
+    ipv6: fd00:4883:10::1
   - name: st2
     tenant: startup
     hypervisor: hv2
     ip: 10.83.10.1
+    ipv6: fd00:4883:10::2
 
   # research: SAME IPs as startup on purpose, kept apart only by VNI
   - name: rs1
     tenant: research
     hypervisor: hv1
     ip: 10.83.10.1
+    ipv6: fd00:4883:10::1
   - name: rs2
     tenant: research
     hypervisor: hv2
     ip: 10.83.10.2
+    ipv6: fd00:4883:10::2
 
   # building-systems: cam1 shares hv1 with both tenants
   - name: cam1
     tenant: building-systems
     hypervisor: hv1
     ip: 10.83.99.1
+    ipv6: fd00:4883:99::1
   - name: cctv1
     tenant: building-systems
     hypervisor: hv3
     ip: 10.83.99.2
+    ipv6: fd00:4883:99::2

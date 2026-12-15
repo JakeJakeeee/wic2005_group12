@@ -24,12 +24,18 @@ MISTAKES = [
      "tenant: startup", "tenant: ghost-tenant"),
     ("bad-duplicate-ip-in-tenant.yaml",   # st2 reuses st1's IP inside the SAME tenant
      "ip: 10.83.10.2", "ip: 10.83.10.1"),
+    ("bad-duplicate-ipv6-in-tenant.yaml", # st2 reuses st1's IPv6 inside the SAME tenant
+     "ipv6: fd00:4883:10::2", "ipv6: fd00:4883:10::1"),
+    ("bad-ipv6-outside-block.yaml",       # cctv1's IPv6 is outside the group block fd00:4883::/32
+     "ipv6: fd00:4883:99::2", "ipv6: fd00:1234::2"),
 
     # caught by Python checks
     ("bad-ip-outside-subnet.yaml",        # cam1 uses a tenant IP, not a building one
      "ip: 10.83.99.1", "ip: 10.83.10.9"),
     ("bad-vtep-outside-underlay.yaml",    # hv3 VTEP IP is outside 10.83.0.0/24
      "underlay-ip: 10.83.0.3", "underlay-ip: 10.83.5.3"),
+    ("bad-ipv6-outside-subnet.yaml",      # cam1 uses a tenant IPv6, not a building one
+     "ipv6: fd00:4883:99::1", "ipv6: fd00:4883:10::9"),
 ]
 
 
