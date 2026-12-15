@@ -93,9 +93,9 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
 
 Backup mechanism: bond
 Hypervisors: hv1 10.83.0.1, hv2 10.83.0.2, hv3 10.83.0.3
-Tenant startup (VNI 100): st1 10.83.10.1 on hv1, st2 10.83.10.2 on hv2
-Tenant research (VNI 200): rs1 10.83.10.1 on hv1, rs2 10.83.10.2 on hv2
-Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on hv3
+Tenant startup (VNI 100): st1 10.83.10.1 fd00:4883:10::1 on hv1, st2 10.83.10.2 fd00:4883:10::2 on hv2
+Tenant research (VNI 200): rs1 10.83.10.1 fd00:4883:10::1 on hv1, rs2 10.83.10.2 fd00:4883:10::2 on hv2
+Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1 10.83.99.2 fd00:4883:99::2 on hv3
 
 === C2 failover tests (backup: bond) ===
 

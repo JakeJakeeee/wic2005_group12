@@ -29,19 +29,19 @@ pre.mermaid{background:none;border:none;text-align:center}
 </style></head><body>
 <nav><a href='../index.html'>Home</a><a href='../c1/index.html'>C1</a><span class='here'>C2</span><span class='off' title='coming soon'>C3</span><span class='off' title='coming soon'>C4</span><span class='off' title='coming soon'>C5</span><span class='off' title='coming soon'>C6</span></nav>
 <h1>C2 · Underlay and tenants</h1>
-<p class="meta">Owner kqkq2004 · generated 2026-12-11 01:15 MYT from <code>C1/teras.yaml</code> + <code>C2/topology.yaml</code>
+<p class="meta">Owner kqkq2004 · generated 2026-12-15 19:36 MYT from <code>C1/teras.yaml</code> + <code>C2/topology.yaml</code>
 after the gate passed · <a href="https://github.com/JakeJakeeee/wic2005_group12/tree/main/C2">C2 folder</a></p>
-<p>An emulated building network with a backup path, and three tenants in their own VXLAN overlays,
-two of them sharing the same addresses.</p>
-<div class='cards'><div class='card'><div class='id'>Isolation</div><div class='big'>9 / 9 passed</div><div class='who'>tenants cannot reach each other</div></div><div class='card'><div class='id'>Failover (bond)</div><div class='big'>0 / 80 lost</div><div class='who'>one cable pulled, on either side</div></div><div class='card'><div class='id'>Gate</div><div class='big'>2 / 2 stopped</div><div class='who'>wrong topologies, nothing built</div></div><div class='card'><div class='id'>Topology rules</div><div class='big'>11 / 11 passed</div><div class='who'>schema and address checks</div></div></div>
+<p>An emulated building network with a backup path, and three tenants in their own dual-stack (IPv4 + IPv6)
+VXLAN overlays, two of them sharing the same addresses in both.</p>
+<div class='cards'><div class='card'><div class='id'>Isolation</div><div class='big'>16 / 16 passed</div><div class='who'>tenants cannot reach each other</div></div><div class='card'><div class='id'>Failover (bond)</div><div class='big'>0 / 80 lost</div><div class='who'>one cable pulled, on either side</div></div><div class='card'><div class='id'>Gate</div><div class='big'>2 / 2 stopped</div><div class='who'>wrong topologies, nothing built</div></div><div class='card'><div class='id'>Topology rules</div><div class='big'>14 / 14 passed</div><div class='who'>schema and address checks</div></div></div>
 
 <h2>What the brief asks, and where it is shown</h2>
-<table><tr><th>What the brief asks for C2</th><th>Where it is shown</th></tr><tr><td>An emulated building network with a backup path</td><td><a href='#underlay'>Underlay</a>, <a href='#backup'>bond vs static</a></td></tr><tr><td>Each tenant in its own overlay, even with shared addresses</td><td><a href='#tenants'>Tenants</a>; isolation tests T4, T5, T8</td></tr><tr><td>A test that proves tenants can't reach each other</td><td><code>isolation-bond.txt</code>; tests T6, T7 (even with a faked building IP)</td></tr></table>
+<table><tr><th>What the brief asks for C2</th><th>Where it is shown</th></tr><tr><td>An emulated building network with a backup path</td><td><a href='#underlay'>Underlay</a>, <a href='#backup'>bond vs static</a></td></tr><tr><td>Each tenant in its own overlay, even with shared addresses</td><td><a href='#tenants'>Tenants</a>; isolation tests T4, T5, T8 (IPv4) and T13, T14 (IPv6)</td></tr><tr><td>A test that proves tenants can't reach each other</td><td><code>isolation-bond.txt</code>; tests T6, T7 (IPv4) and T15, T16 (IPv6), even with a faked building address</td></tr></table>
 
 <h2>Topology</h2>
 <p>Drawn from <code>C2/topology.yaml</code> and <code>C1/teras.yaml</code> every time this page is made.
 Solid line = active uplink, dotted = backup uplink, double line = sw1-sw2 cable.</p>
-<svg viewBox="0 0 1012 415" style="width:100%;height:auto;display:block;margin:0.5rem auto;" role="img" aria-label="Network topology diagram">
+<svg viewBox="0 0 1012 431" style="width:100%;height:auto;display:block;margin:0.5rem auto;" role="img" aria-label="Network topology diagram">
 <style>.lbl{font-family:system-ui,-apple-system,sans-serif;text-anchor:middle;fill:#1f2937}.b{font-weight:600;font-size:12px}.s{font-size:11px;fill:#374151}.xs{font-size:10.5px;fill:#374151}</style>
 <rect x="320.5" y="12" width="620.0" height="98" rx="4" fill="#fefce8" stroke="#ca8a04" stroke-width="1.3"/>
 <text x="630.5" y="34" class="lbl s">underlay 10.83.0.0/24 · MTU 9000</text>
@@ -75,30 +75,36 @@ Solid line = active uplink, dotted = backup uplink, double line = sw1-sw2 cable.
 <rect x="838.0" y="205" width="166" height="54" rx="4" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.2"/>
 <text x="921.0" y="227" class="lbl b">hv3 · server-room</text>
 <text x="921.0" y="245" class="lbl s">bond0 10.83.0.3</text>
-<rect x="14.0" y="335" width="154" height="66" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.3"/>
+<rect x="14.0" y="335" width="154" height="82" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.3"/>
 <text x="91.0" y="355" class="lbl b">st1</text>
 <text x="91.0" y="372" class="lbl s">10.83.10.1</text>
-<text x="91.0" y="389" class="lbl xs">startup · VNI 100</text>
-<rect x="180.0" y="335" width="154" height="66" rx="6" fill="#ffedd5" stroke="#c2410c" stroke-width="1.3"/>
+<text x="91.0" y="388" class="lbl xs">fd00:4883:10::1</text>
+<text x="91.0" y="405" class="lbl xs">startup · VNI 100</text>
+<rect x="180.0" y="335" width="154" height="82" rx="6" fill="#ffedd5" stroke="#c2410c" stroke-width="1.3"/>
 <text x="257.0" y="355" class="lbl b">rs1</text>
 <text x="257.0" y="372" class="lbl s">10.83.10.1</text>
-<text x="257.0" y="389" class="lbl xs">research · VNI 200</text>
-<rect x="346.0" y="335" width="154" height="66" rx="6" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.3"/>
+<text x="257.0" y="388" class="lbl xs">fd00:4883:10::1</text>
+<text x="257.0" y="405" class="lbl xs">research · VNI 200</text>
+<rect x="346.0" y="335" width="154" height="82" rx="6" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.3"/>
 <text x="423.0" y="355" class="lbl b">cam1</text>
 <text x="423.0" y="372" class="lbl s">10.83.99.1</text>
-<text x="423.0" y="389" class="lbl xs">building-systems · VNI 999</text>
-<rect x="512.0" y="335" width="154" height="66" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.3"/>
+<text x="423.0" y="388" class="lbl xs">fd00:4883:99::1</text>
+<text x="423.0" y="405" class="lbl xs">building-systems · VNI 999</text>
+<rect x="512.0" y="335" width="154" height="82" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.3"/>
 <text x="589.0" y="355" class="lbl b">st2</text>
 <text x="589.0" y="372" class="lbl s">10.83.10.2</text>
-<text x="589.0" y="389" class="lbl xs">startup · VNI 100</text>
-<rect x="678.0" y="335" width="154" height="66" rx="6" fill="#ffedd5" stroke="#c2410c" stroke-width="1.3"/>
+<text x="589.0" y="388" class="lbl xs">fd00:4883:10::2</text>
+<text x="589.0" y="405" class="lbl xs">startup · VNI 100</text>
+<rect x="678.0" y="335" width="154" height="82" rx="6" fill="#ffedd5" stroke="#c2410c" stroke-width="1.3"/>
 <text x="755.0" y="355" class="lbl b">rs2</text>
 <text x="755.0" y="372" class="lbl s">10.83.10.2</text>
-<text x="755.0" y="389" class="lbl xs">research · VNI 200</text>
-<rect x="844.0" y="335" width="154" height="66" rx="6" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.3"/>
+<text x="755.0" y="388" class="lbl xs">fd00:4883:10::2</text>
+<text x="755.0" y="405" class="lbl xs">research · VNI 200</text>
+<rect x="844.0" y="335" width="154" height="82" rx="6" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.3"/>
 <text x="921.0" y="355" class="lbl b">cctv1</text>
 <text x="921.0" y="372" class="lbl s">10.83.99.2</text>
-<text x="921.0" y="389" class="lbl xs">building-systems · VNI 999</text>
+<text x="921.0" y="388" class="lbl xs">fd00:4883:99::2</text>
+<text x="921.0" y="405" class="lbl xs">building-systems · VNI 999</text>
 </svg>
 
 
@@ -107,7 +113,7 @@ Solid line = active uplink, dotted = backup uplink, double line = sw1-sw2 cable.
 <p>Underlay <code>10.83.0.0/24</code>, MTU 9000, switches sw1, sw2 joined by one cable. Each hypervisor's two uplinks form one <code>bond0</code> (active-backup, link checked every 100 ms).</p><table><tr><th>Hypervisor</th><th>Location</th><th>VTEP IP</th><th>Uplinks</th></tr><tr><td>hv1</td><td>1F</td><td><code>10.83.0.1</code></td><td>sw1, sw2</td></tr><tr><td>hv2</td><td>2F</td><td><code>10.83.0.2</code></td><td>sw1, sw2</td></tr><tr><td>hv3</td><td>server-room</td><td><code>10.83.0.3</code></td><td>sw1, sw2</td></tr></table>
 
 <h2 id="tenants">Tenants and endpoints</h2>
-<p>startup and research use the same addresses on purpose; each tenant is its own VXLAN overlay (VNI). The MAC is 02:&lt;VNI&gt;:00:&lt;last IP byte&gt;, so a MAC shows its tenant.</p><h3>startup · VNI 100 · <code>10.83.10.0/24</code> · role tenant</h3><table><tr><th>Endpoint</th><th>On</th><th>Address</th><th>MAC</th></tr><tr><td>st1</td><td>hv1</td><td><code>10.83.10.1</code></td><td><code>02:00:00:64:00:01</code></td></tr><tr><td>st2</td><td>hv2</td><td><code>10.83.10.2</code></td><td><code>02:00:00:64:00:02</code></td></tr></table><h3>research · VNI 200 · <code>10.83.10.0/24</code> · role tenant</h3><table><tr><th>Endpoint</th><th>On</th><th>Address</th><th>MAC</th></tr><tr><td>rs1</td><td>hv1</td><td><code>10.83.10.1</code></td><td><code>02:00:00:c8:00:01</code></td></tr><tr><td>rs2</td><td>hv2</td><td><code>10.83.10.2</code></td><td><code>02:00:00:c8:00:02</code></td></tr></table><h3>building-systems · VNI 999 · <code>10.83.99.0/24</code> · role building</h3><table><tr><th>Endpoint</th><th>On</th><th>Address</th><th>MAC</th></tr><tr><td>cam1</td><td>hv1</td><td><code>10.83.99.1</code></td><td><code>02:00:03:e7:00:01</code></td></tr><tr><td>cctv1</td><td>hv3</td><td><code>10.83.99.2</code></td><td><code>02:00:03:e7:00:02</code></td></tr></table>
+<p>startup and research use the same addresses on purpose; each tenant is its own VXLAN overlay (VNI). The MAC is 02:&lt;VNI&gt;:00:&lt;last IP byte&gt;, so a MAC shows its tenant.</p><h3>startup · VNI 100 · <code>10.83.10.0/24</code> · <code>fd00:4883:10::/64</code> · role tenant</h3><table><tr><th>Endpoint</th><th>On</th><th>IPv4</th><th>IPv6</th><th>MAC</th></tr><tr><td>st1</td><td>hv1</td><td><code>10.83.10.1</code></td><td><code>fd00:4883:10::1</code></td><td><code>02:00:00:64:00:01</code></td></tr><tr><td>st2</td><td>hv2</td><td><code>10.83.10.2</code></td><td><code>fd00:4883:10::2</code></td><td><code>02:00:00:64:00:02</code></td></tr></table><h3>research · VNI 200 · <code>10.83.10.0/24</code> · <code>fd00:4883:10::/64</code> · role tenant</h3><table><tr><th>Endpoint</th><th>On</th><th>IPv4</th><th>IPv6</th><th>MAC</th></tr><tr><td>rs1</td><td>hv1</td><td><code>10.83.10.1</code></td><td><code>fd00:4883:10::1</code></td><td><code>02:00:00:c8:00:01</code></td></tr><tr><td>rs2</td><td>hv2</td><td><code>10.83.10.2</code></td><td><code>fd00:4883:10::2</code></td><td><code>02:00:00:c8:00:02</code></td></tr></table><h3>building-systems · VNI 999 · <code>10.83.99.0/24</code> · <code>fd00:4883:99::/64</code> · role building</h3><table><tr><th>Endpoint</th><th>On</th><th>IPv4</th><th>IPv6</th><th>MAC</th></tr><tr><td>cam1</td><td>hv1</td><td><code>10.83.99.1</code></td><td><code>fd00:4883:99::1</code></td><td><code>02:00:03:e7:00:01</code></td></tr><tr><td>cctv1</td><td>hv3</td><td><code>10.83.99.2</code></td><td><code>fd00:4883:99::2</code></td><td><code>02:00:03:e7:00:02</code></td></tr></table>
 
 <h2 id="backup">Backup path: bond vs static routes</h2>
 <p>st1 pings st2 every 0.1 s for 8 s; after 2 s one cable is pulled. F1 = st1's own hypervisor loses sw1, F2 = st2's hypervisor loses sw1.</p><table><tr><th>Backup</th><th>Case</th><th>Pings lost</th><th>Works with cable down</th><th>After repair</th></tr><tr><td>bond</td><td>F1 local cable</td><td><span class='res'>0 / 80</span></td><td><span class='res'>YES</span></td><td>OK</td></tr><tr><td>bond</td><td>F2 remote cable</td><td><span class='res'>0 / 80</span></td><td><span class='res'>YES</span></td><td>OK</td></tr><tr><td>static</td><td>F1 local cable</td><td><span class='bad'>60 / 80</span></td><td><span class='bad'>NO</span></td><td>OK</td></tr><tr><td>static</td><td>F2 remote cable</td><td><span class='bad'>60 / 80</span></td><td><span class='bad'>NO</span></td><td>OK</td></tr></table><p>Static routes fail because only the hypervisor that lost its cable moves to sw2; the other end keeps sending into the dead port. With the bond the IP and MAC never change. Decision: <a href='#decisions'>C2-01</a>.</p>
@@ -200,7 +206,7 @@ bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.1</pre></details>
 
 <h2>Evidence</h2>
 <p>Raw output from our own network, saved with <code>tee</code>. Click to open.</p>
-<details><summary><b>validation-tests.txt</b>: The topology rules: the good file passes, every bad file is rejected for its own reason<br><span class='res'>=== Summary: 11 passed, 0 failed ===</span></summary><pre>1. Checking YANG schema (pyang --strict)
+<details><summary><b>validation-tests.txt</b>: The topology rules: the good file passes, every bad file is rejected for its own reason<br><span class='res'>=== Summary: 14 passed, 0 failed ===</span></summary><pre>1. Checking YANG schema (pyang --strict)
 [OK] pyang --strict passed
 
 2. Checking valid topology (with C1/teras.yaml)
@@ -209,58 +215,72 @@ bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.1</pre></details>
 3. Checking invalid topologies (each must be rejected)
 [REJECTED] C2/tests/bad-duplicate-ip-in-tenant.yaml failed YANG validation:
 libyang err : Unique data leaf(s) &quot;tenant ip&quot; not satisfied in &quot;/c2-topology:topology/endpoint[name=&#x27;st2&#x27;]&quot; and &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]&quot;. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpng0e2g_s.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp3_yoibbr.json&quot;.
 [OK] C2/tests/bad-duplicate-ip-in-tenant.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-duplicate-ipv6-in-tenant.yaml failed YANG validation:
+libyang err : Unique data leaf(s) &quot;tenant ipv6&quot; not satisfied in &quot;/c2-topology:topology/endpoint[name=&#x27;st2&#x27;]&quot; and &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]&quot;. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]&quot;.)
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmple29x5fx.json&quot;.
+[OK] C2/tests/bad-duplicate-ipv6-in-tenant.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-duplicate-vtep-ip.yaml failed YANG validation:
 libyang err : Unique data leaf(s) &quot;underlay-ip&quot; not satisfied in &quot;/c2-topology:topology/hypervisor[name=&#x27;hv2&#x27;]&quot; and &quot;/c2-topology:topology/hypervisor[name=&#x27;hv1&#x27;]&quot;. (Data location &quot;/c2-topology:topology/hypervisor[name=&#x27;hv1&#x27;]&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpnvib37h8.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpvcpldhfx.json&quot;.
 [OK] C2/tests/bad-duplicate-vtep-ip.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-ip-outside-subnet.yaml failed address checks:
   - cam1: ip 10.83.10.9 is not in building-systems subnet 10.83.99.0/24
 [OK] C2/tests/bad-ip-outside-subnet.yaml was correctly rejected.
 
+[REJECTED] C2/tests/bad-ipv6-outside-block.yaml failed YANG validation:
+libyang err : Unsatisfied pattern - &quot;fd00:1234::2&quot; does not conform to &quot;fd00:4883:.*&quot;. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;cctv1&#x27;]/ipv6&quot;, line number 1.)
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpm9zjfpxw.json&quot;.
+[OK] C2/tests/bad-ipv6-outside-block.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-ipv6-outside-subnet.yaml failed address checks:
+  - cam1: ipv6 fd00:4883:10::9 is not in building-systems ipv6-subnet fd00:4883:99::/64
+[OK] C2/tests/bad-ipv6-outside-subnet.yaml was correctly rejected.
+
 [REJECTED] C2/tests/bad-low-mtu.yaml failed YANG validation:
 libyang err : Underlay MTU must be at least 1550 (1500 tenant MTU + 50 VXLAN overhead). (Data location &quot;/c2-topology:topology/underlay/mtu&quot;, line number 1.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpynj1wswh.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp7tqpfjq6.json&quot;.
 [OK] C2/tests/bad-low-mtu.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-single-uplink.yaml failed YANG validation:
 libyang err : Too few &quot;uplink&quot; instances. (Schema location &quot;/c2-topology:topology/hypervisor/uplink&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpplp73_wp.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpvd98z78k.json&quot;.
 [OK] C2/tests/bad-single-uplink.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-unknown-hypervisor.yaml failed YANG validation:
 libyang err : Invalid leafref value &quot;hv9&quot; - no target instance &quot;../../hypervisor/name&quot; with the same value. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]/hypervisor&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpeptmpi3t.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpjsozage4.json&quot;.
 [OK] C2/tests/bad-unknown-hypervisor.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-unknown-switch.yaml failed YANG validation:
 libyang err : Invalid leafref value &quot;sw9&quot; - no target instance &quot;../../underlay/switch/name&quot; with the same value. (Data location &quot;/c2-topology:topology/hypervisor[name=&#x27;hv1&#x27;]/uplink[.=&#x27;sw9&#x27;]&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp_u1_zrkx.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpihjzseiy.json&quot;.
 [OK] C2/tests/bad-unknown-switch.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-unknown-tenant.yaml failed YANG validation:
 libyang err : Invalid leafref value &quot;ghost-tenant&quot; - no target instance &quot;/th:teras-hub/th:tenant/th:name&quot; with the same value. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]/tenant&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpsv3dtqec.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpmq90f7rg.json&quot;.
 [OK] C2/tests/bad-unknown-tenant.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-vtep-outside-underlay.yaml failed address checks:
   - hv3: underlay-ip 10.83.5.3 is not in 10.83.0.0/24
 [OK] C2/tests/bad-vtep-outside-underlay.yaml was correctly rejected.
 
-=== Summary: 11 passed, 0 failed ===
+=== Summary: 14 passed, 0 failed ===
 </pre></details><details><summary><b>gate.txt</b>: A wrong topology is stopped by the gate and nothing is built<br><span class='res'>Validation failed: nothing was built.</span></summary><pre>[REJECTED] C2/tests/bad-low-mtu.yaml failed YANG validation:
 libyang err : Underlay MTU must be at least 1550 (1500 tenant MTU + 50 VXLAN overhead). (Data location &quot;/c2-topology:topology/underlay/mtu&quot;, line number 1.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmprt_xj8m5.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpz846m_0s.json&quot;.
 Validation failed: nothing was built.
 [REJECTED] C2/tests/bad-unknown-tenant.yaml failed YANG validation:
 libyang err : Invalid leafref value &quot;ghost-tenant&quot; - no target instance &quot;/th:teras-hub/th:tenant/th:name&quot; with the same value. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]/tenant&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmprqi78hkq.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp7447xpgm.json&quot;.
 Validation failed: nothing was built.
 0
-</pre></details><details><summary><b>isolation-bond.txt</b>: Isolation on the final design (2 switches, bond)<br><span class='res'>=== Summary: 9 passed, 0 failed ===</span></summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+</pre></details><details><summary><b>isolation-bond.txt</b>: Isolation on the final design (2 switches, bond)<br><span class='res'>=== Summary: 16 passed, 0 failed ===</span></summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
 *** Error setting resource limits. Mininet&#x27;s performance may be affected.
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-arptables = 1 
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-iptables = 1 
@@ -355,9 +375,9 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
 
 Backup mechanism: bond
 Hypervisors: hv1 10.83.0.1, hv2 10.83.0.2, hv3 10.83.0.3
-Tenant startup (VNI 100): st1 10.83.10.1 on hv1, st2 10.83.10.2 on hv2
-Tenant research (VNI 200): rs1 10.83.10.1 on hv1, rs2 10.83.10.2 on hv2
-Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on hv3
+Tenant startup (VNI 100): st1 10.83.10.1 fd00:4883:10::1 on hv1, st2 10.83.10.2 fd00:4883:10::2 on hv2
+Tenant research (VNI 200): rs1 10.83.10.1 fd00:4883:10::1 on hv1, rs2 10.83.10.2 fd00:4883:10::2 on hv2
+Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1 10.83.99.2 fd00:4883:99::2 on hv3
 
 === C2 isolation tests (backup: bond) ===
 [PASS] T1 st1 -&gt; st2 (startup, hv1 -&gt; hv2) reachable
@@ -371,20 +391,27 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on h
     underlay capture on bond0:
       tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
       listening on bond0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
-      12:02:26.744293 IP 10.83.0.1.48859 &gt; 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
-      IP 10.83.10.1 &gt; 10.83.10.2: ICMP echo request, id 5230, seq 1, length 64
-      12:02:26.744341 IP 10.83.0.2.48859 &gt; 10.83.0.1.4789: VXLAN, flags [I] (0x08), vni 100
-      IP 10.83.10.2 &gt; 10.83.10.1: ICMP echo reply, id 5230, seq 1, length 64
-      12:02:27.775544 IP 10.83.0.1.48859 &gt; 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
-      IP 10.83.10.1 &gt; 10.83.10.2: ICMP echo request, id 5230, seq 2, length 64
-      12:02:27.775605 IP 10.83.0.2.48859 &gt; 10.83.0.1.4789: VXLAN, flags [I] (0x08), vni 100
-      IP 10.83.10.2 &gt; 10.83.10.1: ICMP echo reply, id 5230, seq 2, length 64
+      19:34:27.142719 IP 10.83.0.1.42987 &gt; 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.1 &gt; 10.83.10.2: ICMP echo request, id 3182, seq 1, length 64
+      19:34:27.142800 IP 10.83.0.2.42987 &gt; 10.83.0.1.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.2 &gt; 10.83.10.1: ICMP echo reply, id 3182, seq 1, length 64
+      19:34:28.159738 IP 10.83.0.1.42987 &gt; 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.1 &gt; 10.83.10.2: ICMP echo request, id 3182, seq 2, length 64
+      19:34:28.159830 IP 10.83.0.2.42987 &gt; 10.83.0.1.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.2 &gt; 10.83.10.1: ICMP echo reply, id 3182, seq 2, length 64
       4 packets captured
       4 packets received by filter
       0 packets dropped by kernel
 [PASS] T9 underlay shows VXLAN (UDP 4789) with VNI 100
+[PASS] T10 st1 -&gt; st2 over IPv6 (startup, hv1 -&gt; hv2) reachable
+[PASS] T11 rs1 -&gt; rs2 over IPv6 (research, hv1 -&gt; hv2) reachable
+[PASS] T12 cam1 -&gt; cctv1 over IPv6 (building, hv1 -&gt; hv3) reachable
+[PASS] T13 st1 -&gt; fd00:4883:10::2 reaches st2 only, rs2 sees nothing from st1  (st2 saw 7 frames, rs2 saw 0)
+[PASS] T14 st1&#x27;s NDP entry for fd00:4883:10::2 is st2&#x27;s MAC  (fd00:4883:10::2 dev st1-eth0 lladdr 02:00:00:64:00:02 REACHABLE)
+[PASS] T15 st1 with a fake building IPv6 cannot reach cam1/cctv1
+[PASS] T16 rs1 with a fake building IPv6 cannot reach cam1/cctv1
 
-=== Summary: 9 passed, 0 failed ===
+=== Summary: 16 passed, 0 failed ===
 </pre></details><details><summary><b>vxlan-demo.txt</b>: Traffic really goes through VXLAN: VTEP off = no reach, on = reach</summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
 *** Error setting resource limits. Mininet&#x27;s performance may be affected.
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-arptables = 1 
@@ -480,48 +507,48 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
 
 Backup mechanism: bond
 Hypervisors: hv1 10.83.0.1, hv2 10.83.0.2, hv3 10.83.0.3
-Tenant startup (VNI 100): st1 10.83.10.1 on hv1, st2 10.83.10.2 on hv2
-Tenant research (VNI 200): rs1 10.83.10.1 on hv1, rs2 10.83.10.2 on hv2
-Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on hv3
+Tenant startup (VNI 100): st1 10.83.10.1 fd00:4883:10::1 on hv1, st2 10.83.10.2 fd00:4883:10::2 on hv2
+Tenant research (VNI 200): rs1 10.83.10.1 fd00:4883:10::1 on hv1, rs2 10.83.10.2 fd00:4883:10::2 on hv2
+Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1 10.83.99.2 fd00:4883:99::2 on hv3
 === C2 demo: prove st1 -&gt; st2 really goes through VXLAN ===
 === 1. st1 -&gt; st2 works (startup, hv1 -&gt; hv2) ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
-64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.114 ms
-64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.119 ms
+64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.182 ms
+64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.177 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1003ms
-rtt min/avg/max/mdev = 0.114/0.116/0.119/0.002 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1006ms
+rtt min/avg/max/mdev = 0.177/0.179/0.182/0.002 ms
 === 2. hv1&#x27;s VTEP table: st2&#x27;s MAC (02:00:00:64:00:02) is sent to hv2 (10.83.0.2) ===
 02:00:00:64:00:02 master br100 
-46:30:f2:ca:98:bb master br100 
-06:38:7c:20:e0:ac vlan 1 master br100 permanent
-06:38:7c:20:e0:ac master br100 permanent
+0a:a6:22:ff:9d:23 master br100 
+62:0f:de:64:55:fd vlan 1 master br100 permanent
+62:0f:de:64:55:fd master br100 permanent
 02:00:00:64:00:02 dst 10.83.0.2 self 
-46:30:f2:ca:98:bb dst 10.83.0.2 self 
+0a:a6:22:ff:9d:23 dst 10.83.0.2 self 
 00:00:00:00:00:00 dst 10.83.0.2 self permanent
 === 3. Turn OFF hv1&#x27;s startup VTEP (vxlan100) -&gt; st1 can no longer reach st2 ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 0 received, 100% packet loss, time 1006ms
+2 packets transmitted, 0 received, 100% packet loss, time 1002ms
 
 === 4. research uses its own VTEP (vxlan200), so rs1 -&gt; rs2 still works ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
-64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.166 ms
-64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.143 ms
+64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.398 ms
+64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.211 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1003ms
-rtt min/avg/max/mdev = 0.143/0.154/0.166/0.011 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1028ms
+rtt min/avg/max/mdev = 0.211/0.304/0.398/0.093 ms
 === 5. Turn vxlan100 back ON -&gt; st1 reaches st2 again ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
-64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.160 ms
-64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.139 ms
+64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.325 ms
+64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.181 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1023ms
-rtt min/avg/max/mdev = 0.139/0.149/0.160/0.010 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1019ms
+rtt min/avg/max/mdev = 0.181/0.253/0.325/0.072 ms
 </pre></details><details><summary><b>failover-bond.txt</b>: Backup path with the bond: one cable pulled on each side<br><span class='res'>F1 local cable: lost 0/80 pings (~0 ms), survives cable cut: YES, after repair: OK</span><br><span class='res'>F2 remote cable: lost 0/80 pings (~0 ms), survives cable cut: YES, after repair: OK</span></summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
 *** Error setting resource limits. Mininet&#x27;s performance may be affected.
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-arptables = 1 
@@ -617,9 +644,9 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
 
 Backup mechanism: bond
 Hypervisors: hv1 10.83.0.1, hv2 10.83.0.2, hv3 10.83.0.3
-Tenant startup (VNI 100): st1 10.83.10.1 on hv1, st2 10.83.10.2 on hv2
-Tenant research (VNI 200): rs1 10.83.10.1 on hv1, rs2 10.83.10.2 on hv2
-Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on hv3
+Tenant startup (VNI 100): st1 10.83.10.1 fd00:4883:10::1 on hv1, st2 10.83.10.2 fd00:4883:10::2 on hv2
+Tenant research (VNI 200): rs1 10.83.10.1 fd00:4883:10::1 on hv1, rs2 10.83.10.2 fd00:4883:10::2 on hv2
+Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1 10.83.99.2 fd00:4883:99::2 on hv3
 
 === C2 failover tests (backup: bond) ===
 
@@ -743,9 +770,9 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
 
 Backup mechanism: static
 Hypervisors: hv1 10.83.0.1, hv2 10.83.0.2, hv3 10.83.0.3
-Tenant startup (VNI 100): st1 10.83.10.1 on hv1, st2 10.83.10.2 on hv2
-Tenant research (VNI 200): rs1 10.83.10.1 on hv1, rs2 10.83.10.2 on hv2
-Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on hv3
+Tenant startup (VNI 100): st1 10.83.10.1 fd00:4883:10::1 on hv1, st2 10.83.10.2 fd00:4883:10::2 on hv2
+Tenant research (VNI 200): rs1 10.83.10.1 fd00:4883:10::1 on hv1, rs2 10.83.10.2 fd00:4883:10::2 on hv2
+Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1 10.83.99.2 fd00:4883:99::2 on hv3
 
 === C2 failover tests (backup: static) ===
 
@@ -863,60 +890,60 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
 
 Backup mechanism: bond
 Hypervisors: hv1 10.83.0.1, hv2 10.83.0.2, hv3 10.83.0.3
-Tenant startup (VNI 100): st1 10.83.10.1 on hv1, st2 10.83.10.2 on hv2
-Tenant research (VNI 200): rs1 10.83.10.1 on hv1, rs2 10.83.10.2 on hv2
-Tenant building-systems (VNI 999): cam1 10.83.99.1 on hv1, cctv1 10.83.99.2 on hv3
+Tenant startup (VNI 100): st1 10.83.10.1 fd00:4883:10::1 on hv1, st2 10.83.10.2 fd00:4883:10::2 on hv2
+Tenant research (VNI 200): rs1 10.83.10.1 fd00:4883:10::1 on hv1, rs2 10.83.10.2 fd00:4883:10::2 on hv2
+Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1 10.83.99.2 fd00:4883:99::2 on hv3
 === C2 demo: why the underlay MTU must be bigger than 1500 ===
 === 0. MTUs now: tenant devices 1500, underlay (hv + switch ports) 9000 ===
 2: st1-eth0@if4: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
     link/ether 02:00:00:64:00:01 brd ff:ff:ff:ff:ff:ff link-netnsid 0
-2: hv1-sw1@if104: &lt;BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
-    link/ether 22:35:5b:18:5f:35 brd ff:ff:ff:ff:ff:ff link-netnsid 0
-104: sw1-eth1@if2: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
-    link/ether b6:82:41:70:53:dd brd ff:ff:ff:ff:ff:ff link-netnsid 1
+2: hv1-sw1@if109: &lt;BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
+    link/ether b2:25:ab:7c:07:24 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+109: sw1-eth1@if2: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
+    link/ether aa:bc:bd:d9:04:0a brd ff:ff:ff:ff:ff:ff link-netnsid 1
 === 1. Small ping (100 bytes) st1 -&gt; st2: works ===
 PING 10.83.10.2 (10.83.10.2) 100(128) bytes of data.
-108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.074 ms
-108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.122 ms
+108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.164 ms
+108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.160 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1011ms
-rtt min/avg/max/mdev = 0.074/0.098/0.122/0.024 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1008ms
+rtt min/avg/max/mdev = 0.160/0.162/0.164/0.002 ms
 === 2. Full-size ping (1472 + 28 = 1500 bytes, do not fragment) st1 -&gt; st2: works, because 1500 + 50 VXLAN = 1550 fits in 9000 ===
 PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
-1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.063 ms
-1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.077 ms
-
---- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1016ms
-rtt min/avg/max/mdev = 0.063/0.070/0.077/0.007 ms
-=== 3. Misconfigure: lower ONLY the switch ports to 1500 (hv ports stay 9000) ===
-104: sw1-eth1@if2: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
-    link/ether b6:82:41:70:53:dd brd ff:ff:ff:ff:ff:ff link-netnsid 1
-2: hv1-sw1@if104: &lt;BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
-    link/ether 22:35:5b:18:5f:35 brd ff:ff:ff:ff:ff:ff link-netnsid 0
-=== 4. Small ping still works -&gt; the network LOOKS fine ===
-PING 10.83.10.2 (10.83.10.2) 100(128) bytes of data.
-108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.046 ms
-108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.134 ms
+1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.213 ms
+1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.220 ms
 
 --- 10.83.10.2 ping statistics ---
 2 packets transmitted, 2 received, 0% packet loss, time 1012ms
-rtt min/avg/max/mdev = 0.046/0.090/0.134/0.044 ms
+rtt min/avg/max/mdev = 0.213/0.216/0.220/0.003 ms
+=== 3. Misconfigure: lower ONLY the switch ports to 1500 (hv ports stay 9000) ===
+109: sw1-eth1@if2: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
+    link/ether aa:bc:bd:d9:04:0a brd ff:ff:ff:ff:ff:ff link-netnsid 1
+2: hv1-sw1@if109: &lt;BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
+    link/ether b2:25:ab:7c:07:24 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+=== 4. Small ping still works -&gt; the network LOOKS fine ===
+PING 10.83.10.2 (10.83.10.2) 100(128) bytes of data.
+108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.129 ms
+108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.232 ms
+
+--- 10.83.10.2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1024ms
+rtt min/avg/max/mdev = 0.129/0.180/0.232/0.051 ms
 === 5. Full-size ping now fails silently: 1550-byte VXLAN packets are dropped at the switch = MTU black hole ===
 PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 0 received, 100% packet loss, time 1017ms
+2 packets transmitted, 0 received, 100% packet loss, time 1011ms
 
 === 6. Fix: put the switch ports back to 9000 -&gt; full-size ping works again ===
 PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
-1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.049 ms
-1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.134 ms
+1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.125 ms
+1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.174 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1030ms
-rtt min/avg/max/mdev = 0.049/0.091/0.134/0.042 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1019ms
+rtt min/avg/max/mdev = 0.125/0.149/0.174/0.024 ms
 </pre></details><details><summary><b>isolation.txt</b>: First build (1 switch): the same isolation tests<br><span class='res'>=== Summary: 9 passed, 0 failed ===</span></summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
 *** Error setting resource limits. Mininet&#x27;s performance may be affected.
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-arptables = 1 
@@ -1126,7 +1153,7 @@ rtt min/avg/max/mdev = 0.137/0.158/0.179/0.021 ms
 </pre></details>
 
 <h2 id="history">History</h2>
-<p>Snapshots kept with <code>bash C2/refresh.sh --keep &lt;name&gt;</code>, oldest first.</p><table><tr><th>Snapshot</th><th>Date</th><th>Commit</th><th>Isolation</th><th>Failover lost (F1 · F2)</th><th>Topology rules</th><th>Files</th></tr><tr><td><b>design-review</b></td><td>2026-12-06 20:04 MYT (container clock showed 12:04 UTC)</td><td><code>5735043</code></td><td>9/9</td><td>0/80 · 0/80</td><td>11/11</td><td><code>C2/evidence/history/design-review/</code></td></tr></table>
+<p>Snapshots kept with <code>bash C2/refresh.sh --keep &lt;name&gt;</code>, oldest first.</p><table><tr><th>Snapshot</th><th>Date</th><th>Commit</th><th>Isolation</th><th>Failover lost (F1 · F2)</th><th>Topology rules</th><th>Files</th></tr><tr><td><b>design-review</b></td><td>2026-12-06 20:04 MYT (container clock showed 12:04 UTC)</td><td><code>5735043</code></td><td>9/9</td><td>0/80 · 0/80</td><td>11/11</td><td><code>C2/evidence/history/design-review/</code></td></tr><tr><td><b>dual-stack</b></td><td>2026-12-15 19:36 MYT</td><td><code>09c5c0b</code></td><td>16/16</td><td>0/80 · 0/80</td><td>14/14</td><td><code>C2/evidence/history/dual-stack/</code></td></tr></table>
 
 <h2 id="decisions">Decisions</h2>
 <ul><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C2-01-backup-path-bond.md'>C2-01: Backup path uses a Linux bond, not static backup routes</a></li><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C2-02-underlay-mtu.md'>C2-02: Underlay MTU is 9000, and the schema rejects anything below 1550</a></li></ul>
