@@ -63,6 +63,7 @@ def make_plan(intent, topo, backup):
         t = tenants[ep["tenant"]]
         vni = int(t["vni"])
         prefix = ipaddress.ip_network(t["subnet"]).prefixlen
+        prefix6 = ipaddress.ip_network(t["ipv6-subnet"]).prefixlen 
         last = int(ipaddress.ip_address(ep["ip"])) & 255
         eps[ep["name"]] = {
             "tenant": ep["tenant"],
@@ -70,6 +71,8 @@ def make_plan(intent, topo, backup):
             "hv": ep["hypervisor"],
             "ip": ep["ip"],
             "cidr": f"{ep['ip']}/{prefix}",
+            "ipv6": ep["ipv6"],                   # the endpoint's IPv6 address
+            "cidr6": f"{ep['ipv6']}/{prefix6}",               
             # MAC = 02:<VNI in 3 bytes>:00:<last IP byte>
             "mac": f"02:{(vni >> 16) & 255:02x}:{(vni >> 8) & 255:02x}:{vni & 255:02x}:00:{last:02x}",
         }
@@ -245,7 +248,8 @@ def build(plan):
 # 4. Isolation tests
 def ping(net, src, dst_ip, count=3):
     """True if src gets at least one reply from dst_ip."""
-    out = net.get(src).cmd(f"ping -c {count} -W 1 {dst_ip}")
+    fam = "-6 " if ":" in dst_ip else ""                     # IPv6 addresses contain ':', so ask ping for IPv6
+    out = net.get(src).cmd(f"ping {fam}-c {count} -W 1 {dst_ip}")
     return " 0% packet loss" in out or (" 100% packet loss" not in out and "received" in out)
 
 
@@ -270,6 +274,15 @@ def check(results, name, ok, detail=""):
     results.append(ok)
     print(f"[{'PASS' if ok else 'FAIL'}] {name}" + (f"  ({detail})" if detail else ""))
 
+def enable_ipv6(net, plan):
+    """Turn IPv6 on for the endpoints only, and give each one its IPv6 address.
+    Hypervisors and switches stay IPv4: VXLAN carries IPv6 frames over the IPv4 underlay."""
+    for ep, e in plan["eps"].items():
+        dev = f"{ep}-eth0"                                                 # the endpoint's only interface
+        net.get(ep).cmd(f"sysctl -qw net.ipv6.conf.{dev}.accept_dad=0 "   # skip duplicate-address detection
+                        f"net.ipv6.conf.{dev}.disable_ipv6=0")            # switch IPv6 back on for this interface
+        net.get(ep).cmd(f"ip -6 addr add {e['cidr6']} dev {dev} nodad")   # add the IPv6 address, usable at once
+    time.sleep(1)                                                          # let the link-local addresses come up
 
 def run_tests(net, plan):
     eps = plan["eps"]
@@ -331,10 +344,35 @@ def run_tests(net, plan):
     else:
         print("[SKIP] T9 tcpdump not installed")
 
+    # T10-T16: the same isolation tests over IPv6 (dual-stack overlay).
+    # IPv6 is switched on only now, so T9's capture above only had our IPv4 traffic.
+    enable_ipv6(net, plan)
+    check(results, "T10 st1 -> st2 over IPv6 (startup, hv1 -> hv2) reachable", ping(net, "st1", eps["st2"]["ipv6"]))
+    check(results, "T11 rs1 -> rs2 over IPv6 (research, hv1 -> hv2) reachable", ping(net, "rs1", eps["rs2"]["ipv6"]))
+    check(results, "T12 cam1 -> cctv1 over IPv6 (building, hv1 -> hv3) reachable", ping(net, "cam1", eps["cctv1"]["ipv6"]))
+
+    # T13: overlapping IPv6. st2 and rs2 share the same IPv6; frames from st1 must reach st2 only.
+    net.get("st1").cmd("ip -6 neigh flush dev st1-eth0")                  # forget old neighbours first
+    got = frames_from(net, ["st2", "rs2"], eps["st1"]["mac"],
+                      lambda: ping(net, "st1", eps["st2"]["ipv6"], count=5))
+    check(results, f"T13 st1 -> {eps['st2']['ipv6']} reaches st2 only, rs2 sees nothing from st1",
+          got["st2"] > 0 and got["rs2"] == 0, f"st2 saw {got['st2']} frames, rs2 saw {got['rs2']}")
+
+    # T14: IPv6 has no ARP; neighbour discovery (NDP) must have learned st2's MAC, never rs2's.
+    neigh = net.get("st1").cmd(f"ip -6 neigh show {eps['st2']['ipv6']}").strip()
+    check(results, f"T14 st1's NDP entry for {eps['st2']['ipv6']} is st2's MAC",
+          eps["st2"]["mac"] in neigh and eps["rs2"]["mac"] not in neigh, neigh)
+
+    # T15-T16: a tenant with a fake building IPv6 still cannot reach the building (different VNI).
+    for src, n in (("st1", 15), ("rs1", 16)):
+        net.get(src).cmd(f"ip -6 addr add fd00:4883:99::250/64 dev {src}-eth0 nodad")   # pretend to be in the building subnet
+        reached = ping(net, src, eps["cam1"]["ipv6"]) or ping(net, src, eps["cctv1"]["ipv6"])
+        net.get(src).cmd(f"ip -6 addr del fd00:4883:99::250/64 dev {src}-eth0")         # remove the fake address again
+        check(results, f"T{n} {src} with a fake building IPv6 cannot reach cam1/cctv1", not reached)
+
     passed = sum(results)
     print(f"\n=== Summary: {passed} passed, {len(results) - passed} failed ===")
     return all(results)
-
 
 
 # 5. Failover tests: cut one underlay cable while st1 keeps pinging st2
@@ -429,7 +467,7 @@ if __name__ == "__main__":
     print(f"\nBackup mechanism: {backup}")
     print("Hypervisors: " + ", ".join(f"{hv} {h['ip']}" for hv, h in plan["hvs"].items()))
     for t in plan["tenants"]:
-        members = [f"{ep} {e['ip']} on {e['hv']}" for ep, e in plan["eps"].items() if e["tenant"] == t]
+        members = [f"{ep} {e['ip']} {e['ipv6']} on {e['hv']}" for ep, e in plan["eps"].items() if e["tenant"] == t]   # show both addresses
         print(f"Tenant {t} (VNI {plan['tenants'][t]['vni']}): " + ", ".join(members))
 
     try:
