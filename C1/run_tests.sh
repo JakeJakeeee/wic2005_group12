@@ -5,7 +5,7 @@ PASS=0
 FAIL=0
 
 echo "1. Checking YANG schema (pyang --strict)"
-if pyang --strict -p /usr/local/share/yang/modules C1/intent.yang; then
+if pyang --strict -p "${YANG_SEARCH_PATH:-/usr/local/share/yang/modules}" C1/intent.yang; then
   echo "[OK] pyang --strict passed"
   PASS=$((PASS + 1))
 else
@@ -22,14 +22,21 @@ else
 fi
 
 echo ""
-echo "3. Checking invalid intents (from created bad file)"
+echo "3. Checking invalid intents"
 for bad in C1/tests/bad-*.yaml; do
-  if python3 C1/validate.py "$bad"; then
+  # Python crashes can also exit 1, so require the validator's rejection message.
+  output=$(python3 C1/validate.py "$bad")
+  status=$?
+  echo "$output"
+  if [[ $status -eq 1 && "$output" == "[REJECTED] "* ]]; then
+    echo "[OK] $bad was correctly rejected."
+    PASS=$((PASS + 1))
+  elif [[ $status -eq 0 ]]; then
     echo "[ERROR] $bad unexpectedly PASSED!"
     FAIL=$((FAIL + 1))
   else
-    echo "[OK] $bad was correctly rejected."
-    PASS=$((PASS + 1))
+    echo "[ERROR] Could not validate $bad (exit $status)."
+    FAIL=$((FAIL + 1))
   fi
   echo ""
 done

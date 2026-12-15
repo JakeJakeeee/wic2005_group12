@@ -29,7 +29,7 @@ pre.mermaid{background:none;border:none;text-align:center}
 </style></head><body>
 <nav><a href='../index.html'>Home</a><span class='here'>C1</span><a href='../c2/index.html'>C2</a><span class='off' title='coming soon'>C3</span><span class='off' title='coming soon'>C4</span><span class='off' title='coming soon'>C5</span><span class='off' title='coming soon'>C6</span></nav>
 <h1>C1 · Intent with a schema</h1>
-<p class="meta">Owner JakeJakeeee · generated 2026-12-14 23:27 MYT from <code>C1/teras.yaml</code> + <code>C1/intent.yang</code>
+<p class="meta">Owner JakeJakeeee · generated 2026-12-16 03:56 MYT from <code>C1/teras.yaml</code> + <code>C1/intent.yang</code>
 after the gate passed · <a href="https://github.com/JakeJakeeee/wic2005_group12/tree/main/C1">C1 folder</a></p>
 <p>Desired network state for Teras Hub declared in YAML and validated against a YANG 1.1 schema before any change can reach the network.</p>
 <div class='cards'><div class='card'><div class='id'>Tenants</div><div class='big'>3</div><div class='who'>2 overlapping tenants + building</div></div><div class='card'><div class='id'>Policies</div><div class='big'>5</div><div class='who'>cross-tenant permits blocked</div></div><div class='card'><div class='id'>Schema</div><div class='big'>YANG 1.1</div><div class='who'>intent.yang + ietf-inet-types</div></div><div class='card'><div class='id'>Validation tests</div><div class='big'>9 / 9 passed</div><div class='who'>good accepted, bad rejected</div></div></div>
@@ -356,38 +356,38 @@ python3 docs/make_site.py               # rebuild docs/index.html</pre>
 2. Checking valid intent
 [PASS] C1/teras.yaml is valid.
 
-3. Checking invalid intents (from created bad file)
+3. Checking invalid intents
 [REJECTED] C1/tests/bad-building-access.yaml failed YANG validation:
 libyang err : Invalid policy: no tenant may ever be permitted to reach building systems. (/intent:teras-hub/policy[name=&#x27;deny-startup-to-building&#x27;])
 libyang err : Invalid policy: cross-tenant permit rules are forbidden. (/intent:teras-hub/policy[name=&#x27;deny-startup-to-building&#x27;])
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp0xm4zsxy.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp9aj095gx/intent.json&quot;.
 [OK] C1/tests/bad-building-access.yaml was correctly rejected.
 
 [REJECTED] C1/tests/bad-cross-tenant.yaml failed YANG validation:
 libyang err : Invalid policy: cross-tenant permit rules are forbidden. (/intent:teras-hub/policy[name=&#x27;allow-startup-to-research&#x27;])
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpzijlepgh.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmppsq_71fq/intent.json&quot;.
 [OK] C1/tests/bad-cross-tenant.yaml was correctly rejected.
 
 [REJECTED] C1/tests/bad-duplicate-vni.yaml failed YANG validation:
 libyang err : Unique data leaf(s) &quot;vni&quot; not satisfied in &quot;/intent:teras-hub/tenant[name=&#x27;startup&#x27;]&quot; and &quot;/intent:teras-hub/tenant[name=&#x27;research&#x27;]&quot;. (/intent:teras-hub/tenant[name=&#x27;research&#x27;])
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmptm93zgej.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpeb_fbf64/intent.json&quot;.
 [OK] C1/tests/bad-duplicate-vni.yaml was correctly rejected.
 
 [REJECTED] C1/tests/bad-missing-building.yaml failed YANG validation:
 libyang err : Invalid intent: at least one overlay with role &#x27;building&#x27; is required. (/intent:teras-hub)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpebqjly9p.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpk8y6gfbu/intent.json&quot;.
 [OK] C1/tests/bad-missing-building.yaml was correctly rejected.
 
 [REJECTED] C1/tests/bad-port-on-icmp.yaml failed YANG validation:
 libyang err : When condition &quot;../protocol = &#x27;tcp&#x27; or ../protocol = &#x27;udp&#x27;&quot; not satisfied. (/intent:teras-hub/policy[name=&#x27;deny-research-to-building&#x27;]/port)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpsuc9_9k6.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpbvi4mcqv/intent.json&quot;.
 [OK] C1/tests/bad-port-on-icmp.yaml was correctly rejected.
 
 [REJECTED] C1/tests/bad-unknown-tenant.yaml failed YANG validation:
 libyang err : Invalid leafref value &quot;ghost-tenant&quot; - no target instance &quot;../../tenant/name&quot; with the same value. (/intent:teras-hub/policy[name=&#x27;deny-startup-to-building&#x27;]/source-tenant)
 libyang err : Invalid leafref value &quot;unknown-tenant&quot; - no target instance &quot;../../tenant/name&quot; with the same value. (/intent:teras-hub/policy[name=&#x27;allow-startup-https&#x27;]/source-tenant)
 libyang err : Invalid policy: cross-tenant permit rules are forbidden. (/intent:teras-hub/policy[name=&#x27;allow-startup-https&#x27;])
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp1gzhi2sb.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpmpbndxkh/intent.json&quot;.
 [OK] C1/tests/bad-unknown-tenant.yaml was correctly rejected.
 
 [REJECTED] C1/tests/bad-wrong-prefix.yaml failed YANG validation:
@@ -399,7 +399,7 @@ libyang err : Mandatory node &quot;subnet&quot; instance does not exist. (/inten
 libyang err : Mandatory node &quot;ipv6-subnet&quot; instance does not exist. (/intent:teras-hub/tenant[name=&#x27;research&#x27;])
 libyang err : Mandatory node &quot;subnet&quot; instance does not exist. (/intent:teras-hub/tenant[name=&#x27;startup&#x27;])
 libyang err : Mandatory node &quot;ipv6-subnet&quot; instance does not exist. (/intent:teras-hub/tenant[name=&#x27;startup&#x27;])
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpbq78xhv0.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpcjkp7a10/intent.json&quot;.
 [OK] C1/tests/bad-wrong-prefix.yaml was correctly rejected.
 
 === Summary: 9 passed, 0 failed ===
