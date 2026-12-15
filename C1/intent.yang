@@ -107,7 +107,7 @@ module intent {
 
       leaf vni {
         type uint32 {
-          range "100..9999";
+          range "1..16777215";
         }
         mandatory true;
         description "Unique overlay VXLAN/VRF identifier.";

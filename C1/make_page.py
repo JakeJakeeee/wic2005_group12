@@ -170,7 +170,7 @@ def rules_section():
         ["Address block", "<code>pattern '10\\.83\\..../(1[6-9]|2[0-9]|3[0-2])'</code>", "Subnets outside <code>10.83.0.0/16</code> or broader than /16"],
         ["IPv6 block", "<code>pattern 'fd00:4883:.*/(3[2-9]|...|12[0-8])'</code>", "IPv6 prefixes outside <code>fd00:4883::/32</code>"],
         ["Minimum roles", "<code>must \"count(tenant[role = 'building']) &gt;= 1\"</code> &amp; <code>&gt;= 2</code> tenants", "Missing building systems or fewer than two tenants"],
-        ["Unique overlays", "<code>unique \"vni\"</code>, <code>range \"100..9999\"</code>", "Two tenants colliding on the same VNI"],
+        ["Unique overlays", "<code>unique \"vni\"</code>, <code>range \"1..16777215\"</code>", "Two tenants colliding on the same VNI"],
         ["Valid references", "<code>leafref</code> to <code>../../tenant/name</code>", "Policy referencing a nonexistent tenant name"],
         ["Building &amp; tenant isolation", "<code>must \"not(action = 'permit' and source-tenant != dest-tenant ...)\"</code>", "Any rule permitting cross-tenant traffic or access to building systems"],
         ["Port protocol guard", "<code>when \"../protocol = 'tcp' or ../protocol = 'udp'\"</code> + <code>range \"1..65535\"</code>", "Port numbers set on <code>icmp</code>/<code>any</code>, or port 0"],
