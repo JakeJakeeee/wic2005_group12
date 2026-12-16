@@ -20,9 +20,9 @@ parts:
     ready: true
   - id: c3
     name: One job, two ways
-    owner: TBD
-    summary: ""
-    ready: false
+    owner: jxinn93
+    summary: "Testing access control in Static and Openflow modes."
+    ready: true
   - id: c4
     name: Safe change pipeline
     owner: JakeJakeeee
