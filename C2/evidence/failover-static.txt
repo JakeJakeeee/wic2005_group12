@@ -109,7 +109,7 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1
     before: hv1 uses hv1-sw1, hv2 uses hv2-sw1
     cable hv1 <-> sw1 is DOWN
     after:  hv1 uses hv1-sw2, hv2 uses hv2-sw1
-    80 sent, 20 received, 60 lost (~6000 ms without traffic)
+    80 sent, 20 received, 60 lost
     st1 -> st2 with the cable still down: BROKEN
     cable back up, st1 -> st2: WORKS
 
@@ -117,10 +117,10 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1
     before: hv1 uses hv1-sw1, hv2 uses hv2-sw1
     cable hv2 <-> sw1 is DOWN
     after:  hv1 uses hv1-sw1, hv2 uses hv2-sw2
-    80 sent, 20 received, 60 lost (~6000 ms without traffic)
+    80 sent, 20 received, 60 lost
     st1 -> st2 with the cable still down: BROKEN
     cable back up, st1 -> st2: WORKS
 
 === Failover summary (backup: static) ===
-F1 local cable: lost 60/80 pings (~6000 ms), survives cable cut: NO, after repair: OK
-F2 remote cable: lost 60/80 pings (~6000 ms), survives cable cut: NO, after repair: OK
+F1 local cable: lost 60/80 pings (100 ms interval), survives cable cut: NO, after repair: OK
+F2 remote cable: lost 60/80 pings (100 ms interval), survives cable cut: NO, after repair: OK

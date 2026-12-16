@@ -9,7 +9,11 @@ import subprocess
 import sys
 import tempfile
 
-import yaml
+try:
+    import yaml
+except ImportError:
+    print("[ERROR] PyYAML is required.", file=sys.stderr)
+    sys.exit(2)
 
 INTENT_FILE = "C1/teras.yaml"
 INTENT_YANG = "C1/intent.yang"
@@ -28,7 +32,12 @@ def check_c1():
         [sys.executable, "C1/validate.py", INTENT_FILE],
         capture_output=True, text=True,
     )
-    return result.returncode == 0, result.stdout + result.stderr
+    output = (result.stdout + result.stderr).strip()
+    if result.returncode == 0:
+        return True, output
+    if result.returncode == 1 and result.stdout.startswith("[REJECTED] "):
+        return False, output
+    raise RuntimeError(f"C1 validation could not run: {output}")
 
 
 def check_yang(intent, topology):
@@ -49,7 +58,12 @@ def check_yang(intent, topology):
         )
     finally:
         os.remove(tmp_path)                  # always clean up the temp file
-    return result.returncode == 0, result.stderr.strip()
+    # Match C1: failed schema loading or a crashed tool is not a data rejection.
+    if result.returncode == 0:
+        return True, ""
+    if result.returncode > 0 and "Failed to parse input data file" in result.stderr:
+        return False, result.stderr.strip()
+    raise RuntimeError(result.stderr.strip() or f"yanglint exited {result.returncode}")
 
 
 def check_python(intent, topology):
@@ -88,11 +102,12 @@ def validate(topology_path):
         print(out.strip())
         return False
 
-    if not os.path.exists(topology_path):
-        print(f"[FAIL] File not found: {topology_path}")
-        return False
     intent = load_yaml(INTENT_FILE)
-    topology = load_yaml(topology_path)
+    try:
+        topology = load_yaml(topology_path)
+    except yaml.YAMLError as exc:
+        print(f"[REJECTED] {topology_path} failed YAML parsing: {exc}")
+        return False
 
     ok, err = check_yang(intent, topology)
     if not ok:
@@ -113,4 +128,9 @@ def validate(topology_path):
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_TOPOLOGY
-    sys.exit(0 if validate(path) else 1)
+    try:
+        ok = validate(path)
+    except (OSError, RuntimeError, TypeError, ValueError, yaml.YAMLError) as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        sys.exit(2)
+    sys.exit(0 if ok else 1)
