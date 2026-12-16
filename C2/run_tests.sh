@@ -26,12 +26,19 @@ fi
 echo ""
 echo "3. Checking invalid topologies (each must be rejected)"
 for bad in C2/tests/bad-*.yaml; do
-  if python3 C2/validate.py "$bad"; then
+  # A crash or a rejected C1 intent does not prove this topology was rejected.
+  output=$(python3 C2/validate.py "$bad")
+  status=$?
+  echo "$output"
+  if [[ $status -eq 1 && "$output" == "[REJECTED] $bad "* ]]; then
+    echo "[OK] $bad was correctly rejected."
+    PASS=$((PASS + 1))
+  elif [[ $status -eq 0 ]]; then
     echo "[ERROR] $bad unexpectedly PASSED!"
     FAIL=$((FAIL + 1))
   else
-    echo "[OK] $bad was correctly rejected."
-    PASS=$((PASS + 1))
+    echo "[ERROR] Could not validate $bad (exit $status)."
+    FAIL=$((FAIL + 1))
   fi
   echo ""
 done

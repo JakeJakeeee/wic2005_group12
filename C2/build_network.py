@@ -29,8 +29,11 @@ BACKUP_MODES = ("bond", "static")
 def gate(topology_file):
     """Run C2/validate.py, which runs C1's check first. Stop if it fails."""
     result = subprocess.run([sys.executable, "C2/validate.py", topology_file])
-    if result.returncode != 0:
+    if result.returncode == 1:
         sys.exit("Validation failed: nothing was built.")
+    if result.returncode != 0:
+        print("[ERROR] Could not run validation. Build cancelled.", file=sys.stderr)
+        sys.exit(2)
 
 
 def load_yaml(path):
@@ -79,7 +82,7 @@ def make_plan(intent, topo, backup):
     return {
         "backup": backup,
         "switches": switches,
-        "mtu": int(topo["underlay"]["mtu"]),
+        "mtu": int(topo["underlay"].get("mtu", 9000)),  # c2-topology.yang default
         "hvs": hvs,
         "eps": eps,
         "tenants": tenants,
@@ -209,7 +212,7 @@ def build(plan):
     net.start()
 
     for n in [*plan["hvs"], *plan["eps"]]:
-        # IPv4 only, so captures show only our traffic
+        # Keep IPv6 off until the endpoint MACs and tenant bridges are ready.
         net.get(n).cmd("sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1")
 
     # Underlay MTU (9000) on every switch port and every hv uplink
@@ -242,15 +245,29 @@ def build(plan):
         for t in hosted:
             vni = plan["tenants"][t]["vni"]
             net.get(hv).cmd(f"ip link set br{vni} type bridge mcast_snooping 0; ip link set br{vni} multicast off")
+    enable_ipv6(net, plan)
     return net
 
 
 # 4. Isolation tests
+def ping_counts(output, status, expected):
+    """A completed ping with zero replies is different from a failed command."""
+    match = re.search(r"(\d+) packets transmitted, (\d+) received", output)
+    if status not in (0, 1) or not match:
+        raise RuntimeError(f"Ping failed (exit {status}): {output.strip() or 'no summary'}")
+    sent, received = map(int, match.groups())
+    if sent != expected or received > sent:
+        raise RuntimeError(f"Invalid ping measurement: expected {expected}, sent {sent}, received {received}")
+    return sent, received
+
+
 def ping(net, src, dst_ip, count=3):
     """True if src gets at least one reply from dst_ip."""
-    fam = "-6 " if ":" in dst_ip else ""                     # IPv6 addresses contain ':', so ask ping for IPv6
-    out = net.get(src).cmd(f"ping {fam}-c {count} -W 1 {dst_ip}")
-    return " 0% packet loss" in out or (" 100% packet loss" not in out and "received" in out)
+    family = "-6" if ":" in dst_ip else "-4"
+    out, err, status = net.get(src).pexec(
+        ["env", "LC_ALL=C", "ping", family, "-c", str(count), "-W", "1", dst_ip])
+    _, received = ping_counts(out + err, status, count)
+    return received > 0
 
 
 def frames_from(net, listeners, mac, action):
@@ -260,11 +277,14 @@ def frames_from(net, listeners, mac, action):
     for ep in listeners:
         net.get(ep).cmd(f"tcpdump -i {ep}-eth0 -nn -l ether src {mac} > /tmp/c2_{ep}.txt 2>/dev/null &")
     time.sleep(1)                      # give tcpdump time to start
-    action()
-    time.sleep(1)
+    try:
+        action()
+        time.sleep(1)
+    finally:
+        for ep in listeners:
+            net.get(ep).cmd("kill %tcpdump 2>/dev/null")
     counts = {}
     for ep in listeners:
-        net.get(ep).cmd("kill %tcpdump 2>/dev/null")
         out = net.get(ep).cmd(f"cat /tmp/c2_{ep}.txt").strip()
         counts[ep] = len(out.splitlines()) if out else 0
     return counts
@@ -312,8 +332,10 @@ def run_tests(net, plan):
     # building IP: the building is a different VNI, so there is no L2 path.
     for src in ("st1", "rs1"):
         net.get(src).cmd(f"ip addr add 10.83.99.250/24 dev {src}-eth0")
-        reached = ping(net, src, eps["cam1"]["ip"]) or ping(net, src, eps["cctv1"]["ip"])
-        net.get(src).cmd(f"ip addr del 10.83.99.250/24 dev {src}-eth0")
+        try:
+            reached = ping(net, src, eps["cam1"]["ip"]) or ping(net, src, eps["cctv1"]["ip"])
+        finally:
+            net.get(src).cmd(f"ip addr del 10.83.99.250/24 dev {src}-eth0")
         n = 6 if src == "st1" else 7
         check(results, f"T{n} {src} with a fake building IP cannot reach cam1/cctv1", not reached)
 
@@ -331,22 +353,33 @@ def run_tests(net, plan):
     if net.get("hv1").cmd("which tcpdump").strip():
         hv1 = net.get("hv1")
         port = capture_port("hv1", plan)
-        hv1.cmd(f"tcpdump -i {port} -nn -c 4 udp port 4789 > /tmp/c2_vxlan.txt 2>&1 &")
-        time.sleep(1)
-        ping(net, "st1", eps["st2"]["ip"], count=2)
-        time.sleep(1)
-        hv1.cmd("kill %tcpdump 2>/dev/null")
-        cap = hv1.cmd("cat /tmp/c2_vxlan.txt").strip()
+        vni = eps["st1"]["vni"]
+        # In VXLAN, UDP bytes 12-14 carry the VNI. The inner Ethernet type
+        # at byte 28 must be IPv4 (0x0800), excluding IPv6 background traffic.
+        capture_filter = (f"udp dst port 4789 and src host {plan['hvs']['hv1']['ip']} "
+                          f"and dst host {plan['hvs']['hv2']['ip']} "
+                          f"and (udp[12:4] >> 8) = {vni} and udp[28:2] = 0x0800")
+        capture = hv1.popen(["tcpdump", "-i", port, "-nn", "-c", "1", capture_filter],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        try:
+            time.sleep(1)
+            ping(net, "st1", eps["st2"]["ip"], count=2)
+            cap, _ = capture.communicate(timeout=3)
+        except subprocess.TimeoutExpired:
+            raise RuntimeError("T9: no matching IPv4 VXLAN packet captured")
+        finally:
+            if capture.poll() is None:
+                capture.kill()
+                capture.communicate()
         print("    underlay capture on", port + ":")
         for line in cap.splitlines():
             print("      " + line)
-        check(results, "T9 underlay shows VXLAN (UDP 4789) with VNI 100", "vni 100" in cap.lower())
+        check(results, f"T9 underlay shows VXLAN (UDP 4789) with VNI {vni}",
+              capture.returncode == 0 and f"vni {vni}" in cap.lower())
     else:
         print("[SKIP] T9 tcpdump not installed")
 
     # T10-T16: the same isolation tests over IPv6 (dual-stack overlay).
-    # IPv6 is switched on only now, so T9's capture above only had our IPv4 traffic.
-    enable_ipv6(net, plan)
     check(results, "T10 st1 -> st2 over IPv6 (startup, hv1 -> hv2) reachable", ping(net, "st1", eps["st2"]["ipv6"]))
     check(results, "T11 rs1 -> rs2 over IPv6 (research, hv1 -> hv2) reachable", ping(net, "rs1", eps["rs2"]["ipv6"]))
     check(results, "T12 cam1 -> cctv1 over IPv6 (building, hv1 -> hv3) reachable", ping(net, "cam1", eps["cctv1"]["ipv6"]))
@@ -366,8 +399,10 @@ def run_tests(net, plan):
     # T15-T16: a tenant with a fake building IPv6 still cannot reach the building (different VNI).
     for src, n in (("st1", 15), ("rs1", 16)):
         net.get(src).cmd(f"ip -6 addr add fd00:4883:99::250/64 dev {src}-eth0 nodad")   # pretend to be in the building subnet
-        reached = ping(net, src, eps["cam1"]["ipv6"]) or ping(net, src, eps["cctv1"]["ipv6"])
-        net.get(src).cmd(f"ip -6 addr del fd00:4883:99::250/64 dev {src}-eth0")         # remove the fake address again
+        try:
+            reached = ping(net, src, eps["cam1"]["ipv6"]) or ping(net, src, eps["cctv1"]["ipv6"])
+        finally:
+            net.get(src).cmd(f"ip -6 addr del fd00:4883:99::250/64 dev {src}-eth0")
         check(results, f"T{n} {src} with a fake building IPv6 cannot reach cam1/cctv1", not reached)
 
     passed = sum(results)
@@ -395,7 +430,9 @@ def set_cable(net, hv, sw, state):
     and keeps its own settings (addresses, routes, bond membership)."""
     link = net.linksBetween(net.get(hv), net.get(sw))[0]
     sw_end = link.intf1 if link.intf1.node.name == sw else link.intf2
-    sw_end.node.cmd(f"ip link set {sw_end.name} {state}")
+    _, err, status = sw_end.node.pexec(["ip", "link", "set", sw_end.name, state])
+    if status != 0:
+        raise RuntimeError(f"Could not set {sw_end.name} {state}: {err.strip()}")
 
 
 def failover_case(net, plan, hv, sw, label):
@@ -405,23 +442,25 @@ def failover_case(net, plan, hv, sw, label):
     print(f"\n--- {label}: cut {hv} <-> {sw} while st1 pings st2 every 0.1 s ---")
     print(f"    before: hv1 uses {active_uplink(net, 'hv1', plan)}, hv2 uses {active_uplink(net, 'hv2', plan)}")
 
-    st1.cmd(f"ping -i 0.1 -c 80 -W 1 {dst} > /tmp/c2_failover.txt 2>&1 &")
-    time.sleep(2)
-    set_cable(net, hv, sw, "down")                       # pull the cable
-    print(f"    cable {hv} <-> {sw} is DOWN")
-    time.sleep(7)                                        # let the 80 pings finish
-    st1.cmd("wait")
-    out = st1.cmd("cat /tmp/c2_failover.txt")
-    m = re.search(r"(\d+) packets transmitted, (\d+) received", out)
-    sent, got = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
-    lost = sent - got
+    probe = st1.popen(["env", "LC_ALL=C", "ping", "-i", "0.1", "-c", "80", "-W", "1", dst],
+                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        time.sleep(2)
+        set_cable(net, hv, sw, "down")
+        print(f"    cable {hv} <-> {sw} is DOWN")
+        out, _ = probe.communicate(timeout=15)
+        sent, got = ping_counts(out, probe.returncode, 80)
+        lost = sent - got
 
-    print(f"    after:  hv1 uses {active_uplink(net, 'hv1', plan)}, hv2 uses {active_uplink(net, 'hv2', plan)}")
-    still_ok = ping(net, "st1", dst, count=3)            # works with the cable still cut?
-    print(f"    {sent} sent, {got} received, {lost} lost (~{lost * 100} ms without traffic)")
-    print(f"    st1 -> st2 with the cable still down: {'WORKS' if still_ok else 'BROKEN'}")
-
-    set_cable(net, hv, sw, "up")                         # plug it back in
+        print(f"    after:  hv1 uses {active_uplink(net, 'hv1', plan)}, hv2 uses {active_uplink(net, 'hv2', plan)}")
+        still_ok = ping(net, "st1", dst, count=3)
+        print(f"    {sent} sent, {got} received, {lost} lost")
+        print(f"    st1 -> st2 with the cable still down: {'WORKS' if still_ok else 'BROKEN'}")
+    finally:
+        set_cable(net, hv, sw, "up")
+        if probe.poll() is None:
+            probe.kill()
+            probe.communicate()
     time.sleep(3)
     back = ping(net, "st1", dst, count=3)
     print(f"    cable back up, st1 -> st2: {'WORKS' if back else 'BROKEN'}")
@@ -439,7 +478,7 @@ def run_failover(net, plan):
     ]
     print(f"\n=== Failover summary (backup: {plan['backup']}) ===")
     for r in results:
-        print(f"{r['case']}: lost {r['lost']}/{r['sent']} pings (~{r['lost'] * 100} ms), "
+        print(f"{r['case']}: lost {r['lost']}/{r['sent']} pings (100 ms interval), "
               f"survives cable cut: {'YES' if r['survived'] else 'NO'}, "
               f"after repair: {'OK' if r['back'] else 'BROKEN'}")
     return all(r["survived"] and r["back"] for r in results)
@@ -481,6 +520,9 @@ if __name__ == "__main__":
         else:
             CLI(net)
             ok = True
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        sys.exit(2)
     finally:
         net.stop()                                   # always clean up
     sys.exit(0 if ok else 1)

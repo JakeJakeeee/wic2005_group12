@@ -100,50 +100,50 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1
 === 0. MTUs now: tenant devices 1500, underlay (hv + switch ports) 9000 ===
 2: st1-eth0@if4: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
     link/ether 02:00:00:64:00:01 brd ff:ff:ff:ff:ff:ff link-netnsid 0
-2: hv1-sw1@if109: <BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP> mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
-    link/ether b2:25:ab:7c:07:24 brd ff:ff:ff:ff:ff:ff link-netnsid 0
-109: sw1-eth1@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 9000 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
-    link/ether aa:bc:bd:d9:04:0a brd ff:ff:ff:ff:ff:ff link-netnsid 1
+2: hv1-sw1@if195: <BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP> mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
+    link/ether e6:59:11:97:c4:a3 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+195: sw1-eth1@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 9000 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
+    link/ether 16:68:61:08:53:0d brd ff:ff:ff:ff:ff:ff link-netnsid 1
 === 1. Small ping (100 bytes) st1 -> st2: works ===
 PING 10.83.10.2 (10.83.10.2) 100(128) bytes of data.
-108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.164 ms
-108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.160 ms
+108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.152 ms
+108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.132 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1008ms
-rtt min/avg/max/mdev = 0.160/0.162/0.164/0.002 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1003ms
+rtt min/avg/max/mdev = 0.132/0.142/0.152/0.010 ms
 === 2. Full-size ping (1472 + 28 = 1500 bytes, do not fragment) st1 -> st2: works, because 1500 + 50 VXLAN = 1550 fits in 9000 ===
 PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
-1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.213 ms
-1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.220 ms
+1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.069 ms
+1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.142 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1012ms
-rtt min/avg/max/mdev = 0.213/0.216/0.220/0.003 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1016ms
+rtt min/avg/max/mdev = 0.069/0.105/0.142/0.036 ms
 === 3. Misconfigure: lower ONLY the switch ports to 1500 (hv ports stay 9000) ===
-109: sw1-eth1@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
-    link/ether aa:bc:bd:d9:04:0a brd ff:ff:ff:ff:ff:ff link-netnsid 1
-2: hv1-sw1@if109: <BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP> mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
-    link/ether b2:25:ab:7c:07:24 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+195: sw1-eth1@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
+    link/ether 16:68:61:08:53:0d brd ff:ff:ff:ff:ff:ff link-netnsid 1
+2: hv1-sw1@if195: <BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP> mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
+    link/ether e6:59:11:97:c4:a3 brd ff:ff:ff:ff:ff:ff link-netnsid 0
 === 4. Small ping still works -> the network LOOKS fine ===
 PING 10.83.10.2 (10.83.10.2) 100(128) bytes of data.
-108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.129 ms
-108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.232 ms
+108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.071 ms
+108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.087 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1024ms
-rtt min/avg/max/mdev = 0.129/0.180/0.232/0.051 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1029ms
+rtt min/avg/max/mdev = 0.071/0.079/0.087/0.008 ms
 === 5. Full-size ping now fails silently: 1550-byte VXLAN packets are dropped at the switch = MTU black hole ===
 PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 0 received, 100% packet loss, time 1011ms
+2 packets transmitted, 0 received, 100% packet loss, time 1017ms
 
 === 6. Fix: put the switch ports back to 9000 -> full-size ping works again ===
 PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
-1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.125 ms
-1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.174 ms
+1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.576 ms
+1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.139 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1019ms
-rtt min/avg/max/mdev = 0.125/0.149/0.174/0.024 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1017ms
+rtt min/avg/max/mdev = 0.139/0.357/0.576/0.218 ms

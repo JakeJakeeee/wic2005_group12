@@ -11,13 +11,12 @@ An emulated building network for Teras Hub with a backup path, and three tenants
 - Backup path: each hypervisor's two uplinks form one Linux bond (`bond0`, active-backup). The link is checked every 100 ms; if the active uplink dies, traffic moves to the other one with the same IP and MAC.
 - One Linux bridge and one VXLAN device per tenant on every hypervisor that hosts it: startup VNI 100, research VNI 200, building-systems VNI 999.
 - Endpoints: st1, st2 (startup), rs1, rs2 (research, same IPv4 and IPv6 addresses as startup), cam1, cctv1 (building-systems).
-- Dual-stack overlay: every endpoint has an IPv4 and an IPv6 address from its tenant's subnets in C1 (`fd00:4883:10::/64` for startup and research, `fd00:4883:99::/64` for building-systems). The underlay stays IPv4: VXLAN carries the IPv6 frames inside IPv4 UDP, so the hypervisors and switches need no IPv6.
+- Dual-stack overlay: every endpoint has an IPv4 and an IPv6 address from its tenant's subnets in C1 (`fd00:4883:10::/64` for startup and research, `fd00:4883:99::/64` for building-systems). The underlay stays IPv4: VXLAN carries the IPv6 frames inside IPv4 UDP, so the hypervisors and switches need no IPv6. IPv6 is switched on for every endpoint when the network is built, so it works in the Mininet CLI, the demos and the failover tests, not only in the isolation tests.
 
 ## How it is built
 
 - `C1/teras.yaml` says what Teras Hub wants: tenants, VNIs, subnets, policies.
 - `C2/topology.yaml` says how it is wired: switches, hypervisors, uplinks, MTU, which endpoint sits on which hypervisor.
-- `C2/c2-topology.yang` holds the rules for `topology.yaml`, for example MTU at least 1550, two uplinks per hypervisor, every endpoint's tenant must exist in C1.
 - `C2/c2-topology.yang` holds the rules for `topology.yaml`, for example MTU at least 1550, two uplinks per hypervisor, every endpoint's tenant must exist in C1, and every endpoint has an IPv6 inside `fd00:4883::/32` that no other endpoint in the same tenant uses.
 - `C2/validate.py` is the gate: it runs C1's check first, then checks both files together, then checks that every IPv4 and IPv6 address is inside its tenant's subnet. If any check fails, nothing is built.
 - `C2/build_network.py` builds the network in Mininet only after the gate passes.
@@ -31,6 +30,7 @@ All commands run from the repo root, inside the course container.
 - Build and test isolation: `python3 C2/build_network.py --test`
 - Pull a cable and measure: `python3 C2/build_network.py --failover`
 - The option we compared against: `python3 C2/build_network.py --backup static --failover`
+- Exit codes: 0 = passed, 1 = rejected by a rule or a test failed, 2 = the check could not run (for example yanglint missing, or a ping or capture that gave no result). A 2 means fix the environment, not the topology.
 
 ## Evidence (in C2/evidence)
 
