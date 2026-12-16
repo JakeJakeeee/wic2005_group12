@@ -1,0 +1,593 @@
+"""
+C3: Access Control (One job, two ways) for Teras-Hub
+- Reads policies from C1/teras.yaml:
+    1. allow-startup-https      (startup -> startup, TCP 443, permit)
+    2. allow-research-ssh       (research -> research, TCP 22, permit)
+    3. deny-startup-to-building (startup -> building-systems, any, deny)
+- Implements ACL two ways:
+    --acl static   : Linux bridge + static nftables netdev ingress ACL rules
+    --acl openflow : Per-hypervisor Open vSwitch (netdev) + OpenFlow 1.3 flows (ovs-ofctl)
+- Runs verification tests + setup time, TCP latency, and throughput benchmarks (--acl-test)
+"""
+
+import ipaddress
+import subprocess
+import sys
+import time
+
+import yaml
+from mininet.cli import CLI
+from mininet.log import setLogLevel
+from mininet.net import Mininet
+from mininet.nodelib import LinuxBridge
+
+sys.stdout.reconfigure(line_buffering=True)
+
+INTENT_FILE = "C1/teras.yaml"
+TOPOLOGY_FILE = "C3/topology.yaml"
+TENANT_MTU = 1500
+BACKUP_MODES = ("bond", "static")
+ACL_MODES = ("none", "static", "openflow")
+
+SELECTED_POLICIES = {
+    "allow-startup-https",
+    "allow-research-ssh",
+    "deny-startup-to-building",
+}
+
+
+# 1. Gate: validate before building anything
+def gate(topology_file):
+    result = subprocess.run([sys.executable, "C3/validate.py", topology_file])
+    if result.returncode != 0:
+        sys.exit("Validation failed: nothing was built.")
+
+
+def load_yaml(path):
+    with open(path, "r", encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+# 2. Plan: work out every name, IP, VNI, MAC, and selected C1 policies
+def make_plan(intent, topo, backup, acl_mode):
+    tenants = {t["name"]: t for t in intent["tenant"]}
+    underlay = ipaddress.ip_network(topo["underlay"]["network"])
+    switches = [s["name"] for s in topo["underlay"]["switch"]]
+
+    hvs = {}
+    for hv in topo["hypervisor"]:
+        last = int(ipaddress.ip_address(hv["underlay-ip"])) & 255
+        hvs[hv["name"]] = {
+            "ip": hv["underlay-ip"],
+            "cidr": f"{hv['underlay-ip']}/{underlay.prefixlen}",
+            "uplinks": list(hv["uplink"]),
+            "link_ip": {
+                sw: str(underlay.network_address + 256 * (k + 1) + last)
+                for k, sw in enumerate(switches)
+            },
+        }
+
+    eps = {}
+    for ep in topo["endpoint"]:
+        t = tenants[ep["tenant"]]
+        vni = int(t["vni"])
+        prefix = ipaddress.ip_network(t["subnet"]).prefixlen
+        last = int(ipaddress.ip_address(ep["ip"])) & 255
+        eps[ep["name"]] = {
+            "tenant": ep["tenant"],
+            "vni": vni,
+            "hv": ep["hypervisor"],
+            "ip": ep["ip"],
+            "cidr": f"{ep['ip']}/{prefix}",
+            "mac": f"02:{(vni >> 16) & 255:02x}:{(vni >> 8) & 255:02x}:{vni & 255:02x}:00:{last:02x}",
+        }
+
+    policies = [
+        p for p in intent.get("policy", []) if p["name"] in SELECTED_POLICIES
+    ]
+
+    return {
+        "backup": backup,
+        "acl": acl_mode,
+        "switches": switches,
+        "mtu": int(topo["underlay"]["mtu"]),
+        "hvs": hvs,
+        "eps": eps,
+        "tenants": tenants,
+        "policies": policies,
+    }
+
+
+def uplink_port(hv, sw):
+    return f"{hv}-{sw}"
+
+
+def vtep_dev(hv, plan):
+    return "bond0" if plan["backup"] == "bond" else None
+
+
+def start_hv_ovs(node, hv):
+    """Give hv a private mount namespace + /var/run/openvswitch so OVS runs cleanly per hypervisor."""
+    d = f"/tmp/ovs_{hv}"
+    cmds = [
+        f"rm -rf {d} && mkdir -p {d}",
+        "unshare -m --propagation private sh -c 'true' 2>/dev/null || true",
+        f"ovsdb-tool create {d}/conf.db /usr/share/openvswitch/vswitch.ovsschema",
+        f"ovsdb-server --remote=punix:{d}/db.sock --pidfile={d}/ovsdb.pid --detach {d}/conf.db",
+        f"ovs-vswitchd unix:{d}/db.sock --pidfile={d}/vswitchd.pid --detach",
+    ]
+    run(node, cmds, f"Start isolated Open vSwitch daemon on {hv}")
+
+
+def underlay_commands(plan, hv):
+    h = plan["hvs"][hv]
+    mtu = plan["mtu"]
+    cmds = []
+    if plan["backup"] == "bond":
+        cmds.append("ip link add bond0 type bond mode active-backup miimon 100")
+        for sw in h["uplinks"]:
+            port = uplink_port(hv, sw)
+            cmds.append(f"ip link set {port} down")
+            cmds.append(f"ip link set {port} master bond0")
+        cmds.append(f"ip link set bond0 type bond primary {uplink_port(hv, h['uplinks'][0])}")
+        cmds.append(f"ip link set bond0 mtu {mtu}")
+        cmds.append("ip link set bond0 up")
+        cmds.append(f"ip addr add {h['cidr']} dev bond0")
+    else:
+        cmds.append(f"ip addr add {h['ip']}/32 dev lo")
+        cmds.append("sysctl -qw net.ipv4.conf.all.ignore_routes_with_linkdown=1")
+        cmds.append("sysctl -qw net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.default.rp_filter=0")
+        for sw in h["uplinks"]:
+            port = uplink_port(hv, sw)
+            cmds.append(f"ip addr add {h['link_ip'][sw]}/24 dev {port}")
+            cmds.append(f"ip link set {port} mtu {mtu} up")
+        for other, o in plan["hvs"].items():
+            if other == hv:
+                continue
+            for k, sw in enumerate(h["uplinks"]):
+                metric = 10 * (k + 1)
+                cmds.append(
+                    f"ip route add {o['ip']}/32 via {o['link_ip'][sw]} "
+                    f"dev {uplink_port(hv, sw)} metric {metric}"
+                )
+    return cmds
+
+
+def tenant_commands(plan, hv, tenant_name):
+    vni = int(plan["tenants"][tenant_name]["vni"])
+    br, vx = f"br{vni}", f"vxlan{vni}"
+    local = plan["hvs"][hv]["ip"]
+    dev = vtep_dev(hv, plan)
+    cmds = []
+
+    if plan["acl"] == "openflow":
+        db = f"--db=unix:/tmp/ovs_{hv}/db.sock"
+        # Use hv-unique OVS bridge name so /var/run/openvswitch/<br>.mgmt never collides
+        ovs_br = f"{hv}-br{vni}"
+        cmds.append(f"ovs-vsctl {db} --may-exist add-br {ovs_br} -- set bridge {ovs_br} datapath_type=netdev protocols=OpenFlow13")
+        cmds.append(f"ip link set {ovs_br} up")
+        cmds.append(
+            f"ip link add {vx} type vxlan id {vni} local {local} dstport 4789"
+            + (f" dev {dev}" if dev else "")
+        )
+        cmds.append(f"ip link set {vx} up")
+        cmds.append(f"ovs-vsctl {db} --may-exist add-port {ovs_br} {vx}")
+        for ep, e in plan["eps"].items():
+            if e["hv"] == hv and e["tenant"] == tenant_name:
+                cmds.append(f"ip link set {hv}-{ep} up")
+                cmds.append(f"ovs-vsctl {db} --may-exist add-port {ovs_br} {hv}-{ep}")
+    else:
+        cmds.append(f"ip link add {br} type bridge")
+        cmds.append(f"ip link set {br} up")
+        cmds.append(
+            f"ip link add {vx} type vxlan id {vni} local {local} dstport 4789"
+            + (f" dev {dev}" if dev else "")
+        )
+        cmds.append(f"ip link set {vx} master {br}")
+        cmds.append(f"ip link set {vx} up")
+        for ep, e in plan["eps"].items():
+            if e["hv"] == hv and e["tenant"] == tenant_name:
+                cmds.append(f"ip link set {hv}-{ep} master {br}")
+                cmds.append(f"ip link set {hv}-{ep} up")
+
+    others = sorted(
+        {
+            e["hv"]
+            for e in plan["eps"].values()
+            if e["tenant"] == tenant_name and e["hv"] != hv
+        }
+    )
+    for other in others:
+        cmds.append(f"bridge fdb append 00:00:00:00:00:00 dev {vx} dst {plan['hvs'][other]['ip']}")
+    return cmds
+
+
+# 3. ACL Enforcement: Way 1 (Static nftables netdev filters) vs Way 2 (OpenFlow ovs-ofctl)
+def apply_acl_static(net, plan):
+    """Enforce the 3 C1 policies on tenant host ports using static nftables netdev ingress ACLs."""
+    t0 = time.perf_counter()
+    for hv in plan["hvs"]:
+        node = net.get(hv)
+        cmds = ["nft delete table netdev c3_acl 2>/dev/null || true", "nft add table netdev c3_acl"]
+
+        for ep, e in plan["eps"].items():
+            if e["hv"] != hv:
+                continue
+            tenant = e["tenant"]
+            if tenant == "building-systems":
+                continue
+
+            iface = f"{hv}-{ep}"
+            chain = f"in_{ep}"
+            cmds.append(f"nft add chain netdev c3_acl {chain} '{{ type filter hook ingress device {iface} priority 0; policy drop; }}'")
+            cmds.append(f"nft add rule netdev c3_acl {chain} ether type arp counter accept")
+
+            for pol in plan["policies"]:
+                if pol["source-tenant"] != tenant:
+                    continue
+                dst_sub = plan["tenants"][pol["dest-tenant"]]["subnet"]
+                if pol["action"] == "deny":
+                    cmds.append(
+                        f"nft add rule netdev c3_acl {chain} ip daddr {dst_sub} counter drop"
+                    )
+                elif pol["action"] == "permit" and pol["protocol"] == "tcp":
+                    port = int(pol["port"])
+                    cmds.append(
+                        f"nft add rule netdev c3_acl {chain} ip daddr {dst_sub} tcp dport {port} counter accept"
+                    )
+                    cmds.append(
+                        f"nft add rule netdev c3_acl {chain} ip daddr {dst_sub} tcp sport {port} counter accept"
+                    )
+
+            cmds.append(f"nft add rule netdev c3_acl {chain} ip protocol tcp counter drop")
+            cmds.append(f"nft add rule netdev c3_acl {chain} ip protocol icmp counter drop")
+
+        run(node, cmds, f"Static ACL (nftables netdev ingress) on {hv}")
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    return elapsed_ms
+
+
+def apply_acl_openflow(net, plan):
+    """Enforce the 3 C1 policies on per-hypervisor OVS bridges via OpenFlow 1.3 (ovs-ofctl)."""
+    t0 = time.perf_counter()
+    for hv in plan["hvs"]:
+        node = net.get(hv)
+        hosted = sorted({e["tenant"] for e in plan["eps"].values() if e["hv"] == hv})
+        cmds = []
+        for t in hosted:
+            vni = plan["tenants"][t]["vni"]
+            ovs_br = f"{hv}-br{vni}"
+            cmds.append(f"ovs-ofctl -O OpenFlow13 del-flows {ovs_br}")
+            cmds.append(f"ovs-ofctl -O OpenFlow13 add-flow {ovs_br} priority=100,arp,actions=normal")
+            if t == "building-systems":
+                cmds.append(f"ovs-ofctl -O OpenFlow13 add-flow {ovs_br} priority=50,ip,actions=normal")
+
+        for pol in plan["policies"]:
+            src_t = plan["tenants"][pol["source-tenant"]]
+            dst_t = plan["tenants"][pol["dest-tenant"]]
+            if pol["source-tenant"] not in hosted:
+                continue
+            ovs_br = f"{hv}-br{src_t['vni']}"
+            src_sub = src_t["subnet"]
+            dst_sub = dst_t["subnet"]
+            proto = pol["protocol"]
+            port = pol.get("port")
+
+            if pol["action"] == "deny":
+                cmds.append(
+                    f"ovs-ofctl -O OpenFlow13 add-flow {ovs_br} "
+                    f"priority=300,ip,nw_dst={dst_sub},actions=drop"
+                )
+            else:
+                cmds.append(
+                    f"ovs-ofctl -O OpenFlow13 add-flow {ovs_br} "
+                    f"priority=200,{proto},nw_src={src_sub},nw_dst={dst_sub},tp_dst={port},actions=normal"
+                )
+                cmds.append(
+                    f"ovs-ofctl -O OpenFlow13 add-flow {ovs_br} "
+                    f"priority=200,{proto},nw_src={dst_sub},nw_dst={src_sub},tp_src={port},actions=normal"
+                )
+
+        for t in hosted:
+            if t in ("startup", "research"):
+                ovs_br = f"{hv}-br{plan['tenants'][t]['vni']}"
+                cmds.append(f"ovs-ofctl -O OpenFlow13 add-flow {ovs_br} priority=10,ip,actions=drop")
+
+        run(node, cmds, f"OpenFlow 1.3 ACL (ovs-ofctl) on {hv}")
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    return elapsed_ms
+
+
+def run(node, cmds, title):
+    print(f"\n*** {title}")
+    for c in cmds:
+        print(f"  {c}")
+        out = node.cmd(c).strip()
+        if out:
+            print(f"      {out}")
+
+
+# 4. Build the network in Mininet
+def build(plan):
+    net = Mininet(controller=None, switch=LinuxBridge)
+    sws = {sw: net.addSwitch(sw) for sw in plan["switches"]}
+
+    for hv in plan["hvs"]:
+        net.addHost(hv, ip=None)
+    for ep in plan["eps"]:
+        net.addHost(ep, ip=None)
+
+    for hv, h in plan["hvs"].items():
+        for sw in h["uplinks"]:
+            net.addLink(hv, sws[sw], intfName1=uplink_port(hv, sw))
+
+    if plan["backup"] == "bond":
+        first, second = plan["switches"][0], plan["switches"][1]
+        net.addLink(sws[first], sws[second])
+
+    for ep, e in plan["eps"].items():
+        net.addLink(
+            e["hv"],
+            ep,
+            intfName1=f"{e['hv']}-{ep}",
+            intfName2=f"{ep}-eth0",
+            params2={"ip": e["cidr"]},
+        )
+
+    net.start()
+
+    for n in [*plan["hvs"], *plan["eps"]]:
+        net.get(n).cmd("sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1")
+
+    for sw in sws.values():
+        for intf in sw.intfList():
+            if intf.name != "lo":
+                sw.cmd(f"ip link set {intf.name} mtu {plan['mtu']}")
+    for hv, h in plan["hvs"].items():
+        for sw in h["uplinks"]:
+            net.get(hv).cmd(f"ip link set {uplink_port(hv, sw)} mtu {plan['mtu']}")
+
+    for hv in plan["hvs"]:
+        run(net.get(hv), underlay_commands(plan, hv), f"Underlay ({plan['backup']}) on {hv}")
+
+    for ep, e in plan["eps"].items():
+        net.get(e["hv"]).cmd(f"ip link set {e['hv']}-{ep} mtu {TENANT_MTU}; ethtool -K {e['hv']}-{ep} tx off rx off 2>/dev/null || true")
+        net.get(ep).cmd(f"ethtool -K {ep}-eth0 tx off rx off 2>/dev/null || true")
+        net.get(ep).cmd(
+            f"ip link set {ep}-eth0 down; "
+            f"ip link set {ep}-eth0 address {e['mac']} mtu {TENANT_MTU}; "
+            f"ip link set {ep}-eth0 up"
+        )
+
+    for hv in plan["hvs"]:
+        if plan["acl"] == "openflow":
+            start_hv_ovs(net.get(hv), hv)
+        hosted = sorted({e["tenant"] for e in plan["eps"].values() if e["hv"] == hv})
+        cmds = []
+        for t in hosted:
+            cmds += tenant_commands(plan, hv, t)
+        run(net.get(hv), cmds, f"VTEP commands on {hv} ({plan['hvs'][hv]['ip']}), tenants: {', '.join(hosted)}")
+        if plan["acl"] != "openflow":
+            for t in hosted:
+                vni = plan["tenants"][t]["vni"]
+                net.get(hv).cmd(f"ip link set br{vni} type bridge mcast_snooping 0; ip link set br{vni} multicast off")
+
+    setup_ms = 0.0
+    if plan["acl"] == "static":
+        setup_ms = apply_acl_static(net, plan)
+    elif plan["acl"] == "openflow":
+        setup_ms = apply_acl_openflow(net, plan)
+
+    plan["acl_setup_ms"] = setup_ms
+    return net
+
+
+def cleanup_ovs(plan):
+    if plan["acl"] != "openflow":
+        return
+    for hv in plan["hvs"]:
+        d = f"/tmp/ovs_{hv}"
+        subprocess.run(f"kill $(cat {d}/vswitchd.pid {d}/ovsdb.pid) 2>/dev/null || true", shell=True)
+        subprocess.run(["rm", "-rf", d])
+    subprocess.run("rm -f /var/run/openvswitch/hv*.mgmt /var/run/openvswitch/hv*.snoop", shell=True)
+
+
+# 5. ACL Policy Verification & Performance Measurements
+def check(results, name, ok, detail=""):
+    results.append(ok)
+    print(f"[{'PASS' if ok else 'FAIL'}] {name}" + (f"  ({detail})" if detail else ""))
+
+
+def start_tcp_echo(host, port):
+    """Write a clean standalone echo server script and run it in background."""
+    script = f"/tmp/echo_{host.name}_{port}.py"
+    code = (
+        "import socket, sys\n"
+        f"s = socket.socket()\n"
+        "s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n"
+        f"s.bind(('0.0.0.0', {port}))\n"
+        "s.listen(16)\n"
+        "while True:\n"
+        "    c, _ = s.accept()\n"
+        "    while True:\n"
+        "        d = c.recv(65536)\n"
+        "        if not d:\n"
+        "            break\n"
+        "        c.sendall(d)\n"
+        "    c.close()\n"
+    )
+    with open(script, "w", encoding="utf-8") as f:
+        f.write(code)
+    host.cmd(f"python3 {script} >/dev/null 2>&1 &")
+
+
+def test_tcp_connect(src_host, dst_ip, port, timeout=0.6):
+    probe = "/tmp/c3_probe.py"
+    code = (
+        "import socket, sys, time\n"
+        "dst, port, to = sys.argv[1], int(sys.argv[2]), float(sys.argv[3])\n"
+        "t0 = time.perf_counter()\n"
+        "s = socket.socket()\n"
+        "s.settimeout(to)\n"
+        "try:\n"
+        "    s.connect((dst, port))\n"
+        "    s.sendall(b'ping')\n"
+        "    r = s.recv(16)\n"
+        "    dt = (time.perf_counter() - t0) * 1000.0\n"
+        "    print(f'OK {dt:.3f}' if r == b'ping' else 'BLOCKED')\n"
+        "except Exception:\n"
+        "    print('BLOCKED')\n"
+        "finally:\n"
+        "    s.close()\n"
+    )
+    with open(probe, "w", encoding="utf-8") as f:
+        f.write(code)
+    out = src_host.cmd(f"python3 {probe} {dst_ip} {port} {timeout}").strip()
+    if out.startswith("OK "):
+        return True, float(out.split()[1])
+    return False, -1.0
+
+
+def measure_throughput(src_host, dst_ip, port, total_mb=8):
+    bench = "/tmp/c3_tp.py"
+    code = (
+        "import socket, sys, time\n"
+        "dst, port, mb = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])\n"
+        "s = socket.socket()\n"
+        "s.settimeout(5.0)\n"
+        "s.connect((dst, port))\n"
+        "chunk = b'X' * 32768\n"
+        "count = mb * 32\n"
+        "t0 = time.perf_counter()\n"
+        "for _ in range(count):\n"
+        "    s.sendall(chunk)\n"
+        "s.shutdown(socket.SHUT_WR)\n"
+        "recvd = 0\n"
+        "while True:\n"
+        "    d = s.recv(65536)\n"
+        "    if not d:\n"
+        "        break\n"
+        "    recvd += len(d)\n"
+        "dt = time.perf_counter() - t0\n"
+        "s.close()\n"
+        "print(f'MBPS {(recvd * 8.0) / (dt * 1e6):.2f}')\n"
+    )
+    with open(bench, "w", encoding="utf-8") as f:
+        f.write(code)
+    out = src_host.cmd(f"python3 {bench} {dst_ip} {port} {total_mb}").strip()
+    if out.startswith("MBPS "):
+        return float(out.split()[1])
+    return 0.0
+
+
+def run_acl_tests(net, plan):
+    eps = plan["eps"]
+    results = []
+    print(f"\n=== C3 ACL Policy & Benchmark Suite (acl={plan['acl']}, backup={plan['backup']}) ===")
+    time.sleep(1.5)
+
+    start_tcp_echo(net.get("st2"), 443)
+    start_tcp_echo(net.get("st2"), 22)
+    start_tcp_echo(net.get("rs2"), 22)
+    start_tcp_echo(net.get("rs2"), 443)
+    start_tcp_echo(net.get("cam1"), 514)
+    time.sleep(0.8)
+
+    # Policy 1: allow-startup-https (startup -> startup TCP 443 permit; others deny)
+    ok_443, lat_443 = test_tcp_connect(net.get("st1"), eps["st2"]["ip"], 443)
+    check(results, "P1a allow-startup-https: st1 -> st2 TCP 443 PERMITTED", ok_443, f"RTT={lat_443:.2f} ms")
+
+    ok_st_22, _ = test_tcp_connect(net.get("st1"), eps["st2"]["ip"], 22)
+    check(results, "P1b default-deny on startup: st1 -> st2 TCP 22 BLOCKED", not ok_st_22)
+
+    # Policy 2: allow-research-ssh (research -> research TCP 22 permit; others deny)
+    ok_22, lat_22 = test_tcp_connect(net.get("rs1"), eps["rs2"]["ip"], 22)
+    check(results, "P2a allow-research-ssh: rs1 -> rs2 TCP 22 PERMITTED", ok_22, f"RTT={lat_22:.2f} ms")
+
+    ok_rs_443, _ = test_tcp_connect(net.get("rs1"), eps["rs2"]["ip"], 443)
+    check(results, "P2b default-deny on research: rs1 -> rs2 TCP 443 BLOCKED", not ok_rs_443)
+
+    # Policy 3: deny-startup-to-building (startup -> building-systems any deny)
+    ok_bldg_direct, _ = test_tcp_connect(net.get("st1"), eps["cam1"]["ip"], 514)
+    net.get("st1").cmd("ip addr add 10.83.99.250/24 dev st1-eth0")
+    ok_bldg_spoof, _ = test_tcp_connect(net.get("st1"), eps["cam1"]["ip"], 514)
+    net.get("st1").cmd("ip addr del 10.83.99.250/24 dev st1-eth0")
+    check(
+        results,
+        "P3 deny-startup-to-building: st1 -> cam1 (10.83.99.1) BLOCKED",
+        not ok_bldg_direct and not ok_bldg_spoof,
+    )
+
+    # Performance measurements
+    latencies_443 = [test_tcp_connect(net.get("st1"), eps["st2"]["ip"], 443)[1] for _ in range(5)]
+    latencies_22 = [test_tcp_connect(net.get("rs1"), eps["rs2"]["ip"], 22)[1] for _ in range(5)]
+    avg_443 = sum(latencies_443) / len(latencies_443)
+    avg_22 = sum(latencies_22) / len(latencies_22)
+    tp_443 = measure_throughput(net.get("st1"), eps["st2"]["ip"], 443, total_mb=8)
+    tp_22 = measure_throughput(net.get("rs1"), eps["rs2"]["ip"], 22, total_mb=8)
+
+    print("\n=== Measurements ===")
+    print(f"ACL mode:                {plan['acl']}")
+    print(f"ACL install time:        {plan['acl_setup_ms']:.2f} ms")
+    print(f"Startup HTTPS (443) RTT: {avg_443:.2f} ms (avg of 5)")
+    print(f"Research SSH (22) RTT:   {avg_22:.2f} ms (avg of 5)")
+    print(f"Startup HTTPS (443) TP:  {tp_443:.2f} Mbps")
+    print(f"Research SSH (22) TP:    {tp_22:.2f} Mbps")
+
+    print("\n=== Rule / Flow Counters on hv1 ===")
+    if plan["acl"] == "static":
+        print(net.get("hv1").cmd("nft list table netdev c3_acl"))
+    elif plan["acl"] == "openflow":
+        print("--- hv1-br100 (startup) ---")
+        print(net.get("hv1").cmd("ovs-ofctl -O OpenFlow13 dump-flows hv1-br100"))
+        print("--- hv1-br200 (research) ---")
+        print(net.get("hv1").cmd("ovs-ofctl -O OpenFlow13 dump-flows hv1-br200"))
+
+    for ep in ("st2", "rs2", "cam1"):
+        net.get(ep).cmd("pkill -f '/tmp/echo_' 2>/dev/null || true")
+
+    passed = sum(results)
+    print(f"\n=== Summary: {passed} passed, {len(results) - passed} failed ===")
+    return all(results)
+
+
+def arg_value(flag, default=None):
+    return sys.argv[sys.argv.index(flag) + 1] if flag in sys.argv else default
+
+
+if __name__ == "__main__":
+    acl_test_mode = "--acl-test" in sys.argv[1:]
+    script = arg_value("--script")
+    topology_file = arg_value("--topology", TOPOLOGY_FILE)
+    backup = arg_value("--backup", "bond")
+    acl_mode = arg_value("--acl", "openflow")
+
+    if backup not in BACKUP_MODES:
+        sys.exit(f"--backup must be one of {BACKUP_MODES}")
+    if acl_mode not in ACL_MODES:
+        sys.exit(f"--acl must be one of {ACL_MODES}")
+
+    gate(topology_file)
+    plan = make_plan(load_yaml(INTENT_FILE), load_yaml(topology_file), backup, acl_mode)
+    setLogLevel("output")
+    net = build(plan)
+
+    print(f"\nBackup mechanism: {backup} | ACL mechanism: {acl_mode}")
+    print("Hypervisors: " + ", ".join(f"{hv} {h['ip']}" for hv, h in plan["hvs"].items()))
+    for t in plan["tenants"]:
+        members = [f"{ep} {e['ip']} on {e['hv']}" for ep, e in plan["eps"].items() if e["tenant"] == t]
+        print(f"Tenant {t} (VNI {plan['tenants'][t]['vni']}): " + ", ".join(members))
+
+    try:
+        if acl_test_mode:
+            ok = run_acl_tests(net, plan)
+        elif script:
+            CLI(net, script=script)
+            ok = True
+        else:
+            CLI(net)
+            ok = True
+    finally:
+        net.stop()
+        cleanup_ovs(plan)
+    sys.exit(0 if ok else 1)

@@ -1,0 +1,58 @@
+# C2 topology for Teras Hub.
+
+# Underlay: the physical network between hypervisors
+underlay:
+  network: 10.83.0.0/24
+  mtu: 9000            # >= 1550 so VXLAN (+50 bytes) never needs fragmenting
+  switch:              # two switches, so every hypervisor has a backup path
+    - name: sw1
+    - name: sw2
+
+# Hypervisors: each one is a VTEP
+hypervisor:
+  - name: hv1
+    location: 1F
+    underlay-ip: 10.83.0.1
+    uplink: [sw1, sw2]
+
+  - name: hv2
+    location: 2F
+    underlay-ip: 10.83.0.2
+    uplink: [sw1, sw2]
+
+  - name: hv3
+    location: server-room
+    underlay-ip: 10.83.0.3
+    uplink: [sw1, sw2]
+
+# Endpoints: tenant devices and the hypervisor each one plugs into.
+endpoint:
+  # startup: split across hv1 and hv2, so its traffic must cross VXLAN
+  - name: st1
+    tenant: startup
+    hypervisor: hv1
+    ip: 10.83.10.1
+  - name: st2
+    tenant: startup
+    hypervisor: hv2
+    ip: 10.83.10.2
+
+  # research: SAME IPs as startup on purpose, kept apart only by VNI
+  - name: rs1
+    tenant: research
+    hypervisor: hv1
+    ip: 10.83.10.1
+  - name: rs2
+    tenant: research
+    hypervisor: hv2
+    ip: 10.83.10.2
+
+  # building-systems: cam1 shares hv1 with both tenants
+  - name: cam1
+    tenant: building-systems
+    hypervisor: hv1
+    ip: 10.83.99.1
+  - name: cctv1
+    tenant: building-systems
+    hypervisor: hv3
+    ip: 10.83.99.2
