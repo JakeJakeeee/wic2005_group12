@@ -5,51 +5,89 @@
     "hypervisors": 3,
     "endpoints": 6,
     "policies": 5,
-    "install_ms": 327.49,
-    "rtt_ms": 48.1,
-    "throughput_mbps": 535.6,
-    "passed": 9,
-    "total": 9,
+    "install_ms": 718.43,
+    "rtt_ms": 51.84,
+    "throughput_mbps": 497.4,
+    "rtt_v6_ms": 56.48,
+    "throughput_v6_mbps": 433.46,
+    "passed": 18,
+    "total": 18,
     "tests": [
       {
         "status": "PASS",
-        "name": "C3/topology.yaml is valid (with C1/teras.yaml)."
+        "name": "C2/topology.yaml is valid (with C1/teras.yaml)."
       },
       {
         "status": "PASS",
-        "name": "Startup TCP 443 allowed"
+        "name": "Startup IPv4 TCP 443 allowed"
       },
       {
         "status": "PASS",
-        "name": "Startup TCP 22 blocked"
+        "name": "Startup IPv4 TCP 22 blocked"
       },
       {
         "status": "PASS",
-        "name": "Research TCP 22 allowed"
+        "name": "Research IPv4 TCP 22 allowed"
       },
       {
         "status": "PASS",
-        "name": "Research TCP 443 blocked"
+        "name": "Research IPv4 TCP 443 blocked"
       },
       {
         "status": "PASS",
-        "name": "Building Systems UDP 514 allowed"
+        "name": "Building Systems IPv4 UDP 514 allowed"
       },
       {
         "status": "PASS",
-        "name": "Startup to Building Systems TCP blocked"
+        "name": "Startup to Building Systems IPv4 TCP blocked"
       },
       {
         "status": "PASS",
-        "name": "Startup to Building Systems UDP blocked"
+        "name": "Startup to Building Systems IPv4 UDP blocked"
       },
       {
         "status": "PASS",
-        "name": "Research to Building Systems TCP blocked"
+        "name": "Research to Building Systems IPv4 TCP blocked"
       },
       {
         "status": "PASS",
-        "name": "Research to Building Systems UDP blocked"
+        "name": "Research to Building Systems IPv4 UDP blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv6 TCP 443 allowed"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv6 TCP 22 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv6 TCP 22 allowed"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv6 TCP 443 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Building Systems IPv6 UDP 514 allowed"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv6 TCP blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv6 UDP blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Research to Building Systems IPv6 TCP blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Research to Building Systems IPv6 UDP blocked"
       }
     ]
   },
@@ -59,51 +97,89 @@
     "hypervisors": 3,
     "endpoints": 6,
     "policies": 5,
-    "install_ms": 1441.61,
-    "rtt_ms": 51.87,
-    "throughput_mbps": 227.83,
-    "passed": 9,
-    "total": 9,
+    "install_ms": 3398.19,
+    "rtt_ms": 70.55,
+    "throughput_mbps": 212.47,
+    "rtt_v6_ms": 60.06,
+    "throughput_v6_mbps": 195.36,
+    "passed": 18,
+    "total": 18,
     "tests": [
       {
         "status": "PASS",
-        "name": "C3/topology.yaml is valid (with C1/teras.yaml)."
+        "name": "C2/topology.yaml is valid (with C1/teras.yaml)."
       },
       {
         "status": "PASS",
-        "name": "Startup TCP 443 allowed"
+        "name": "Startup IPv4 TCP 443 allowed"
       },
       {
         "status": "PASS",
-        "name": "Startup TCP 22 blocked"
+        "name": "Startup IPv4 TCP 22 blocked"
       },
       {
         "status": "PASS",
-        "name": "Research TCP 22 allowed"
+        "name": "Research IPv4 TCP 22 allowed"
       },
       {
         "status": "PASS",
-        "name": "Research TCP 443 blocked"
+        "name": "Research IPv4 TCP 443 blocked"
       },
       {
         "status": "PASS",
-        "name": "Building Systems UDP 514 allowed"
+        "name": "Building Systems IPv4 UDP 514 allowed"
       },
       {
         "status": "PASS",
-        "name": "Startup to Building Systems TCP blocked"
+        "name": "Startup to Building Systems IPv4 TCP blocked"
       },
       {
         "status": "PASS",
-        "name": "Startup to Building Systems UDP blocked"
+        "name": "Startup to Building Systems IPv4 UDP blocked"
       },
       {
         "status": "PASS",
-        "name": "Research to Building Systems TCP blocked"
+        "name": "Research to Building Systems IPv4 TCP blocked"
       },
       {
         "status": "PASS",
-        "name": "Research to Building Systems UDP blocked"
+        "name": "Research to Building Systems IPv4 UDP blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv6 TCP 443 allowed"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv6 TCP 22 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv6 TCP 22 allowed"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv6 TCP 443 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Building Systems IPv6 UDP 514 allowed"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv6 TCP blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv6 UDP blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Research to Building Systems IPv6 TCP blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Research to Building Systems IPv6 UDP blocked"
       }
     ]
   }

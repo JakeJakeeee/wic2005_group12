@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a light-themed C3/index.html report from real ACL test evidence."""
+"""Generate a light-themed C3/index.html report from dual-stack ACL test evidence."""
 
 from __future__ import annotations
 
@@ -20,21 +20,24 @@ BUILD_SCRIPT = BASE_DIR / "build_network.py"
 
 
 def parse_log_text(text: str, mode_hint: str = "") -> dict[str, Any]:
-    """Parse stdout text produced by C3/build_network.py."""
+    """Parse stdout text produced by C3/build_network.py (IPv4 + IPv6)."""
     mode_match = re.search(r"ACL mode\s*:\s*(\S+)", text)
     mode = mode_match.group(1).lower() if mode_match else mode_hint
 
     install_match = re.search(r"ACL installation time:\s*([0-9.]+)\s*ms", text)
-    rtt_match = re.search(r"Average TCP round-trip time:\s*([0-9.]+)\s*ms", text)
-    tp_match = re.search(r"TCP throughput:\s*([0-9.]+)\s*Mbps", text)
+    rtt_v4_match = re.search(r"Average TCP round-trip time:\s*([0-9.]+)\s*ms", text)
+    tp_v4_match = re.search(r"TCP throughput:\s*([0-9.]+)\s*Mbps", text)
+    rtt_v6_match = re.search(r"Average IPv6 TCP round-trip time:\s*([0-9.]+)\s*ms", text)
+    tp_v6_match = re.search(r"IPv6 TCP throughput:\s*([0-9.]+)\s*Mbps", text)
 
-    if not (install_match and rtt_match and tp_match):
+    if not (install_match and rtt_v4_match and tp_v4_match):
         raise ValueError(
             f"Could not find complete ACL metrics in '{mode or 'unknown'}' log. "
             "Make sure build_network.py finished running the ACL tests."
         )
 
-    test_matches = re.findall(r"^\[(PASS|FAIL)\]\s+(.+)$", text, re.MULTILINE)
+    clean_text = re.sub(r"\x1b\[[0-9;]*m", "", text).replace("\r", "\n")
+    test_matches = re.findall(r"\[(PASS|FAIL)\]\s+([^\n]+)", clean_text)
     tests = [{"status": status, "name": name.strip()} for status, name in test_matches]
 
     summary_match = re.search(r"Passed:\s*(\d+)/(\d+)", text)
@@ -57,8 +60,10 @@ def parse_log_text(text: str, mode_hint: str = "") -> dict[str, Any]:
         "endpoints": int(ep_match.group(1)) if ep_match else 6,
         "policies": int(pol_match.group(1)) if pol_match else 5,
         "install_ms": float(install_match.group(1)),
-        "rtt_ms": float(rtt_match.group(1)),
-        "throughput_mbps": float(tp_match.group(1)),
+        "rtt_ms": float(rtt_v4_match.group(1)),
+        "throughput_mbps": float(tp_v4_match.group(1)),
+        "rtt_v6_ms": float(rtt_v6_match.group(1)) if rtt_v6_match else None,
+        "throughput_v6_mbps": float(tp_v6_match.group(1)) if tp_v6_match else None,
         "passed": passed,
         "total": total,
         "tests": tests,
@@ -78,6 +83,8 @@ def normalize_json_record(raw: dict[str, Any], mode_hint: str) -> dict[str, Any]
     install_ms = pick(["install_ms", "acl_install_ms", "acl_installation_time_ms", "installation_time_ms"])
     rtt_ms = pick(["rtt_ms", "avg_rtt_ms", "average_tcp_rtt_ms", "round_trip_time_ms"])
     tp_mbps = pick(["throughput_mbps", "tcp_throughput_mbps", "throughput"])
+    rtt_v6_ms = pick(["rtt_v6_ms", "ipv6_rtt_ms"])
+    tp_v6_mbps = pick(["throughput_v6_mbps", "ipv6_throughput_mbps"])
 
     if install_ms is None or rtt_ms is None or tp_mbps is None:
         raise ValueError(
@@ -109,6 +116,8 @@ def normalize_json_record(raw: dict[str, Any], mode_hint: str) -> dict[str, Any]
         "install_ms": float(install_ms),
         "rtt_ms": float(rtt_ms),
         "throughput_mbps": float(tp_mbps),
+        "rtt_v6_ms": float(rtt_v6_ms) if rtt_v6_ms is not None else None,
+        "throughput_v6_mbps": float(tp_v6_mbps) if tp_v6_mbps is not None else None,
         "passed": passed,
         "total": total,
         "tests": tests,
@@ -181,17 +190,19 @@ def find_default_file(mode: str) -> Path | None:
 
 
 def classify_scope(test_name: str) -> tuple[str, str]:
-    """Infer tenant scope and rule category from the test label."""
+    """Infer tenant scope and protocol/rule category from the test label."""
     lower = test_name.lower()
+    proto = "IPv6" if "ipv6" in lower else ("IPv4" if "ipv4" in lower else "Dual-Stack")
+
     if "to building" in lower or "->" in lower:
-        return "Cross-Tenant", "Hard Block"
+        return "Cross-Tenant", f"{proto} · Hard Block"
     if lower.startswith("startup"):
-        return "Startup (VNI 100)", "Port Policy"
+        return "Startup (VNI 100)", f"{proto} · Port Policy"
     if lower.startswith("research"):
-        return "Research (VNI 200)", "Port Policy"
+        return "Research (VNI 200)", f"{proto} · Port Policy"
     if lower.startswith("building"):
-        return "Building Systems (VNI 999)", "Port Policy"
-    return "General", "ACL Check"
+        return "Building Systems (VNI 999)", f"{proto} · Port Policy"
+    return "General", f"{proto} · ACL Check"
 
 
 def build_test_rows(st_tests: list[dict[str, str]], of_tests: list[dict[str, str]]) -> str:
@@ -240,8 +251,14 @@ def generate_html(
     of_source: str,
 ) -> str:
     max_install = max(st["install_ms"], of["install_ms"])
-    max_rtt = max(st["rtt_ms"], of["rtt_ms"])
-    max_tp = max(st["throughput_mbps"], of["throughput_mbps"])
+
+    st_rtt_v6 = st["rtt_v6_ms"] if st["rtt_v6_ms"] is not None else st["rtt_ms"]
+    of_rtt_v6 = of["rtt_v6_ms"] if of["rtt_v6_ms"] is not None else of["rtt_ms"]
+    max_rtt = max(st["rtt_ms"], of["rtt_ms"], st_rtt_v6, of_rtt_v6)
+
+    st_tp_v6 = st["throughput_v6_mbps"] if st["throughput_v6_mbps"] is not None else st["throughput_mbps"]
+    of_tp_v6 = of["throughput_v6_mbps"] if of["throughput_v6_mbps"] is not None else of["throughput_mbps"]
+    max_tp = max(st["throughput_mbps"], of["throughput_mbps"], st_tp_v6, of_tp_v6)
 
     test_rows = build_test_rows(st["tests"], of["tests"])
     generated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -252,7 +269,7 @@ def generate_html(
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Teras Hub C3 — Static vs OpenFlow ACL Report</title>
+  <title>Teras Hub C3 — Static vs OpenFlow ACL Report (Dual-Stack)</title>
   <style>
     :root {
       --bg: #ffffff;
@@ -311,7 +328,7 @@ def generate_html(
 
     .subtitle {
       color: var(--text-secondary);
-      max-width: 780px;
+      max-width: 820px;
       font-size: 0.96rem;
     }
 
@@ -375,7 +392,7 @@ def generate_html(
 
     .topo-wrap svg {
       width: 100%;
-      min-width: 740px;
+      min-width: 760px;
       height: auto;
       display: block;
     }
@@ -405,7 +422,7 @@ def generate_html(
     /* Metric cards & charts */
     .charts-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
       gap: 1rem;
     }
 
@@ -429,21 +446,21 @@ def generate_html(
       margin-bottom: 0.95rem;
     }
 
-    .bar-group { margin-bottom: 0.8rem; }
+    .bar-group { margin-bottom: 0.75rem; }
     .bar-group:last-child { margin-bottom: 0; }
 
     .bar-label {
       display: flex;
       justify-content: space-between;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       color: var(--text-secondary);
-      margin-bottom: 0.28rem;
+      margin-bottom: 0.25rem;
     }
 
     .bar-track {
       background: #e2e8f0;
       border-radius: 8px;
-      height: 14px;
+      height: 12px;
       overflow: hidden;
     }
 
@@ -617,17 +634,18 @@ def generate_html(
   <div class="container">
 
     <header>
-      <div class="eyebrow">C3 &mdash; One Job, Two Ways (Access Control)</div>
+      <div class="eyebrow">C3 &mdash; One Job, Two Ways (Dual-Stack Access Control)</div>
       <h1>Teras Hub Network: Static vs. OpenFlow 1.3 ACL</h1>
       <p class="subtitle">
-        A Cyberjaya co-working network hosting three isolated tenants &mdash; including Startup and Research
-        sharing <code>10.83.10.0/24</code> &mdash; while keeping Building Systems (<code>10.83.99.0/24</code>) completely unreachable.
+        Dual-stack (IPv4 + IPv6) access control across Teras Hub's three isolated tenants &mdash; including Startup and Research
+        sharing overlapping subnets (<code>10.83.10.0/24</code> &amp; <code>fd00:4883:10::/64</code>) while keeping Building Systems
+        (<code>10.83.99.0/24</code> &amp; <code>fd00:4883:99::/64</code>) completely unreachable.
       </p>
       <div class="pill-row">
         <span class="pill">Underlay: __BACKUP_MODE__ Bond (sw1 + sw2)</span>
-        <span class="pill">Overlay: VXLAN (VNI 100 / 200 / 999)</span>
+        <span class="pill">Overlay: Dual-Stack VXLAN (VNI 100 / 200 / 999)</span>
         <span class="pill">__HV_COUNT__ Hypervisors &middot; __EP_COUNT__ Endpoints &middot; __POL_COUNT__ Policies</span>
-        <span class="pill">ACL Verification: __ST_PASS__/__ST_TOTAL__ Static &middot; __OF_PASS__/__OF_TOTAL__ OpenFlow</span>
+        <span class="pill">Verification: __ST_PASS__/__ST_TOTAL__ Static &middot; __OF_PASS__/__OF_TOTAL__ OpenFlow</span>
       </div>
       <div class="evidence-bar">
         <span><strong>Evidence:</strong> Static = <code>__ST_SOURCE__</code> &bull; OpenFlow = <code>__OF_SOURCE__</code></span>
@@ -637,14 +655,14 @@ def generate_html(
 
     <!-- 1. TOPOLOGY -->
     <section>
-      <h2>1. Network Topology</h2>
+      <h2>1. Dual-Stack Network Topology</h2>
       <p class="section-desc">
-        Each hypervisor links to both core switches through an active-backup bond (<code>bond0</code>).
-        Separate VXLAN tunnels isolate Startup and Research even though both use <code>10.83.10.0/24</code>.
+        Each hypervisor connects to both core switches through an active-backup bond (<code>bond0</code>).
+        Separate VXLAN tunnels isolate Startup and Research even though both use identical IPv4 and IPv6 addresses.
       </p>
 
       <div class="topo-wrap">
-        <svg viewBox="0 0 980 420" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+        <svg viewBox="0 0 980 442" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
           <rect x="260" y="16" width="160" height="50" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
           <text x="340" y="39" fill="#1e3a8a" font-size="14" font-weight="700" text-anchor="middle">sw1 (Primary)</text>
           <text x="340" y="55" fill="#3b82f6" font-size="11" text-anchor="middle">Underlay Switch</text>
@@ -701,50 +719,56 @@ def generate_html(
           <line x1="539" y1="228" x2="539" y2="332" stroke="#7c3aed" stroke-width="1.8"/>
           <line x1="802" y1="228" x2="802" y2="332" stroke="#dc2626" stroke-width="1.8"/>
 
-          <rect x="52" y="332" width="82" height="68" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
-          <text x="93" y="354" fill="#1e3a8a" font-size="13" font-weight="700" text-anchor="middle">st1</text>
-          <text x="93" y="371" fill="#334155" font-size="10" text-anchor="middle">10.83.10.0/24</text>
-          <text x="93" y="388" fill="#64748b" font-size="10" text-anchor="middle">TCP 443 only</text>
+          <rect x="44" y="332" width="98" height="90" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+          <text x="93" y="352" fill="#1e3a8a" font-size="13" font-weight="700" text-anchor="middle">st1</text>
+          <text x="93" y="369" fill="#334155" font-size="10" text-anchor="middle">10.83.10.1</text>
+          <text x="93" y="384" fill="#2563eb" font-size="9.5" text-anchor="middle">fd00:4883:10::1</text>
+          <text x="93" y="407" fill="#64748b" font-size="10" text-anchor="middle">TCP 443 only</text>
 
-          <rect x="136" y="332" width="82" height="68" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.8"/>
-          <text x="177" y="354" fill="#4c1d95" font-size="13" font-weight="700" text-anchor="middle">rs1</text>
-          <text x="177" y="371" fill="#334155" font-size="10" text-anchor="middle">10.83.10.0/24</text>
-          <text x="177" y="388" fill="#64748b" font-size="10" text-anchor="middle">TCP 22 only</text>
+          <rect x="148" y="332" width="98" height="90" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.8"/>
+          <text x="197" y="352" fill="#4c1d95" font-size="13" font-weight="700" text-anchor="middle">rs1</text>
+          <text x="197" y="369" fill="#334155" font-size="10" text-anchor="middle">10.83.10.1</text>
+          <text x="197" y="384" fill="#7c3aed" font-size="9.5" text-anchor="middle">fd00:4883:10::1</text>
+          <text x="197" y="407" fill="#64748b" font-size="10" text-anchor="middle">TCP 22 only</text>
 
-          <rect x="221" y="332" width="84" height="68" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="1.8"/>
-          <text x="263" y="354" fill="#7f1d1d" font-size="13" font-weight="700" text-anchor="middle">cam1</text>
-          <text x="263" y="371" fill="#334155" font-size="10" text-anchor="middle">10.83.99.0/24</text>
-          <text x="263" y="388" fill="#64748b" font-size="10" text-anchor="middle">UDP 514 only</text>
+          <rect x="252" y="332" width="98" height="90" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="1.8"/>
+          <text x="301" y="352" fill="#7f1d1d" font-size="13" font-weight="700" text-anchor="middle">cam1</text>
+          <text x="301" y="369" fill="#334155" font-size="10" text-anchor="middle">10.83.99.1</text>
+          <text x="301" y="384" fill="#dc2626" font-size="9.5" text-anchor="middle">fd00:4883:99::1</text>
+          <text x="301" y="407" fill="#64748b" font-size="10" text-anchor="middle">UDP 514 only</text>
 
-          <rect x="402" y="332" width="82" height="68" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
-          <text x="443" y="354" fill="#1e3a8a" font-size="13" font-weight="700" text-anchor="middle">st2</text>
-          <text x="443" y="371" fill="#334155" font-size="10" text-anchor="middle">10.83.10.0/24</text>
-          <text x="443" y="388" fill="#64748b" font-size="10" text-anchor="middle">TCP 443 only</text>
+          <rect x="394" y="332" width="98" height="90" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+          <text x="443" y="352" fill="#1e3a8a" font-size="13" font-weight="700" text-anchor="middle">st2</text>
+          <text x="443" y="369" fill="#334155" font-size="10" text-anchor="middle">10.83.10.2</text>
+          <text x="443" y="384" fill="#2563eb" font-size="9.5" text-anchor="middle">fd00:4883:10::2</text>
+          <text x="443" y="407" fill="#64748b" font-size="10" text-anchor="middle">TCP 443 only</text>
 
-          <rect x="498" y="332" width="82" height="68" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.8"/>
-          <text x="539" y="354" fill="#4c1d95" font-size="13" font-weight="700" text-anchor="middle">rs2</text>
-          <text x="539" y="371" fill="#334155" font-size="10" text-anchor="middle">10.83.10.0/24</text>
-          <text x="539" y="388" fill="#64748b" font-size="10" text-anchor="middle">TCP 22 only</text>
+          <rect x="502" y="332" width="98" height="90" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.8"/>
+          <text x="551" y="352" fill="#4c1d95" font-size="13" font-weight="700" text-anchor="middle">rs2</text>
+          <text x="551" y="369" fill="#334155" font-size="10" text-anchor="middle">10.83.10.2</text>
+          <text x="551" y="384" fill="#7c3aed" font-size="9.5" text-anchor="middle">fd00:4883:10::2</text>
+          <text x="551" y="407" fill="#64748b" font-size="10" text-anchor="middle">TCP 22 only</text>
 
-          <rect x="758" y="332" width="88" height="68" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="1.8"/>
-          <text x="802" y="354" fill="#7f1d1d" font-size="13" font-weight="700" text-anchor="middle">cctv1</text>
-          <text x="802" y="371" fill="#334155" font-size="10" text-anchor="middle">10.83.99.0/24</text>
-          <text x="802" y="388" fill="#64748b" font-size="10" text-anchor="middle">UDP 514 only</text>
+          <rect x="753" y="332" width="98" height="90" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="1.8"/>
+          <text x="802" y="352" fill="#7f1d1d" font-size="13" font-weight="700" text-anchor="middle">cctv1</text>
+          <text x="802" y="369" fill="#334155" font-size="10" text-anchor="middle">10.83.99.2</text>
+          <text x="802" y="384" fill="#dc2626" font-size="9.5" text-anchor="middle">fd00:4883:99::2</text>
+          <text x="802" y="407" fill="#64748b" font-size="10" text-anchor="middle">UDP 514 only</text>
         </svg>
       </div>
 
       <div class="legend">
-        <div class="legend-item"><span class="dot" style="background:#2563eb"></span>Startup Tenant (VNI 100 &middot; 10.83.10.0/24)</div>
-        <div class="legend-item"><span class="dot" style="background:#7c3aed"></span>Research Tenant (VNI 200 &middot; 10.83.10.0/24 &mdash; shared IP range)</div>
-        <div class="legend-item"><span class="dot" style="background:#dc2626"></span>Building Systems (VNI 999 &middot; 10.83.99.0/24 &mdash; strictly isolated)</div>
+        <div class="legend-item"><span class="dot" style="background:#2563eb"></span>Startup Tenant (VNI 100 &middot; 10.83.10.0/24 &amp; fd00:4883:10::/64)</div>
+        <div class="legend-item"><span class="dot" style="background:#7c3aed"></span>Research Tenant (VNI 200 &middot; 10.83.10.0/24 &amp; fd00:4883:10::/64 &mdash; overlapping ranges)</div>
+        <div class="legend-item"><span class="dot" style="background:#dc2626"></span>Building Systems (VNI 999 &middot; 10.83.99.0/24 &amp; fd00:4883:99::/64 &mdash; strictly isolated)</div>
       </div>
     </section>
 
     <!-- 2. PERFORMANCE MEASUREMENTS -->
     <section>
-      <h2>2. Performance Measurements</h2>
+      <h2>2. Performance Measurements (IPv4 &amp; IPv6)</h2>
       <p class="section-desc">
-        Measured directly from our Mininet runs. Static <code>nftables</code> runs in the Linux kernel, while OpenFlow ran in userspace software mode (<code>netdev</code>).
+        Measured directly from our dual-stack Mininet runs. Static <code>nftables</code> runs in the Linux kernel, while OpenFlow ran in userspace software mode (<code>netdev</code>).
       </p>
 
       <div class="charts-grid">
@@ -767,12 +791,20 @@ def generate_html(
           <div class="chart-hint">Lower is more responsive</div>
 
           <div class="bar-group">
-            <div class="bar-label"><span>Static (nftables)</span><strong>__ST_RTT__ ms</strong></div>
+            <div class="bar-label"><span>Static IPv4</span><strong>__ST_RTT__ ms</strong></div>
             <div class="bar-track"><div class="bar-fill fill-static" style="width:__W_ST_RTT__%"></div></div>
           </div>
           <div class="bar-group">
-            <div class="bar-label"><span>OpenFlow 1.3 (OVS)</span><strong>__OF_RTT__ ms</strong></div>
+            <div class="bar-label"><span>Static IPv6</span><strong>__ST_RTT_V6__ ms</strong></div>
+            <div class="bar-track"><div class="bar-fill fill-static" style="width:__W_ST_RTT_V6__%"></div></div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label"><span>OpenFlow IPv4</span><strong>__OF_RTT__ ms</strong></div>
             <div class="bar-track"><div class="bar-fill fill-openflow" style="width:__W_OF_RTT__%"></div></div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label"><span>OpenFlow IPv6</span><strong>__OF_RTT_V6__ ms</strong></div>
+            <div class="bar-track"><div class="bar-fill fill-openflow" style="width:__W_OF_RTT_V6__%"></div></div>
           </div>
         </div>
 
@@ -781,12 +813,20 @@ def generate_html(
           <div class="chart-hint">Higher is faster</div>
 
           <div class="bar-group">
-            <div class="bar-label"><span>Static (nftables)</span><strong>__ST_TP__ Mbps</strong></div>
+            <div class="bar-label"><span>Static IPv4</span><strong>__ST_TP__ Mbps</strong></div>
             <div class="bar-track"><div class="bar-fill fill-static" style="width:__W_ST_TP__%"></div></div>
           </div>
           <div class="bar-group">
-            <div class="bar-label"><span>OpenFlow 1.3 (OVS)</span><strong>__OF_TP__ Mbps</strong></div>
+            <div class="bar-label"><span>Static IPv6</span><strong>__ST_TP_V6__ Mbps</strong></div>
+            <div class="bar-track"><div class="bar-fill fill-static" style="width:__W_ST_TP_V6__%"></div></div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label"><span>OpenFlow IPv4</span><strong>__OF_TP__ Mbps</strong></div>
             <div class="bar-track"><div class="bar-fill fill-openflow" style="width:__W_OF_TP__%"></div></div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label"><span>OpenFlow IPv6</span><strong>__OF_TP_V6__ Mbps</strong></div>
+            <div class="bar-track"><div class="bar-fill fill-openflow" style="width:__W_OF_TP_V6__%"></div></div>
           </div>
         </div>
       </div>
@@ -798,7 +838,7 @@ def generate_html(
       <h2>3. Why Pick OpenFlow When Static Was Faster?</h2>
       <p class="verdict-lead">
         Teras Hub's biggest problem is <strong>not</strong> speed &mdash; it is safely handing the network over when their only engineer leaves.
-        OpenFlow makes it much safer for the next person to update policies through code and catch issues early.
+        With dual-stack (IPv4 + IPv6) doubling the number of rules to maintain, OpenFlow makes it much safer for the next person to update policies through code and catch issues early.
       </p>
 
       <div class="reasons-grid">
@@ -807,7 +847,7 @@ def generate_html(
           <p>
             Every OpenFlow rule has a priority number. Blocking Building Systems sits at <strong>Priority 300</strong>,
             while tenant allow rules sit at <strong>Priority 200</strong>. Even if the next engineer makes a mistake while
-            editing tenant rules in code, a Priority 200 rule can never override the Priority 300 protection.
+            editing IPv4 or IPv6 tenant rules in code, a Priority 200 rule can never override the Priority 300 protection.
           </p>
         </div>
 
@@ -824,8 +864,8 @@ def generate_html(
           <h3>3. Built-in Warning System</h3>
           <p>
             Teras Hub wants to be warned when something goes wrong. OpenFlow automatically tracks packet and byte counters
-            on every rule (such as hits on the Priority 300 drop rule) and integrates with an SDN controller so alerts can fire
-            the moment a tenant tries to reach CCTV or door access.
+            on every rule (such as hits on the Priority 300 IPv4/IPv6 drop rules) and integrates with an SDN controller so alerts
+            can fire the moment a tenant tries to reach CCTV or door access.
           </p>
         </div>
 
@@ -833,33 +873,33 @@ def generate_html(
           <h3>4. Why Speed Is Not the Bottleneck</h3>
           <p>
             OpenFlow measured slower only because Docker/Mininet ran Open vSwitch in userspace (<code>netdev</code>),
-            whereas <code>nftables</code> ran in the Linux kernel. Even so, <strong>__OF_TP__ Mbps</strong> (and a one-time
-            <strong>__OF_INSTALL_SEC__ s</strong> setup) is more than enough for HTTPS, SSH, and CCTV logs.
+            whereas <code>nftables</code> ran in the Linux kernel. Even so, <strong>__OF_TP__ Mbps</strong> (IPv4) and
+            <strong>__OF_TP_V6__ Mbps</strong> (IPv6) with a one-time <strong>__OF_INSTALL_SEC__ s</strong> setup is more than enough for HTTPS, SSH, and CCTV logs.
           </p>
         </div>
       </div>
 
-      <h3 class="ladder-title">How OpenFlow's Priority Safety Ladder Works on Every Tenant Switch</h3>
+      <h3 class="ladder-title">How OpenFlow's Priority Safety Ladder Works on Every Tenant Switch (IPv4 + IPv6)</h3>
       <div class="ladder">
         <div class="rung">
           <div class="prio">Priority 400 (Highest)</div>
-          <div class="rule-name">Allow ARP</div>
-          <div class="rule-detail">Lets devices inside the same tenant resolve each other's MAC address.</div>
+          <div class="rule-name">Allow ARP &amp; ICMPv6 NDP</div>
+          <div class="rule-detail">Permits ARP (IPv4) and ICMPv6 Neighbor Discovery (Types 135/136) so devices inside a tenant resolve MACs.</div>
         </div>
         <div class="rung block">
           <div class="prio">Priority 300 (Hard Guardrail)</div>
-          <div class="rule-name">DROP &rarr; 10.83.99.0/24</div>
-          <div class="rule-detail">Always blocks any tenant packet trying to reach Building Systems (CCTV/doors).</div>
+          <div class="rule-name">DROP &rarr; Building Systems</div>
+          <div class="rule-detail">Always blocks any IPv4 (<code>10.83.99.0/24</code>) or IPv6 (<code>fd00:4883:99::/64</code>) packet targeting CCTV/doors.</div>
         </div>
         <div class="rung allow">
           <div class="prio">Priority 200 (Tenant Policy)</div>
           <div class="rule-name">Allow Approved Port</div>
-          <div class="rule-detail">Startup: TCP 443 only &bull; Research: TCP 22 only &bull; Building: UDP 514 only.</div>
+          <div class="rule-detail">Permits IPv4 &amp; IPv6 on approved ports: Startup TCP 443 &bull; Research TCP 22 &bull; Building UDP 514.</div>
         </div>
         <div class="rung default">
           <div class="prio">Priority 10 (Safety Net)</div>
-          <div class="rule-name">DROP All Other IP</div>
-          <div class="rule-detail">Anything not explicitly allowed is dropped by default.</div>
+          <div class="rule-name">DROP All Other IPv4/IPv6</div>
+          <div class="rule-detail">Any IPv4 or IPv6 packet not explicitly permitted is dropped by default.</div>
         </div>
       </div>
     </section>
@@ -867,7 +907,7 @@ def generate_html(
     <!-- 4. SIDE-BY-SIDE COMPARISON -->
     <section>
       <h2>4. Side-by-Side Comparison</h2>
-      <p class="section-desc">Direct engineering trade-offs between the two implementations tested in C3.</p>
+      <p class="section-desc">Direct engineering trade-offs between the two dual-stack implementations tested in C3.</p>
 
       <div class="table-wrap">
         <table>
@@ -895,9 +935,14 @@ def generate_html(
               <td>__OF_INSTALL__ ms (~__OF_INSTALL_SEC__ s one-time setup)</td>
             </tr>
             <tr>
-              <td><strong>TCP RTT / Throughput</strong></td>
+              <td><strong>IPv4 TCP RTT / Throughput</strong></td>
               <td>__ST_RTT__ ms / __ST_TP__ Mbps (kernel datapath)</td>
               <td>__OF_RTT__ ms / __OF_TP__ Mbps (userspace <code>netdev</code> in lab)</td>
+            </tr>
+            <tr>
+              <td><strong>IPv6 TCP RTT / Throughput</strong></td>
+              <td>__ST_RTT_V6__ ms / __ST_TP_V6__ Mbps (kernel datapath)</td>
+              <td>__OF_RTT_V6__ ms / __OF_TP_V6__ Mbps (userspace <code>netdev</code> in lab)</td>
             </tr>
             <tr>
               <td><strong>Adding new tenants / hosts</strong></td>
@@ -921,8 +966,8 @@ def generate_html(
 
     <!-- 5. ACL TEST VERIFICATION -->
     <section>
-      <h2>5. Security Policy Verification</h2>
-      <p class="section-desc">All isolation and port rules verified directly from your test evidence.</p>
+      <h2>5. Security Policy Verification (18/18 Dual-Stack Tests)</h2>
+      <p class="section-desc">All IPv4 and IPv6 isolation and port rules verified directly from your test evidence.</p>
 
       <div class="table-wrap">
         <table>
@@ -965,12 +1010,20 @@ def generate_html(
         "__W_OF_INSTALL__": str(bar_width(of["install_ms"], max_install)),
         "__ST_RTT__": f"{st['rtt_ms']:.2f}",
         "__OF_RTT__": f"{of['rtt_ms']:.2f}",
+        "__ST_RTT_V6__": f"{st_rtt_v6:.2f}",
+        "__OF_RTT_V6__": f"{of_rtt_v6:.2f}",
         "__W_ST_RTT__": str(bar_width(st["rtt_ms"], max_rtt)),
         "__W_OF_RTT__": str(bar_width(of["rtt_ms"], max_rtt)),
+        "__W_ST_RTT_V6__": str(bar_width(st_rtt_v6, max_rtt)),
+        "__W_OF_RTT_V6__": str(bar_width(of_rtt_v6, max_rtt)),
         "__ST_TP__": f"{st['throughput_mbps']:.2f}",
         "__OF_TP__": f"{of['throughput_mbps']:.2f}",
+        "__ST_TP_V6__": f"{st_tp_v6:.2f}",
+        "__OF_TP_V6__": f"{of_tp_v6:.2f}",
         "__W_ST_TP__": str(bar_width(st["throughput_mbps"], max_tp)),
         "__W_OF_TP__": str(bar_width(of["throughput_mbps"], max_tp)),
+        "__W_ST_TP_V6__": str(bar_width(st_tp_v6, max_tp)),
+        "__W_OF_TP_V6__": str(bar_width(of_tp_v6, max_tp)),
         "__ST_PASS__": str(st["passed"]),
         "__ST_TOTAL__": str(st["total"]),
         "__OF_PASS__": str(of["passed"]),

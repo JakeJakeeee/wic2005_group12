@@ -1,19 +1,18 @@
-
 """
-C3 Static ACL implementation using nftables.
+C3 Static ACL implementation using nftables (IPv4 + IPv6).
 
 Applies the five selected C1 policies to endpoint-facing
 interfaces on every hypervisor.
 
-Rules:
+Rules (enforced for both IPv4 and IPv6):
 1. Startup -> Startup: TCP destination port 443 permitted.
 2. Research -> Research: TCP destination port 22 permitted.
 3. Building Systems -> Building Systems: UDP destination port 514 permitted.
-4. Startup -> Building Systems: all IPv4 traffic denied.
-5. Research -> Building Systems: all IPv4 traffic denied.
+4. Startup -> Building Systems: all IPv4 and IPv6 traffic denied.
+5. Research -> Building Systems: all IPv4 and IPv6 traffic denied.
 
-All other IPv4 traffic is denied by default.
-ARP is permitted for normal tenant network operation.
+ARP and ICMPv6 Neighbor Discovery (NS/NA) are permitted.
+All other traffic is denied by default (chain policy drop).
 """
 
 import time
@@ -46,10 +45,11 @@ def _execute(node, commands, title):
 
 
 def _build_endpoint_rules(ep, endpoint, plan):
-    """Create ingress ACL rules for one endpoint interface."""
-
+    """Create dual-stack ingress ACL rules for one endpoint interface."""
     tenant_name = endpoint["tenant"]
-    source_subnet = plan["tenants"][tenant_name]["subnet"]
+    tenant = plan["tenants"][tenant_name]
+    source_v4 = tenant["subnet"]
+    source_v6 = tenant.get("ipv6-subnet")
 
     interface = f"{endpoint['hv']}-{ep}"
     chain = f"in_{ep}"
@@ -60,91 +60,104 @@ def _build_endpoint_rules(ep, endpoint, plan):
             f"'{{ type filter hook ingress device {interface} "
             f"priority 0; policy drop; }}'"
         ),
-
-        # ARP is needed for normal IPv4 neighbour discovery.
+        # IPv4 ARP for L2 address resolution.
         f"nft add rule netdev c3_acl {chain} "
         "ether type arp counter accept",
     ]
 
-    # Apply deny rules first.
+    # IPv6 Neighbor Discovery (NS / NA) for L2 address resolution.
+    if source_v6:
+        commands.append(
+            f"nft add rule netdev c3_acl {chain} "
+            "ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-solicit counter accept"
+        )
+        commands.append(
+            f"nft add rule netdev c3_acl {chain} "
+            "ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-advert counter accept"
+        )
+
+    # Apply explicit deny rules first.
     for policy in plan["policies"]:
-        if policy["source-tenant"] != tenant_name:
+        if policy["source-tenant"] != tenant_name or policy["action"] != "deny":
             continue
 
-        if policy["action"] != "deny":
-            continue
-
-        destination_subnet = plan["tenants"][
-            policy["dest-tenant"]
-        ]["subnet"]
-
+        dest_tenant = plan["tenants"][policy["dest-tenant"]]
+        dest_v4 = dest_tenant["subnet"]
+        dest_v6 = dest_tenant.get("ipv6-subnet")
         protocol = policy.get("protocol", "any")
 
         if protocol == "any":
             commands.append(
                 f"nft add rule netdev c3_acl {chain} "
-                f"ip daddr {destination_subnet} counter drop"
+                f"ip daddr {dest_v4} counter drop"
             )
+            if dest_v6:
+                commands.append(
+                    f"nft add rule netdev c3_acl {chain} "
+                    f"ip6 daddr {dest_v6} counter drop"
+                )
         else:
             commands.append(
                 f"nft add rule netdev c3_acl {chain} "
-                f"ip daddr {destination_subnet} "
-                f"{protocol} counter drop"
+                f"ip daddr {dest_v4} ip protocol {protocol} counter drop"
             )
+            if dest_v6:
+                commands.append(
+                    f"nft add rule netdev c3_acl {chain} "
+                    f"ip6 daddr {dest_v6} ip6 nexthdr {protocol} counter drop"
+                )
 
     # Apply permitted service rules.
     for policy in plan["policies"]:
-        if policy["source-tenant"] != tenant_name:
-            continue
-
-        if policy["action"] != "permit":
+        if policy["source-tenant"] != tenant_name or policy["action"] != "permit":
             continue
 
         protocol = policy.get("protocol")
         port = policy.get("port")
 
         if protocol not in ("tcp", "udp") or port is None:
-            raise ValueError(
-                f"Unsupported permit policy: {policy['name']}"
-            )
+            raise ValueError(f"Unsupported permit policy: {policy['name']}")
 
-        destination_subnet = plan["tenants"][
-            policy["dest-tenant"]
-        ]["subnet"]
-
+        dest_tenant = plan["tenants"][policy["dest-tenant"]]
+        dest_v4 = dest_tenant["subnet"]
+        dest_v6 = dest_tenant.get("ipv6-subnet")
         port = int(port)
 
-        # Forward traffic: destination service port.
+        # IPv4 forward and return traffic.
         commands.append(
             f"nft add rule netdev c3_acl {chain} "
-            f"ip saddr {source_subnet} "
-            f"ip daddr {destination_subnet} "
+            f"ip saddr {source_v4} ip daddr {dest_v4} "
             f"{protocol} dport {port} counter accept"
         )
-
-        # Return traffic: source service port.
         commands.append(
             f"nft add rule netdev c3_acl {chain} "
-            f"ip saddr {destination_subnet} "
-            f"ip daddr {source_subnet} "
+            f"ip saddr {dest_v4} ip daddr {source_v4} "
             f"{protocol} sport {port} counter accept"
         )
 
-    # The chain policy is drop, so all other traffic is denied.
+        # IPv6 forward and return traffic.
+        if source_v6 and dest_v6:
+            commands.append(
+                f"nft add rule netdev c3_acl {chain} "
+                f"ip6 saddr {source_v6} ip6 daddr {dest_v6} "
+                f"{protocol} dport {port} counter accept"
+            )
+            commands.append(
+                f"nft add rule netdev c3_acl {chain} "
+                f"ip6 saddr {dest_v6} ip6 daddr {source_v6} "
+                f"{protocol} sport {port} counter accept"
+            )
+
     return commands
 
 
 def apply_acl_static(net, plan):
     """
-    Apply nftables ACLs to all endpoint-facing interfaces.
+    Apply dual-stack nftables ACLs to all endpoint-facing interfaces.
 
     Returns ACL installation time in milliseconds.
     """
-
-    actual_policies = {
-        policy["name"] for policy in plan["policies"]
-    }
-
+    actual_policies = {policy["name"] for policy in plan["policies"]}
     missing = REQUIRED_POLICIES - actual_policies
 
     if missing:
@@ -168,21 +181,10 @@ def apply_acl_static(net, plan):
             if endpoint["hv"] != hv:
                 continue
 
-            commands.extend(
-                _build_endpoint_rules(ep, endpoint, plan)
-            )
+            commands.extend(_build_endpoint_rules(ep, endpoint, plan))
 
-        _execute(
-            node,
-            commands,
-            f"Static ACL (nftables) on {hv}",
-        )
+        _execute(node, commands, f"Static ACL (nftables IPv4+IPv6) on {hv}")
 
     elapsed_ms = (time.perf_counter() - start_time) * 1000
-
-    print(
-        f"\nStatic ACL installation completed "
-        f"in {elapsed_ms:.2f} ms"
-    )
-
+    print(f"\nStatic ACL installation completed in {elapsed_ms:.2f} ms")
     return elapsed_ms

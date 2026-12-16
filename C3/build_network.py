@@ -1,21 +1,25 @@
-
 """
-C3 Main Program: Teras-Hub Network and ACL Demonstration
+C3 Main Program: Teras-Hub Network and ACL Demonstration (IPv4 + IPv6)
 
 Modules:
-- network_builder.py : builds the Mininet network and VXLAN overlay
-- static_acl.py       : installs nftables ACL rules
-- openflow_acl.py     : installs OVS/OpenFlow ACL rules
-- acl_tests.py        : tests policies and measures performance
+- network_builder.py : builds the Mininet network and VXLAN overlay (reuses C2)
+- static_acl.py      : installs dual-stack nftables ACL rules
+- openflow_acl.py    : installs dual-stack OVS/OpenFlow 1.3 ACL rules
+- acl_tests.py       : tests IPv4 + IPv6 policies and measures performance
 """
 
 import argparse
-import subprocess
+from pathlib import Path
 import sys
-import time
 
 from mininet.cli import CLI
 from mininet.log import setLogLevel
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from C2 import validate as c2_validate
 
 import network_builder as nb
 from static_acl import apply_acl_static
@@ -24,22 +28,21 @@ from acl_tests import run_acl_tests
 
 
 def validate():
-    """Validate C1 intent and C3 topology before building."""
-    print("\n*** Validating C1 intent and C3 topology")
+    """Validate C1 intent and C2 topology by importing C2/validate.py directly."""
+    print("\n*** Validating C1 intent and C2 topology")
 
-    result = subprocess.run([
-        sys.executable,
-        "C3/validate.py",
-        nb.TOPOLOGY_FILE,
-    ])
+    try:
+        ok = c2_validate.validate(nb.TOPOLOGY_FILE)
+    except Exception as exc:
+        raise SystemExit(f"Validation error: {exc}") from exc
 
-    if result.returncode != 0:
+    if not ok:
         raise SystemExit("Validation failed. Network was not built.")
 
 
 def parse_arguments():
     parser = argparse.ArgumentParser(
-        description="Build and test the Teras-Hub C3 network."
+        description="Build and test the Teras-Hub C3 network (IPv4 + IPv6)."
     )
 
     parser.add_argument(
@@ -76,7 +79,7 @@ def main():
         # 1. Validate before creating the network.
         validate()
 
-        # 2. Read the intent and topology.
+        # 2. Read C1 intent and C2 topology directly.
         intent = nb.load_yaml(nb.INTENT_FILE)
         topology = nb.load_yaml(nb.TOPOLOGY_FILE)
 
@@ -89,6 +92,8 @@ def main():
         )
 
         print("\n*** C3 Configuration")
+        print(f"Intent file : {nb.INTENT_FILE}")
+        print(f"Topology    : {nb.TOPOLOGY_FILE}")
         print(f"Backup mode : {args.backup}")
         print(f"ACL mode    : {args.acl}")
         print(f"Hypervisors : {len(plan['hvs'])}")
@@ -101,21 +106,18 @@ def main():
 
         # 5. Install the selected ACL implementation.
         if args.acl == "static":
-            print("\n*** Installing nftables ACL")
-            start = time.perf_counter()
+            print("\n*** Installing nftables ACL (IPv4 + IPv6)")
             setup_ms = apply_acl_static(net, plan)
 
         elif args.acl == "openflow":
-            print("\n*** Installing OpenFlow ACL")
-            start = time.perf_counter()
+            print("\n*** Installing OpenFlow ACL (IPv4 + IPv6)")
             setup_ms = apply_acl_openflow(net, plan)
 
         else:
-            setup_ms = 0
+            setup_ms = 0.0
             print("\n*** ACL disabled")
 
         plan["acl_setup_ms"] = setup_ms
-
         print(f"ACL installation time: {setup_ms:.2f} ms")
 
         # 6. Run policy tests when ACL is enabled.

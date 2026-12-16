@@ -1,8 +1,10 @@
 
-*** Validating C1 intent and C3 topology
-[PASS] C3/topology.yaml is valid (with C1/teras.yaml).
+*** Validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
 
 *** C3 Configuration
+Intent file : C1/teras.yaml
+Topology    : C2/topology.yaml
 Backup mode : bond
 ACL mode    : static
 Hypervisors : 3
@@ -108,75 +110,114 @@ sw1 sw2
   ip link set hv3-cctv1 up
   bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.1
 
-*** Installing nftables ACL
+*** Installing nftables ACL (IPv4 + IPv6)
 
-*** Static ACL (nftables) on hv1
+*** Static ACL (nftables IPv4+IPv6) on hv1
   nft delete table netdev c3_acl 2>/dev/null || true
   nft add table netdev c3_acl
   nft add chain netdev c3_acl in_st1 '{ type filter hook ingress device hv1-st1 priority 0; policy drop; }'
   nft add rule netdev c3_acl in_st1 ether type arp counter accept
+  nft add rule netdev c3_acl in_st1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-solicit counter accept
+  nft add rule netdev c3_acl in_st1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-advert counter accept
   nft add rule netdev c3_acl in_st1 ip daddr 10.83.99.0/24 counter drop
+  nft add rule netdev c3_acl in_st1 ip6 daddr fd00:4883:99::/64 counter drop
   nft add rule netdev c3_acl in_st1 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp dport 443 counter accept
   nft add rule netdev c3_acl in_st1 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp sport 443 counter accept
+  nft add rule netdev c3_acl in_st1 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp dport 443 counter accept
+  nft add rule netdev c3_acl in_st1 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp sport 443 counter accept
   nft add chain netdev c3_acl in_rs1 '{ type filter hook ingress device hv1-rs1 priority 0; policy drop; }'
   nft add rule netdev c3_acl in_rs1 ether type arp counter accept
+  nft add rule netdev c3_acl in_rs1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-solicit counter accept
+  nft add rule netdev c3_acl in_rs1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-advert counter accept
   nft add rule netdev c3_acl in_rs1 ip daddr 10.83.99.0/24 counter drop
+  nft add rule netdev c3_acl in_rs1 ip6 daddr fd00:4883:99::/64 counter drop
   nft add rule netdev c3_acl in_rs1 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp dport 22 counter accept
   nft add rule netdev c3_acl in_rs1 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp sport 22 counter accept
+  nft add rule netdev c3_acl in_rs1 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp dport 22 counter accept
+  nft add rule netdev c3_acl in_rs1 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp sport 22 counter accept
   nft add chain netdev c3_acl in_cam1 '{ type filter hook ingress device hv1-cam1 priority 0; policy drop; }'
   nft add rule netdev c3_acl in_cam1 ether type arp counter accept
+  nft add rule netdev c3_acl in_cam1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-solicit counter accept
+  nft add rule netdev c3_acl in_cam1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-advert counter accept
   nft add rule netdev c3_acl in_cam1 ip saddr 10.83.99.0/24 ip daddr 10.83.99.0/24 udp dport 514 counter accept
   nft add rule netdev c3_acl in_cam1 ip saddr 10.83.99.0/24 ip daddr 10.83.99.0/24 udp sport 514 counter accept
+  nft add rule netdev c3_acl in_cam1 ip6 saddr fd00:4883:99::/64 ip6 daddr fd00:4883:99::/64 udp dport 514 counter accept
+  nft add rule netdev c3_acl in_cam1 ip6 saddr fd00:4883:99::/64 ip6 daddr fd00:4883:99::/64 udp sport 514 counter accept
 
-*** Static ACL (nftables) on hv2
+*** Static ACL (nftables IPv4+IPv6) on hv2
   nft delete table netdev c3_acl 2>/dev/null || true
   nft add table netdev c3_acl
   nft add chain netdev c3_acl in_st2 '{ type filter hook ingress device hv2-st2 priority 0; policy drop; }'
   nft add rule netdev c3_acl in_st2 ether type arp counter accept
+  nft add rule netdev c3_acl in_st2 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-solicit counter accept
+  nft add rule netdev c3_acl in_st2 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-advert counter accept
   nft add rule netdev c3_acl in_st2 ip daddr 10.83.99.0/24 counter drop
+  nft add rule netdev c3_acl in_st2 ip6 daddr fd00:4883:99::/64 counter drop
   nft add rule netdev c3_acl in_st2 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp dport 443 counter accept
   nft add rule netdev c3_acl in_st2 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp sport 443 counter accept
+  nft add rule netdev c3_acl in_st2 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp dport 443 counter accept
+  nft add rule netdev c3_acl in_st2 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp sport 443 counter accept
   nft add chain netdev c3_acl in_rs2 '{ type filter hook ingress device hv2-rs2 priority 0; policy drop; }'
   nft add rule netdev c3_acl in_rs2 ether type arp counter accept
+  nft add rule netdev c3_acl in_rs2 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-solicit counter accept
+  nft add rule netdev c3_acl in_rs2 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-advert counter accept
   nft add rule netdev c3_acl in_rs2 ip daddr 10.83.99.0/24 counter drop
+  nft add rule netdev c3_acl in_rs2 ip6 daddr fd00:4883:99::/64 counter drop
   nft add rule netdev c3_acl in_rs2 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp dport 22 counter accept
   nft add rule netdev c3_acl in_rs2 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp sport 22 counter accept
+  nft add rule netdev c3_acl in_rs2 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp dport 22 counter accept
+  nft add rule netdev c3_acl in_rs2 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp sport 22 counter accept
 
-*** Static ACL (nftables) on hv3
+*** Static ACL (nftables IPv4+IPv6) on hv3
   nft delete table netdev c3_acl 2>/dev/null || true
   nft add table netdev c3_acl
   nft add chain netdev c3_acl in_cctv1 '{ type filter hook ingress device hv3-cctv1 priority 0; policy drop; }'
   nft add rule netdev c3_acl in_cctv1 ether type arp counter accept
+  nft add rule netdev c3_acl in_cctv1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-solicit counter accept
+  nft add rule netdev c3_acl in_cctv1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-advert counter accept
   nft add rule netdev c3_acl in_cctv1 ip saddr 10.83.99.0/24 ip daddr 10.83.99.0/24 udp dport 514 counter accept
   nft add rule netdev c3_acl in_cctv1 ip saddr 10.83.99.0/24 ip daddr 10.83.99.0/24 udp sport 514 counter accept
+  nft add rule netdev c3_acl in_cctv1 ip6 saddr fd00:4883:99::/64 ip6 daddr fd00:4883:99::/64 udp dport 514 counter accept
+  nft add rule netdev c3_acl in_cctv1 ip6 saddr fd00:4883:99::/64 ip6 daddr fd00:4883:99::/64 udp sport 514 counter accept
 
-Static ACL installation completed in 327.49 ms
-ACL installation time: 327.49 ms
+Static ACL installation completed in 718.43 ms
+ACL installation time: 718.43 ms
 
 *** Running ACL tests
 
 *** Starting ACL test services
-[PASS] Startup TCP 443 allowed
-[PASS] Startup TCP 22 blocked
-[PASS] Research TCP 22 allowed
-[PASS] Research TCP 443 blocked
-[PASS] Building Systems UDP 514 allowed
-[PASS] Startup to Building Systems TCP blocked
-[PASS] Startup to Building Systems UDP blocked
-[PASS] Research to Building Systems TCP blocked
-[PASS] Research to Building Systems UDP blocked
+[PASS] Startup IPv4 TCP 443 allowed
+[PASS] Startup IPv4 TCP 22 blocked
+[PASS] Research IPv4 TCP 22 allowed
+[PASS] Research IPv4 TCP 443 blocked
+[PASS] Building Systems IPv4 UDP 514 allowed
+[PASS] Startup to Building Systems IPv4 TCP blocked
+[PASS] Startup to Building Systems IPv4 UDP blocked
+[PASS] Research to Building Systems IPv4 TCP blocked
+[PASS] Research to Building Systems IPv4 UDP blocked
+[PASS] Startup IPv6 TCP 443 allowed
+[PASS] Startup IPv6 TCP 22 blocked
+[PASS] Research IPv6 TCP 22 allowed
+[PASS] Research IPv6 TCP 443 blocked
+[PASS] Building Systems IPv6 UDP 514 allowed
+[PASS] Startup to Building Systems IPv6 TCP blocked
+[PASS] Startup to Building Systems IPv6 UDP blocked
+[PASS] Research to Building Systems IPv6 TCP blocked
+[PASS] Research to Building Systems IPv6 UDP blocked
 
 *** ACL performance measurements
-Average TCP round-trip time: 48.10 ms
-TCP throughput: 535.60 Mbps
+Average TCP round-trip time: 51.84 ms
+TCP throughput: 497.40 Mbps
+Average IPv6 TCP round-trip time: 56.48 ms
+IPv6 TCP throughput: 433.46 Mbps
 
 *** ACL test summary
-Passed: 9/9
-Failed: 0/9
+Passed: 18/18
+Failed: 0/18
 
 *** Final Test Result
-Passed: 9/9
-Failed: 0/9
+Passed: 18/18
+Failed: 0/18
 
 *** Cleaning up
 *** Stopping 0 controllers
