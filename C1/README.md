@@ -6,6 +6,13 @@ policies. Startup and research share address ranges but use different VNIs.
 permits. `validate.py` converts the YAML to temporary JSON and asks
 `yanglint` to check it before the network is built.
 
+## curveball - Two uplinks, one busy
+
+The original network blocked the simulated video call. We added
+`allow-startup-video-call` to [teras.yaml](teras.yaml) to permit UDP
+destination port 5004 only between devices in the `startup` tenant.
+The rule grants no access to research or building systems.
+
 ## Run from the repository root
 
 Use the course container with Bash, Python 3, PyYAML, pyang, yanglint and the

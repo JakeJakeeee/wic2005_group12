@@ -30,6 +30,13 @@ policy:
     port: 443
     action: permit
 
+  - name: allow-startup-video-call
+    source-tenant: startup
+    dest-tenant: startup
+    protocol: udp
+    port: 5004
+    action: permit
+
   - name: allow-research-ssh
     source-tenant: research
     dest-tenant: research
