@@ -1,0 +1,30 @@
+UDP st1 -> st2, expected blocked
+Netid State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+udp   UNCONN 0      0            0.0.0.0:5004      0.0.0.0:*          
+tcp   LISTEN 0      20           0.0.0.0:443       0.0.0.0:*
+TCP control and local UDP echo succeeded
+OFPST_FLOW reply (OF1.3) (xid=0x2):
+ cookie=0x0, duration=10.332s, table=0, n_packets=4, n_bytes=168, priority=400,arp actions=NORMAL
+ cookie=0x0, duration=10.181s, table=0, n_packets=2, n_bytes=148, priority=10,ip actions=drop
+ cookie=0x0, duration=10.165s, table=0, n_packets=3, n_bytes=258, priority=10,ipv6 actions=drop
+ cookie=0x0, duration=10.316s, table=0, n_packets=1, n_bytes=86, priority=400,icmp6,icmp_type=135 actions=NORMAL
+ cookie=0x0, duration=10.300s, table=0, n_packets=1, n_bytes=86, priority=400,icmp6,icmp_type=136 actions=NORMAL
+ cookie=0x0, duration=10.282s, table=0, n_packets=0, n_bytes=0, priority=300,ip,nw_dst=10.83.99.0/24 actions=drop
+ cookie=0x0, duration=10.266s, table=0, n_packets=0, n_bytes=0, priority=300,ipv6,ipv6_dst=fd00:4883:99::/64 actions=drop
+ cookie=0x0, duration=10.250s, table=0, n_packets=5834, n_bytes=8773756, priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=443 actions=NORMAL
+ cookie=0x0, duration=10.234s, table=0, n_packets=1645, n_bytes=108952, priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=443 actions=NORMAL
+ cookie=0x0, duration=10.216s, table=0, n_packets=5915, n_bytes=8897402, priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=443 actions=NORMAL
+ cookie=0x0, duration=10.200s, table=0, n_packets=1736, n_bytes=149738, priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=443 actions=NORMAL
+OFPST_FLOW reply (OF1.3) (xid=0x2):
+ cookie=0x0, duration=12.878s, table=0, n_packets=4, n_bytes=168, priority=400,arp actions=NORMAL
+ cookie=0x0, duration=12.727s, table=0, n_packets=12, n_bytes=608, priority=10,ip actions=drop
+ cookie=0x0, duration=12.711s, table=0, n_packets=4, n_bytes=328, priority=10,ipv6 actions=drop
+ cookie=0x0, duration=12.862s, table=0, n_packets=1, n_bytes=86, priority=400,icmp6,icmp_type=135 actions=NORMAL
+ cookie=0x0, duration=12.846s, table=0, n_packets=1, n_bytes=86, priority=400,icmp6,icmp_type=136 actions=NORMAL
+ cookie=0x0, duration=12.828s, table=0, n_packets=0, n_bytes=0, priority=300,ip,nw_dst=10.83.99.0/24 actions=drop
+ cookie=0x0, duration=12.812s, table=0, n_packets=0, n_bytes=0, priority=300,ipv6,ipv6_dst=fd00:4883:99::/64 actions=drop
+ cookie=0x0, duration=12.796s, table=0, n_packets=5840, n_bytes=8774168, priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=443 actions=NORMAL
+ cookie=0x0, duration=12.780s, table=0, n_packets=1649, n_bytes=109226, priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=443 actions=NORMAL
+ cookie=0x0, duration=12.762s, table=0, n_packets=5915, n_bytes=8897402, priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=443 actions=NORMAL
+ cookie=0x0, duration=12.746s, table=0, n_packets=1736, n_bytes=149738, priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=443 actions=NORMAL
+UDP 10.83.10.2:5004, sent 10, result TIMEOUT, IPv4 drop increase 10

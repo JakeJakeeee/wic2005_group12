@@ -1,0 +1,62 @@
+hv1 Ethernet Channel Bonding Driver: v6.18.58.1-microsoft-standard-WSL2
+
+Bonding Mode: fault-tolerance (active-backup)
+Primary Slave: hv1-sw1 (primary_reselect always)
+Currently Active Slave: hv1-sw1
+MII Status: up
+MII Polling Interval (ms): 100
+Up Delay (ms): 0
+Down Delay (ms): 0
+Peer Notification Delay (ms): 0
+
+Slave Interface: hv1-sw1
+MII Status: up
+Speed: 10000 Mbps
+Duplex: full
+Link Failure Count: 0
+Permanent HW addr: 3a:37:ed:a2:28:97
+Slave queue ID: 0
+
+Slave Interface: hv1-sw2
+MII Status: up
+Speed: 10000 Mbps
+Duplex: full
+Link Failure Count: 0
+Permanent HW addr: 86:e9:8b:43:41:16
+Slave queue ID: 0
+hv2 Ethernet Channel Bonding Driver: v6.18.58.1-microsoft-standard-WSL2
+
+Bonding Mode: fault-tolerance (active-backup)
+Primary Slave: hv2-sw1 (primary_reselect always)
+Currently Active Slave: hv2-sw1
+MII Status: up
+MII Polling Interval (ms): 100
+Up Delay (ms): 0
+Down Delay (ms): 0
+Peer Notification Delay (ms): 0
+
+Slave Interface: hv2-sw1
+MII Status: up
+Speed: 10000 Mbps
+Duplex: full
+Link Failure Count: 0
+Permanent HW addr: 2a:86:6e:f2:dc:06
+Slave queue ID: 0
+
+Slave Interface: hv2-sw2
+MII Status: up
+Speed: 10000 Mbps
+Duplex: full
+Link Failure Count: 0
+Permanent HW addr: c2:28:c7:d3:50:ed
+Slave queue ID: 0
+hv1-sw1 qdisc qdisc noqueue 0: root refcnt 2 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+hv1-sw1 class (none)
+hv1-sw2 qdisc qdisc noqueue 0: root refcnt 2 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+hv1-sw2 class (none)
+hv1-sw1 RX bytes 435162 TX bytes 18263846 TX dropped 0
+hv1-sw2 RX bytes 2554 TX bytes 176 TX dropped 0
