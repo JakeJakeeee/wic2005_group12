@@ -1,39 +1,91 @@
-# Group 12 curveball evidence
+# Group 12 curveball evidence | Two uplinks, one busy
 
-## Why was one uplink idle?
+## 1. Investigation objective
 
-The start-up's two uplinks used **active-backup bonding**. While the primary link was healthy, it carried all outgoing traffic. The backup sent **zero bytes** in all six normal upload rounds, even with eight uploads running together. It took over when the primary link went down.
+The start-up wants faster uploads while staff are on video calls, even if one uplink fails. We investigated why one link stayed idle and whether it could carry traffic when the other failed.
 
-These results come from the [original network run](before/20261218-174653-938208Z/) recorded on 18 December 2026. Start with [07-summary.txt](before/20261218-174653-938208Z/07-summary.txt) for the results of all nine rounds.
 
-## What the files show
+## 2. Original network configuration
 
-| Evidence | How to read it |
-|---|---|
-| [01-validation.txt](before/20261218-174653-938208Z/01-validation.txt) | C1 intent and C2 topology validation passed. C3 reported 18/18 IPv4 and IPv6 access checks passed. A failed connection alone cannot prove that a firewall blocked it. |
-| [02-bonding-qos.txt](before/20261218-174653-938208Z/02-bonding-qos.txt) | Both hosts used active-backup bonding. On the sending host, `hv1-sw1` was primary and `hv1-sw2` was backup. Neither showed a configured traffic priority queue. |
-| [03-udp-blocked.txt](before/20261218-174653-938208Z/03-udp-blocked.txt) | The UDP service on `st2` answered locally and the TCP connection worked. Ten UDP probes from `st1` to port 5004 received no reply. The OpenFlow IPv4 drop counter rose from 2 to 12, supporting the conclusion that the firewall blocked the probes. |
+The start-up device `st1` on `hv1` uploaded data to `st2` on `hv2`. Each hypervisor had one uplink to each of two switches. Linux grouped the links into a single interface called `bond0`.
 
-## Upload results
+| Sending interface | Connected switch | Role |
+|---|---|---|
+| `hv1-sw1` | `sw1` | Primary, used while healthy |
+| `hv1-sw2` | `sw2` | Backup, used if the primary failed |
 
-[The experiment](../experiment.py) used `iperf3` to send TCP traffic from `st1` to `st2` on port 443. Each test ran three times. The median is the middle of the three speeds measured at the receiver. For eight streams, the speed is their combined total.
+The original OpenFlow rules allowed TCP port 443 within the start-up tenant. UDP port 5004, selected for simulated video calls, was blocked by the existing OpenFlow access policy.
 
-| Raw measurements | Test per round | Median speed | Backup share of bytes sent |
-|---|---|---:|---:|
-| [04-single-upload.txt](before/20261218-174653-938208Z/04-single-upload.txt) | One stream for 20 seconds | 466.99 Mbps | 0% |
-| [05-multiple-uploads.txt](before/20261218-174653-938208Z/05-multiple-uploads.txt) | Eight streams for 20 seconds | 429.26 Mbps | 0% |
-| [06-failover.txt](before/20261218-174653-938208Z/06-failover.txt) | Eight streams for 30 seconds with a link failure | 440.90 Mbps | 31.37%–31.58% |
+## 3. Experiment methodology
 
-## What happened when the primary link failed?
+[The experiment script](../experiment.py) ran in `original` mode. It checked the configuration and access rules, then used `iperf3` on TCP port 443 to simulate uploads. Each upload scenario ran three times.
 
-In all three rounds, the experiment disconnected the primary at about 10 seconds and restored it at about 20 seconds. Traffic switched to the backup and then returned to the primary.
+- **Receiver throughput** measures how many megabits per second (Mbps) reached `st2`. With eight streams, it combines all eight speeds.
+- **TX share** measures each link's share of outgoing bytes. We subtracted its starting byte counter from its ending counter, then divided by the total bytes sent across both links. A 100% share does not tell us whether the link reached its maximum speed.
 
-The backup carried about 31% of the bytes because it was active for roughly one third of each round. The percentages describe each link's share of transmitted bytes over the whole test. They do not measure spare capacity or show both links uploading together.
+## 4. Evidence and results
 
-The primary interface recorded **90, 80 and 95 additional transmit drops** across the three rounds. For example, its cumulative `TX dropped` counter rose from 90 to 170 in round two, giving 80 drops. The higher median in the failure test alone does not show that disconnecting a link improved speed.
+### 4.1 Configuration validation
 
-## What remains unmeasured?
+[01-validation.txt](before/20261218-174653-938208Z/01-validation.txt) records the checks before the upload tests. C1 intent and C2 topology validation passed. C3 reported **18/18** IPv4 and IPv6 access checks passed.
 
-**This run cannot tell us whether a call would be interrupted.** UDP 5004 was blocked, so there are no call packet loss, jitter or arrival gap measurements. The interface drops above cannot tell us how many call packets would be lost.
+### 4.2 Bonding and QoS investigation
 
-For a fair comparison, first repeat the uploads with UDP 5004 permitted within the start-up tenant and the original active-backup setup. Then use the same call policy, traffic and failure timing when testing the proposed fix.
+[02-bonding-qos.txt](before/20261218-174653-938208Z/02-bonding-qos.txt) shows that both uplinks on each hypervisor were up. Both bonds used **active-backup** mode and selected the link to `sw1`. The queue settings showed no dedicated traffic prioritization (QoS) on either inspected `hv1` uplink.
+
+Before the upload tests, the cumulative TX counters already showed 18,263,846 bytes on the primary and 176 bytes on the backup. Only the **change** in each counter during a round tells us how many bytes it sent in that round.
+
+### 4.3 UDP access policy verification
+
+[03-udp-blocked.txt](before/20261218-174653-938208Z/03-udp-blocked.txt) shows that TCP connectivity worked and the UDP service on `st2` answered a local echo test. Then `st1` sent 10 UDP probes to `st2` on port 5004. No reply arrived, and the OpenFlow default IPv4 drop counter rose from 2 to 12.
+
+The 10 extra drops match the 10 probes. Therefore, this supports the conclusion that the original policy blocked UDP 5004.
+
+### 4.4 Single upload experiment
+
+[04-single-upload.txt](before/20261218-174653-938208Z/04-single-upload.txt) establishes the speed and path of one TCP stream over 20 seconds. In round one, the primary sent 1,257,051,173 bytes. The backup counter stayed at 176 bytes from start to finish. The backup also sent zero bytes in rounds two and three. This confirms that the existing active-backup bonding mode provides redundancy but does not distribute traffic across both uplinks. These measurements serve as baseline evidence for evaluating the proposed curveball solution.
+
+### 4.5 Multiple upload experiment
+
+[05-multiple-uploads.txt](before/20261218-174653-938208Z/05-multiple-uploads.txt) tests whether eight simultaneous TCP streams would use both links over the same 20 seconds. All three rounds still used only the primary. TCP also resent more data segments, with 19,795–20,809 retransmissions per round compared with 940–1,061 for one stream. This confirms that the existing active-backup bonding mode does not distribute traffic across both uplinks, even under concurrent uploads.
+
+### 4.6 Failover and recovery experiment
+
+[06-failover.txt](before/20261218-174653-938208Z/06-failover.txt) records eight streams running for 30 seconds. All three rounds followed the same sequence.
+
+| Approximate time | Event | Recorded behaviour |
+|---|---|---|
+| 0–10 seconds | Both uplinks were up | The primary carried the uploads. |
+| 10–20 seconds | The experiment disconnected the primary | The backup took over. Its TX counter increased while the primary's stayed flat between samples. |
+| 20–30 seconds | The experiment restored the primary | Traffic returned to the primary. |
+
+During the three failover tests, the primary uplink dropped 90, 80 and 95 outgoing packets respectively. Although the backup uplink successfully took over in every test, some packets were dropped during the switching process. The exact failover time was not measured because the experiment checked the active uplink approximately one second after disconnecting the primary link.
+
+## 5. Performance comparison
+
+[07-summary.txt](before/20261218-174653-938208Z/07-summary.txt) combines all nine rounds. Speeds below are in Mbps at the receiver.
+
+| Scenario | Round 1 | Round 2 | Round 3 | Median | Backup TX share |
+|---|---:|---:|---:|---:|---:|
+| One upload | 465.37 | 467.84 | 466.99 | **466.99** | 0% |
+| Eight uploads | 425.96 | 444.99 | 429.26 | **429.26** | 0% |
+| Eight uploads with failure | 437.95 | 442.55 | 440.90 | **440.90** | 31.37%–31.58% |
+
+The combined median for eight uploads was **8.08% lower** than the single-upload median. The failure test ran longer and used separate rounds. Its higher median compared with eight normal uploads does not establish that disconnecting a link increased speed.
+
+## 6. Root cause analysis
+
+The original network uses active-backup bonding, which allows only one uplink to transmit traffic at a time. Even when eight uploads were running simultaneously, all upload traffic passed through the primary uplink, while the backup remained idle.
+
+During the 30-second failover test, the backup uplink carried approximately 31% of the transmitted data because it was active for about 10 seconds. Once the primary uplink was restored, traffic switched back to it.
+
+This confirms that the existing network provides a backup path when a link fails but cannot use both uplinks simultaneously to improve upload speed.
+
+## 7. Limitations
+
+The original access policy blocked UDP port 5004, preventing us from
+simulating video calls. Therefore, we could not measure video-call
+packet loss, jitter or the maximum gap between arriving packets.
+
+The packet drops recorded during the TCP upload tests cannot be used
+to determine video-call quality.
