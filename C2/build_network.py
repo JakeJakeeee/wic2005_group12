@@ -497,6 +497,73 @@ def set_cable(net, hv, sw, state):
         raise RuntimeError(f"Could not set {sw_end.name} {state}: {err.strip()}")
 
 
+def tx_packets(node, ports):
+    """How many packets each port has sent so far, read inside the node."""
+    sent = {}
+    for line in node.cmd("cat /proc/net/dev").splitlines():   # one line per interface
+        if ":" in line:
+            name, data = line.split(":", 1)
+            sent[name.strip()] = int(data.split()[9])         # the 10th number is packets sent
+    return [sent[p] for p in ports]
+
+
+def load_shared(net, plan, hv, flows=64):
+    """After a repair, check that both uplinks of hv still carry WORKING flows.
+    The start-up endpoint on hv sends 64 small UDP flows (one source port each) to
+    an echo on the other start-up endpoint, and counts which flows get an answer.
+    balance-tlb spreads the flows over both uplinks, so if one uplink's flows are
+    lost, about half the flows go unanswered. Sent packets alone are not enough:
+    a flow can be sent and still never arrive."""
+    src = "st1" if plan["eps"]["st1"]["hv"] == hv else "st2"         # the endpoint on this hv
+    dst = "st2" if src == "st1" else "st1"                            # the endpoint on the other hv
+    dst_ip = plan["eps"][dst]["ip"]
+    node = net.get(hv)
+    ports = [uplink_port(hv, sw) for sw in plan["hvs"][hv]["uplinks"]]
+    echo = ("import socket, time\n"                                   # a small UDP echo, runs 60 s at most
+            "s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\n"
+            "s.bind(('', 9009))\n"
+            "s.settimeout(0.5)\n"
+            "end = time.time() + 60\n"
+            "while time.time() < end:\n"
+            "    try:\n"
+            "        data, addr = s.recvfrom(2048)\n"
+            "        s.sendto(data, addr)\n"                         # send every packet straight back
+            "    except socket.timeout:\n"
+            "        pass\n")
+    sender = ("import socket\n"
+              "answered = 0\n"
+              f"for port in range(40000, {40000 + flows}):\n"             # one source port = one flow
+              "    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\n"
+              "    s.bind(('', port))\n"
+              "    s.settimeout(0.3)\n"
+              f"    for _ in range(5): s.sendto(b'x' * 200, ('{dst_ip}', 9009))\n"   # 5 packets per flow
+              "    try:\n"
+              "        s.recvfrom(2048)\n"                               # at least one answer came back
+              "        answered += 1\n"
+              "    except socket.timeout:\n"
+              "        pass\n"
+              "    s.close()\n"
+              "print(answered)\n")
+    server = net.get(dst).popen(["python3", "-c", echo])             # start the echo on the far endpoint
+    try:
+        time.sleep(0.5)                                               # give the echo time to start
+        before = tx_packets(node, ports)
+        out, err, status = net.get(src).pexec(["python3", "-c", sender])
+        if status != 0:
+            raise RuntimeError(f"Could not send the test flows from {src}: {err.strip()}")
+        time.sleep(0.5)                                               # let the last packets leave
+        sent = [a - b for a, b in zip(tx_packets(node, ports), before)]
+    finally:
+        server.kill()                                                 # stop the echo
+        server.wait()
+    answered = int(out.split()[-1])
+    total = sum(sent)
+    spread = total > 0 and all(n >= 0.2 * total for n in sent)        # every uplink sends at least 20%
+    ok = spread and answered >= 0.9 * flows                           # and almost every flow works
+    detail = (", ".join(f"{p} sent {n}" for p, n in zip(ports, sent))
+              + f" of {total} packets, {answered}/{flows} flows answered")
+    return ok, detail
+
 def failover_case(net, plan, hv, sw, label):
     """st1 pings st2 every 0.1 s for 8 s; the hv<->sw cable is cut after 2 s.
     Returns a dict with what happened."""
@@ -526,7 +593,12 @@ def failover_case(net, plan, hv, sw, label):
     time.sleep(3)
     back = ping(net, "st1", dst, count=3)
     print(f"    cable back up, st1 -> st2: {'WORKS' if back else 'BROKEN'}")
-    return {"case": label, "sent": sent, "lost": lost, "survived": still_ok, "back": back}
+    shared = None                                                     # only checked for balance-tlb
+    if plan["backup"] == "bond" and plan.get("bond_mode") == "balance-tlb":
+        shared = load_shared(net, plan, hv)                           # both uplinks must send again
+        print(f"    after repair, {hv} {shared[1]}")
+    return {"case": label, "sent": sent, "lost": lost, "survived": still_ok, "back": back,
+            "shared": shared}
 
 
 def run_failover(net, plan):
@@ -543,7 +615,12 @@ def run_failover(net, plan):
         print(f"{r['case']}: lost {r['lost']}/{r['sent']} pings (100 ms interval), "
               f"survives cable cut: {'YES' if r['survived'] else 'NO'}, "
               f"after repair: {'OK' if r['back'] else 'BROKEN'}")
-    return all(r["survived"] and r["back"] for r in results)
+    for r in results:
+        if r["shared"] is not None:                                   # balance-tlb only
+            ok, detail = r["shared"]
+            print(f"Load sharing after the {r['case']} repair: {'OK' if ok else 'FLOWS LOST'}, {detail}")
+    return all(r["survived"] and r["back"] and (r["shared"] is None or r["shared"][0])
+               for r in results)
 
 
 def arg_value(flag, default=None):

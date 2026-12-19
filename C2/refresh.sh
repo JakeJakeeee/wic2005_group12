@@ -66,8 +66,9 @@ else fail vxlan-demo.txt "works $works (want 3), lost $lost (want 1)"; fi
 clean
 $BUILD --failover > "$EV/failover-bond.txt" 2>&1
 yes=$(count "survives cable cut: YES" failover-bond.txt)
-if [ "$yes" -eq 2 ]; then ok failover-bond.txt "$(grep -h '^F[12]' "$EV/failover-bond.txt" | sed 's/ pings.*//' | paste -sd ';' -)"
-else fail failover-bond.txt "survived $yes/2"; fi
+shared=$(count "^Load sharing after .*: OK," failover-bond.txt)   # balance-tlb: both uplinks send again
+if [ "$yes" -eq 2 ] && [ "$shared" -eq 2 ]; then ok failover-bond.txt "$(grep -h '^F[12]' "$EV/failover-bond.txt" | sed 's/ pings.*//' | paste -sd ';' -); load sharing back 2/2"
+else fail failover-bond.txt "survived $yes/2, load sharing back $shared/2"; fi
 
 # 6. Failover with static routes: expected to break
 clean
