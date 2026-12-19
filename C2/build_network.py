@@ -135,8 +135,9 @@ def underlay_commands(plan, hv):
         if plan["bond_mode"] == "active-backup":
             # active-backup: prefer the first switch; go back to it when it recovers
             cmds.append(f"ip link set bond0 type bond primary {uplink_port(hv, h['uplinks'][0])}")
-        # balance-tlb: no primary. With a primary, the bond switches back to sw1 after a
-        # repair and marks sw2 inactive, so sw2 stops sending (improved run: 91 Mbit/s after the cable came back)
+        # balance-tlb: no primary. With a primary, the bond moves back to sw1 after a repair
+        # and many flows stop getting through (improved run: 91 Mbit/s after the cable came back;
+        # C2/tests/demo_primary_bug.py: 27/64 flows answered). --failover now checks this.
         cmds.append(f"ip link set bond0 mtu {mtu}")
         cmds.append("ip link set bond0 up")
         cmds.append(f"ip addr add {h['cidr']} dev bond0")
