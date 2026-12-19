@@ -1,0 +1,330 @@
+
+*** Validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+
+*** C3 Configuration
+Intent file : C1/teras.yaml
+Topology    : C2/topology.yaml
+Backup mode : bond
+ACL mode    : openflow
+Hypervisors : 3
+Endpoints   : 6
+Policies    : 6
+
+*** Building Mininet network
+*** Error setting resource limits. Mininet's performance may be affected.
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-arptables = 1 
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-iptables = 1 
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1 
+*** Configuring hosts
+hv1 hv2 hv3 st1 st2 rs1 rs2 cam1 cctv1 
+*** Starting controller
+
+*** Starting 2 switches
+sw1 sw2 
+
+*** Underlay (bond) on hv1
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv1-sw1 down
+  ip link set hv1-sw1 master bond0
+  ip link set hv1-sw2 down
+  ip link set hv1-sw2 master bond0
+  ip link set bond0 type bond primary hv1-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.1/24 dev bond0
+  tc qdisc add dev hv1-sw1 root handle 1: htb default 20
+  tc class add dev hv1-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc qdisc add dev hv1-sw2 root handle 1: htb default 20
+  tc class add dev hv1-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+
+*** Underlay (bond) on hv2
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv2-sw1 down
+  ip link set hv2-sw1 master bond0
+  ip link set hv2-sw2 down
+  ip link set hv2-sw2 master bond0
+  ip link set bond0 type bond primary hv2-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.2/24 dev bond0
+  tc qdisc add dev hv2-sw1 root handle 1: htb default 20
+  tc class add dev hv2-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc qdisc add dev hv2-sw2 root handle 1: htb default 20
+  tc class add dev hv2-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+
+*** Underlay (bond) on hv3
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv3-sw1 down
+  ip link set hv3-sw1 master bond0
+  ip link set hv3-sw2 down
+  ip link set hv3-sw2 master bond0
+  ip link set bond0 type bond primary hv3-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.3/24 dev bond0
+  tc qdisc add dev hv3-sw1 root handle 1: htb default 20
+  tc class add dev hv3-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc qdisc add dev hv3-sw2 root handle 1: htb default 20
+  tc class add dev hv3-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+
+*** Start isolated Open vSwitch on hv1
+  ovsdb-tool create /tmp/ovs_hv1/conf.db /usr/share/openvswitch/vswitch.ovsschema
+  ovsdb-server --remote=punix:/tmp/ovs_hv1/db.sock --pidfile=/tmp/ovs_hv1/ovsdb.pid --unixctl=/tmp/ovs_hv1/db.ctl --detach /tmp/ovs_hv1/conf.db
+  ovs-vswitchd unix:/tmp/ovs_hv1/db.sock --pidfile=/tmp/ovs_hv1/vswitchd.pid --unixctl=/tmp/ovs_hv1/switch.ctl --detach
+
+*** VTEP commands on hv1 (10.83.0.1), tenants: building-systems, research, startup
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-br hv1-br999 -- set bridge hv1-br999 datapath_type=netdev protocols=OpenFlow13
+  ip link set hv1-br999 up
+  ip link add vxlan999 type vxlan id 999 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan999 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-port hv1-br999 vxlan999
+  ip link set hv1-cam1 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-port hv1-br999 hv1-cam1
+  bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.3
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-br hv1-br200 -- set bridge hv1-br200 datapath_type=netdev protocols=OpenFlow13
+  ip link set hv1-br200 up
+  ip link add vxlan200 type vxlan id 200 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan200 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-port hv1-br200 vxlan200
+  ip link set hv1-rs1 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-port hv1-br200 hv1-rs1
+  bridge fdb append 00:00:00:00:00:00 dev vxlan200 dst 10.83.0.2
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-br hv1-br100 -- set bridge hv1-br100 datapath_type=netdev protocols=OpenFlow13
+  ip link set hv1-br100 up
+  ip link add vxlan100 type vxlan id 100 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan100 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-port hv1-br100 vxlan100
+  ip link set hv1-st1 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-port hv1-br100 hv1-st1
+  bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.2
+
+*** Start isolated Open vSwitch on hv2
+  ovsdb-tool create /tmp/ovs_hv2/conf.db /usr/share/openvswitch/vswitch.ovsschema
+  ovsdb-server --remote=punix:/tmp/ovs_hv2/db.sock --pidfile=/tmp/ovs_hv2/ovsdb.pid --unixctl=/tmp/ovs_hv2/db.ctl --detach /tmp/ovs_hv2/conf.db
+  ovs-vswitchd unix:/tmp/ovs_hv2/db.sock --pidfile=/tmp/ovs_hv2/vswitchd.pid --unixctl=/tmp/ovs_hv2/switch.ctl --detach
+
+*** VTEP commands on hv2 (10.83.0.2), tenants: research, startup
+  ovs-vsctl --db=unix:/tmp/ovs_hv2/db.sock --may-exist add-br hv2-br200 -- set bridge hv2-br200 datapath_type=netdev protocols=OpenFlow13
+  ip link set hv2-br200 up
+  ip link add vxlan200 type vxlan id 200 local 10.83.0.2 dstport 4789 dev bond0
+  ip link set vxlan200 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv2/db.sock --may-exist add-port hv2-br200 vxlan200
+  ip link set hv2-rs2 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv2/db.sock --may-exist add-port hv2-br200 hv2-rs2
+  bridge fdb append 00:00:00:00:00:00 dev vxlan200 dst 10.83.0.1
+  ovs-vsctl --db=unix:/tmp/ovs_hv2/db.sock --may-exist add-br hv2-br100 -- set bridge hv2-br100 datapath_type=netdev protocols=OpenFlow13
+  ip link set hv2-br100 up
+  ip link add vxlan100 type vxlan id 100 local 10.83.0.2 dstport 4789 dev bond0
+  ip link set vxlan100 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv2/db.sock --may-exist add-port hv2-br100 vxlan100
+  ip link set hv2-st2 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv2/db.sock --may-exist add-port hv2-br100 hv2-st2
+  bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.1
+
+*** Start isolated Open vSwitch on hv3
+  ovsdb-tool create /tmp/ovs_hv3/conf.db /usr/share/openvswitch/vswitch.ovsschema
+  ovsdb-server --remote=punix:/tmp/ovs_hv3/db.sock --pidfile=/tmp/ovs_hv3/ovsdb.pid --unixctl=/tmp/ovs_hv3/db.ctl --detach /tmp/ovs_hv3/conf.db
+  ovs-vswitchd unix:/tmp/ovs_hv3/db.sock --pidfile=/tmp/ovs_hv3/vswitchd.pid --unixctl=/tmp/ovs_hv3/switch.ctl --detach
+
+*** VTEP commands on hv3 (10.83.0.3), tenants: building-systems
+  ovs-vsctl --db=unix:/tmp/ovs_hv3/db.sock --may-exist add-br hv3-br999 -- set bridge hv3-br999 datapath_type=netdev protocols=OpenFlow13
+  ip link set hv3-br999 up
+  ip link add vxlan999 type vxlan id 999 local 10.83.0.3 dstport 4789 dev bond0
+  ip link set vxlan999 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv3/db.sock --may-exist add-port hv3-br999 vxlan999
+  ip link set hv3-cctv1 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv3/db.sock --may-exist add-port hv3-br999 hv3-cctv1
+  bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.1
+
+*** Installing OpenFlow ACL (IPv4 + IPv6)
+
+*** OpenFlow 1.3 ACL (IPv4+IPv6) on hv1
+  ovs-ofctl -O OpenFlow13 del-flows hv1-br999
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=400,arp,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=400,icmp6,icmp_type=135,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=400,icmp6,icmp_type=136,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=200,udp,nw_src=10.83.99.0/24,nw_dst=10.83.99.0/24,tp_dst=514,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=200,udp,nw_src=10.83.99.1,nw_dst=10.83.99.2,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=200,udp,nw_src=10.83.99.2,nw_dst=10.83.99.1,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=200,udp6,ipv6_src=fd00:4883:99::/64,ipv6_dst=fd00:4883:99::/64,tp_dst=514,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=200,udp6,ipv6_src=fd00:4883:99::1,ipv6_dst=fd00:4883:99::2,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=200,udp6,ipv6_src=fd00:4883:99::2,ipv6_dst=fd00:4883:99::1,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=10,ip,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=10,ipv6,actions=drop
+  ovs-ofctl -O OpenFlow13 del-flows hv1-br200
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=400,arp,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=400,icmp6,icmp_type=135,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=400,icmp6,icmp_type=136,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=300,ip,nw_dst=10.83.99.0/24,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=300,ipv6,ipv6_dst=fd00:4883:99::/64,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=22,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=22,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=22,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=22,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=10,ip,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=10,ipv6,actions=drop
+  ovs-ofctl -O OpenFlow13 del-flows hv1-br100
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=400,arp,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=400,icmp6,icmp_type=135,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=400,icmp6,icmp_type=136,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=300,ip,nw_dst=10.83.99.0/24,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=300,ipv6,ipv6_dst=fd00:4883:99::/64,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=443,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=443,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=443,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=443,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,udp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=5004,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,udp,nw_src=10.83.10.1,nw_dst=10.83.10.2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,udp,nw_src=10.83.10.2,nw_dst=10.83.10.1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,udp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=5004,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,udp6,ipv6_src=fd00:4883:10::1,ipv6_dst=fd00:4883:10::2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,udp6,ipv6_src=fd00:4883:10::2,ipv6_dst=fd00:4883:10::1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=10,ip,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=10,ipv6,actions=drop
+
+*** OpenFlow 1.3 ACL (IPv4+IPv6) on hv2
+  ovs-ofctl -O OpenFlow13 del-flows hv2-br200
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=400,arp,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=400,icmp6,icmp_type=135,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=400,icmp6,icmp_type=136,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=300,ip,nw_dst=10.83.99.0/24,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=300,ipv6,ipv6_dst=fd00:4883:99::/64,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=22,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=22,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=22,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=22,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=10,ip,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=10,ipv6,actions=drop
+  ovs-ofctl -O OpenFlow13 del-flows hv2-br100
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=400,arp,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=400,icmp6,icmp_type=135,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=400,icmp6,icmp_type=136,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=300,ip,nw_dst=10.83.99.0/24,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=300,ipv6,ipv6_dst=fd00:4883:99::/64,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=443,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=443,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=443,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=443,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,udp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=5004,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,udp,nw_src=10.83.10.1,nw_dst=10.83.10.2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,udp,nw_src=10.83.10.2,nw_dst=10.83.10.1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,udp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=5004,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,udp6,ipv6_src=fd00:4883:10::1,ipv6_dst=fd00:4883:10::2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,udp6,ipv6_src=fd00:4883:10::2,ipv6_dst=fd00:4883:10::1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=10,ip,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=10,ipv6,actions=drop
+
+*** OpenFlow 1.3 ACL (IPv4+IPv6) on hv3
+  ovs-ofctl -O OpenFlow13 del-flows hv3-br999
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=400,arp,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=400,icmp6,icmp_type=135,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=400,icmp6,icmp_type=136,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=200,udp,nw_src=10.83.99.0/24,nw_dst=10.83.99.0/24,tp_dst=514,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=200,udp,nw_src=10.83.99.1,nw_dst=10.83.99.2,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=200,udp,nw_src=10.83.99.2,nw_dst=10.83.99.1,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=200,udp6,ipv6_src=fd00:4883:99::/64,ipv6_dst=fd00:4883:99::/64,tp_dst=514,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=200,udp6,ipv6_src=fd00:4883:99::1,ipv6_dst=fd00:4883:99::2,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=200,udp6,ipv6_src=fd00:4883:99::2,ipv6_dst=fd00:4883:99::1,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=10,ip,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=10,ipv6,actions=drop
+
+OpenFlow ACL installation completed in 3593.61 ms
+ACL installation time: 3593.61 ms
+
+*** Running ACL tests
+
+*** Starting ACL test services
+[PASS] startup IPv4 tcp/443 allowed, correct recipient
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] startup IPv4 udp/5004 (video call) allowed, correct recipient
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] research IPv4 tcp/22 allowed, correct recipient
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] building-systems IPv4 udp/514 allowed, correct recipient
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] startup IPv4 TCP 22 blocked
+       Client result TIMEOUT, drop counter 0 -> 2
+[PASS] startup IPv4 unsolicited TCP SYN blocked
+       Client result TIMEOUT, drop counter 2 -> 4
+[PASS] startup to building IPv4 tcp/443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] startup to building IPv4 udp/514 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] research IPv4 TCP 443 blocked
+       Client result TIMEOUT, drop counter 0 -> 2
+[PASS] research IPv4 unsolicited TCP SYN blocked
+       Client result TIMEOUT, drop counter 2 -> 4
+[PASS] research to building IPv4 tcp/22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] research to building IPv4 udp/514 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] Building IPv4 unsolicited UDP to low port blocked
+       Client result TIMEOUT, drop counter 0 -> 1
+[PASS] startup IPv6 tcp/443 allowed, correct recipient
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] startup IPv6 udp/5004 (video call) allowed, correct recipient
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] research IPv6 tcp/22 allowed, correct recipient
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] building-systems IPv6 udp/514 allowed, correct recipient
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] startup IPv6 TCP 22 blocked
+       Client result TIMEOUT, drop counter 2 -> 4
+[PASS] startup IPv6 unsolicited TCP SYN blocked
+       Client result TIMEOUT, drop counter 4 -> 6
+[PASS] startup to building IPv6 tcp/443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] startup to building IPv6 udp/514 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] research IPv6 TCP 443 blocked
+       Client result TIMEOUT, drop counter 2 -> 4
+[PASS] research IPv6 unsolicited TCP SYN blocked
+       Client result TIMEOUT, drop counter 4 -> 6
+[PASS] research to building IPv6 tcp/22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] research to building IPv6 udp/514 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] Building IPv6 unsolicited UDP to low port blocked
+       Client result TIMEOUT, drop counter 3 -> 4
+
+*** ACL performance measurements
+Average IPv4 TCP response time: 4.9734 ms
+IPv4 TCP throughput: 20.75 Mbps
+Average IPv6 TCP response time: 5.1805 ms
+IPv6 TCP throughput: 19.22 Mbps
+
+*** UDP 5004 video call under simultaneous TCP uploads
+Video call upload throughput: 21.02 Mbps
+Video call uplink TX (hv1-sw1 / hv1-sw2): 15.79 MB / 0.00 MB
+Video call packet loss: 2.00 %
+Video call max packet gap: 54.29 ms
+Video call avg jitter: 3.97 ms
+
+*** Final Test Result
+Passed: 26/26
+Failed: 0/26
+
+*** Cleaning up
+*** Stopping 0 controllers
+
+*** Stopping 13 links
+.............
+*** Stopping 2 switches
+sw1 sw2 
+*** Stopping 9 hosts
+hv1 hv2 hv3 st1 st2 rs1 rs2 cam1 cctv1 
+*** Done
+*** C3 stopped

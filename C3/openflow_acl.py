@@ -1,12 +1,13 @@
 """
 C3 OpenFlow 1.3 ACL implementation using Open vSwitch (IPv4 + IPv6).
 
-Enforces the same five C1 policies as static_acl.py for both IPv4 and IPv6:
+Enforces the same six C1 policies as static_acl.py for both IPv4 and IPv6:
 1. Startup -> Startup: TCP 443 permitted.
-2. Research -> Research: TCP 22 permitted.
-3. Building Systems -> Building Systems: UDP 514 permitted.
-4. Startup -> Building Systems: all IPv4 and IPv6 traffic denied.
-5. Research -> Building Systems: all IPv4 and IPv6 traffic denied.
+2. Startup -> Startup: UDP 5004 permitted (video call).
+3. Research -> Research: TCP 22 permitted.
+4. Building Systems -> Building Systems: UDP 514 permitted.
+5. Startup -> Building Systems: all IPv4 and IPv6 traffic denied.
+6. Research -> Building Systems: all IPv4 and IPv6 traffic denied.
 
 ARP and ICMPv6 Neighbor Discovery (Types 135/136) are permitted at priority 400.
 All remaining IPv4 and IPv6 traffic is denied by default at priority 10.
@@ -14,32 +15,7 @@ All remaining IPv4 and IPv6 traffic is denied by default at priority 10.
 
 import time
 
-
-REQUIRED_POLICIES = {
-    "allow-startup-https",
-    "allow-research-ssh",
-    "allow-building-sensors",
-    "deny-startup-to-building",
-    "deny-research-to-building",
-}
-
-
-def _execute(node, commands, title):
-    """Execute OpenFlow commands on one hypervisor."""
-    print(f"\n*** {title}")
-
-    for command in commands:
-        print(f"  {command}")
-        output = node.cmd(command).strip()
-
-        if output:
-            print(f"      {output}")
-
-        if "Error" in output or "error:" in output.lower():
-            raise RuntimeError(
-                f"OpenFlow command failed on {node.name}: "
-                f"{command}\n{output}"
-            )
+from C3.network_builder import SELECTED_POLICIES, run, udp_reply_pairs
 
 
 def _add_tenant_flows(commands, hv, tenant_name, plan):
@@ -116,31 +92,28 @@ def _add_tenant_flows(commands, hv, tenant_name, plan):
         src_v6, dst_v6 = src_tenant.get("ipv6-subnet"), dst_tenant.get("ipv6-subnet")
         port = int(port)
 
-        # IPv4 forward and return flows.
-        commands.append(
-            f"ovs-ofctl -O OpenFlow13 add-flow {bridge} "
-            f"priority=200,{protocol},"
-            f"nw_src={src_v4},nw_dst={dst_v4},tp_dst={port},actions=normal"
-        )
-        commands.append(
-            f"ovs-ofctl -O OpenFlow13 add-flow {bridge} "
-            f"priority=200,{protocol},"
-            f"nw_src={dst_v4},nw_dst={src_v4},tp_src={port},actions=normal"
-        )
-
-        # IPv6 forward and return flows (tcp6 / udp6).
-        if src_v6 and dst_v6:
-            proto6 = f"{protocol}6"
+        for proto, key, field, src, dst in (
+            (protocol, "ip", "nw", src_v4, dst_v4),
+            (protocol + "6", "ipv6", "ipv6", src_v6, dst_v6),
+        ):
+            if not src or not dst:
+                continue
+            rule = f"ovs-ofctl -O OpenFlow13 add-flow {bridge} priority=200,{proto},"
             commands.append(
-                f"ovs-ofctl -O OpenFlow13 add-flow {bridge} "
-                f"priority=200,{proto6},"
-                f"ipv6_src={src_v6},ipv6_dst={dst_v6},tp_dst={port},actions=normal"
+                f"{rule}{field}_src={src},{field}_dst={dst},tp_dst={port},actions=normal"
             )
-            commands.append(
-                f"ovs-ofctl -O OpenFlow13 add-flow {bridge} "
-                f"priority=200,{proto6},"
-                f"ipv6_src={dst_v6},ipv6_dst={src_v6},tp_src={port},actions=normal"
-            )
+            if protocol == "tcp":
+                commands.append(
+                    f"{rule}{field}_src={dst},{field}_dst={src},tp_src={port},"
+                    "tcp_flags=+ack,actions=normal"
+                )
+            else:
+                for sender, client in udp_reply_pairs(plan, tenant_name, key):
+                    # High bit set means destination port 32768 through 65535.
+                    commands.append(
+                        f"{rule}{field}_src={sender},{field}_dst={client},tp_src={port},"
+                        "tp_dst=0x8000/0x8000,actions=normal"
+                    )
 
     # Priority 10: Default-deny all remaining IPv4 and IPv6 traffic.
     commands.append(
@@ -161,7 +134,7 @@ def apply_acl_openflow(net, plan):
     Returns ACL installation time in milliseconds.
     """
     actual_policies = {policy["name"] for policy in plan["policies"]}
-    missing = REQUIRED_POLICIES - actual_policies
+    missing = SELECTED_POLICIES - actual_policies
 
     if missing:
         raise ValueError(
@@ -186,7 +159,7 @@ def apply_acl_openflow(net, plan):
             _add_tenant_flows(commands, hv, tenant_name, plan)
 
         if commands:
-            _execute(node, commands, f"OpenFlow 1.3 ACL (IPv4+IPv6) on {hv}")
+            run(node, commands, f"OpenFlow 1.3 ACL (IPv4+IPv6) on {hv}")
 
     elapsed_ms = (time.perf_counter() - start_time) * 1000
     print(f"\nOpenFlow ACL installation completed in {elapsed_ms:.2f} ms")

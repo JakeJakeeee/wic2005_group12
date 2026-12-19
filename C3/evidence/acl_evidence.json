@@ -1,185 +1,1531 @@
 {
   "static": {
     "mode": "static",
+    "validation": "PASS",
+    "timing": "client",
     "backup_mode": "bond",
+    "bond_mode": "unknown",
+    "uplink_cap": "unknown",
     "hypervisors": 3,
     "endpoints": 6,
-    "policies": 5,
-    "install_ms": 718.43,
-    "rtt_ms": 51.84,
-    "throughput_mbps": 497.4,
-    "rtt_v6_ms": 56.48,
-    "throughput_v6_mbps": 433.46,
-    "passed": 18,
-    "total": 18,
+    "policies": 6,
+    "install_ms": 608.06,
+    "rtt_ms": 1.3592,
+    "throughput_mbps": 6.01,
+    "rtt_v6_ms": 1.5991,
+    "throughput_v6_mbps": 6.22,
+    "passed": 26,
+    "failed": 0,
+    "errored": 0,
+    "total": 26,
     "tests": [
       {
         "status": "PASS",
-        "name": "C2/topology.yaml is valid (with C1/teras.yaml)."
+        "name": "startup IPv4 tcp/443 allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Startup IPv4 TCP 443 allowed"
+        "name": "startup IPv4 udp/5004 (video call) allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Startup IPv4 TCP 22 blocked"
+        "name": "research IPv4 tcp/22 allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Research IPv4 TCP 22 allowed"
+        "name": "building-systems IPv4 udp/514 allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Research IPv4 TCP 443 blocked"
+        "name": "startup IPv4 TCP 22 blocked"
       },
       {
         "status": "PASS",
-        "name": "Building Systems IPv4 UDP 514 allowed"
+        "name": "startup IPv4 unsolicited TCP SYN blocked"
       },
       {
         "status": "PASS",
-        "name": "Startup to Building Systems IPv4 TCP blocked"
+        "name": "startup to building IPv4 tcp/443 blocked (no route)"
       },
       {
         "status": "PASS",
-        "name": "Startup to Building Systems IPv4 UDP blocked"
+        "name": "startup to building IPv4 udp/514 blocked (no route)"
       },
       {
         "status": "PASS",
-        "name": "Research to Building Systems IPv4 TCP blocked"
+        "name": "research IPv4 TCP 443 blocked"
       },
       {
         "status": "PASS",
-        "name": "Research to Building Systems IPv4 UDP blocked"
+        "name": "research IPv4 unsolicited TCP SYN blocked"
       },
       {
         "status": "PASS",
-        "name": "Startup IPv6 TCP 443 allowed"
+        "name": "research to building IPv4 tcp/22 blocked (no route)"
       },
       {
         "status": "PASS",
-        "name": "Startup IPv6 TCP 22 blocked"
+        "name": "research to building IPv4 udp/514 blocked (no route)"
       },
       {
         "status": "PASS",
-        "name": "Research IPv6 TCP 22 allowed"
+        "name": "Building IPv4 unsolicited UDP to low port blocked"
       },
       {
         "status": "PASS",
-        "name": "Research IPv6 TCP 443 blocked"
+        "name": "startup IPv6 tcp/443 allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Building Systems IPv6 UDP 514 allowed"
+        "name": "startup IPv6 udp/5004 (video call) allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Startup to Building Systems IPv6 TCP blocked"
+        "name": "research IPv6 tcp/22 allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Startup to Building Systems IPv6 UDP blocked"
+        "name": "building-systems IPv6 udp/514 allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Research to Building Systems IPv6 TCP blocked"
+        "name": "startup IPv6 TCP 22 blocked"
       },
       {
         "status": "PASS",
-        "name": "Research to Building Systems IPv6 UDP blocked"
+        "name": "startup IPv6 unsolicited TCP SYN blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "startup to building IPv6 tcp/443 blocked (no route)"
+      },
+      {
+        "status": "PASS",
+        "name": "startup to building IPv6 udp/514 blocked (no route)"
+      },
+      {
+        "status": "PASS",
+        "name": "research IPv6 TCP 443 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "research IPv6 unsolicited TCP SYN blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "research to building IPv6 tcp/22 blocked (no route)"
+      },
+      {
+        "status": "PASS",
+        "name": "research to building IPv6 udp/514 blocked (no route)"
+      },
+      {
+        "status": "PASS",
+        "name": "Building IPv6 unsolicited UDP to low port blocked"
+      }
+    ],
+    "order": "static->openflow",
+    "rounds": 5,
+    "runs": [
+      {
+        "mode": "static",
+        "validation": "PASS",
+        "timing": "client",
+        "backup_mode": "bond",
+        "bond_mode": "unknown",
+        "uplink_cap": "unknown",
+        "hypervisors": 3,
+        "endpoints": 6,
+        "policies": 6,
+        "install_ms": 702.35,
+        "rtt_ms": 1.5736,
+        "throughput_mbps": 5.9,
+        "rtt_v6_ms": 1.286,
+        "throughput_v6_mbps": 5.91,
+        "passed": 26,
+        "failed": 0,
+        "errored": 0,
+        "total": 26,
+        "tests": [
+          {
+            "status": "PASS",
+            "name": "startup IPv4 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv4 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv4 unsolicited UDP to low port blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv6 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv6 unsolicited UDP to low port blocked"
+          }
+        ],
+        "order": "static->openflow"
+      },
+      {
+        "mode": "static",
+        "validation": "PASS",
+        "timing": "client",
+        "backup_mode": "bond",
+        "bond_mode": "unknown",
+        "uplink_cap": "unknown",
+        "hypervisors": 3,
+        "endpoints": 6,
+        "policies": 6,
+        "install_ms": 608.06,
+        "rtt_ms": 1.1276,
+        "throughput_mbps": 6.5,
+        "rtt_v6_ms": 1.3486,
+        "throughput_v6_mbps": 6.58,
+        "passed": 26,
+        "failed": 0,
+        "errored": 0,
+        "total": 26,
+        "tests": [
+          {
+            "status": "PASS",
+            "name": "startup IPv4 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv4 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv4 unsolicited UDP to low port blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv6 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv6 unsolicited UDP to low port blocked"
+          }
+        ],
+        "order": "openflow->static"
+      },
+      {
+        "mode": "static",
+        "validation": "PASS",
+        "timing": "client",
+        "backup_mode": "bond",
+        "bond_mode": "unknown",
+        "uplink_cap": "unknown",
+        "hypervisors": 3,
+        "endpoints": 6,
+        "policies": 6,
+        "install_ms": 638.92,
+        "rtt_ms": 1.4925,
+        "throughput_mbps": 5.69,
+        "rtt_v6_ms": 1.7337,
+        "throughput_v6_mbps": 5.73,
+        "passed": 26,
+        "failed": 0,
+        "errored": 0,
+        "total": 26,
+        "tests": [
+          {
+            "status": "PASS",
+            "name": "startup IPv4 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv4 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv4 unsolicited UDP to low port blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv6 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv6 unsolicited UDP to low port blocked"
+          }
+        ],
+        "order": "static->openflow"
+      },
+      {
+        "mode": "static",
+        "validation": "PASS",
+        "timing": "client",
+        "backup_mode": "bond",
+        "bond_mode": "unknown",
+        "uplink_cap": "unknown",
+        "hypervisors": 3,
+        "endpoints": 6,
+        "policies": 6,
+        "install_ms": 597.88,
+        "rtt_ms": 1.3592,
+        "throughput_mbps": 6.01,
+        "rtt_v6_ms": 1.5991,
+        "throughput_v6_mbps": 6.22,
+        "passed": 26,
+        "failed": 0,
+        "errored": 0,
+        "total": 26,
+        "tests": [
+          {
+            "status": "PASS",
+            "name": "startup IPv4 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv4 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv4 unsolicited UDP to low port blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv6 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv6 unsolicited UDP to low port blocked"
+          }
+        ],
+        "order": "openflow->static"
+      },
+      {
+        "mode": "static",
+        "validation": "PASS",
+        "timing": "client",
+        "backup_mode": "bond",
+        "bond_mode": "unknown",
+        "uplink_cap": "unknown",
+        "hypervisors": 3,
+        "endpoints": 6,
+        "policies": 6,
+        "install_ms": 584.57,
+        "rtt_ms": 1.3164,
+        "throughput_mbps": 9.69,
+        "rtt_v6_ms": 3.0217,
+        "throughput_v6_mbps": 9.87,
+        "passed": 26,
+        "failed": 0,
+        "errored": 0,
+        "total": 26,
+        "tests": [
+          {
+            "status": "PASS",
+            "name": "startup IPv4 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv4 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv4 unsolicited UDP to low port blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv6 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv6 unsolicited UDP to low port blocked"
+          }
+        ],
+        "order": "static->openflow"
       }
     ]
   },
   "openflow": {
     "mode": "openflow",
+    "validation": "PASS",
+    "timing": "client",
     "backup_mode": "bond",
+    "bond_mode": "unknown",
+    "uplink_cap": "unknown",
     "hypervisors": 3,
     "endpoints": 6,
-    "policies": 5,
-    "install_ms": 3398.19,
-    "rtt_ms": 70.55,
-    "throughput_mbps": 212.47,
-    "rtt_v6_ms": 60.06,
-    "throughput_v6_mbps": 195.36,
-    "passed": 18,
-    "total": 18,
+    "policies": 6,
+    "install_ms": 3586.26,
+    "rtt_ms": 4.7283,
+    "throughput_mbps": 20.75,
+    "rtt_v6_ms": 5.1805,
+    "throughput_v6_mbps": 20.33,
+    "passed": 26,
+    "failed": 0,
+    "errored": 0,
+    "total": 26,
     "tests": [
       {
         "status": "PASS",
-        "name": "C2/topology.yaml is valid (with C1/teras.yaml)."
+        "name": "startup IPv4 tcp/443 allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Startup IPv4 TCP 443 allowed"
+        "name": "startup IPv4 udp/5004 (video call) allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Startup IPv4 TCP 22 blocked"
+        "name": "research IPv4 tcp/22 allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Research IPv4 TCP 22 allowed"
+        "name": "building-systems IPv4 udp/514 allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Research IPv4 TCP 443 blocked"
+        "name": "startup IPv4 TCP 22 blocked"
       },
       {
         "status": "PASS",
-        "name": "Building Systems IPv4 UDP 514 allowed"
+        "name": "startup IPv4 unsolicited TCP SYN blocked"
       },
       {
         "status": "PASS",
-        "name": "Startup to Building Systems IPv4 TCP blocked"
+        "name": "startup to building IPv4 tcp/443 blocked (no route)"
       },
       {
         "status": "PASS",
-        "name": "Startup to Building Systems IPv4 UDP blocked"
+        "name": "startup to building IPv4 udp/514 blocked (no route)"
       },
       {
         "status": "PASS",
-        "name": "Research to Building Systems IPv4 TCP blocked"
+        "name": "research IPv4 TCP 443 blocked"
       },
       {
         "status": "PASS",
-        "name": "Research to Building Systems IPv4 UDP blocked"
+        "name": "research IPv4 unsolicited TCP SYN blocked"
       },
       {
         "status": "PASS",
-        "name": "Startup IPv6 TCP 443 allowed"
+        "name": "research to building IPv4 tcp/22 blocked (no route)"
       },
       {
         "status": "PASS",
-        "name": "Startup IPv6 TCP 22 blocked"
+        "name": "research to building IPv4 udp/514 blocked (no route)"
       },
       {
         "status": "PASS",
-        "name": "Research IPv6 TCP 22 allowed"
+        "name": "Building IPv4 unsolicited UDP to low port blocked"
       },
       {
         "status": "PASS",
-        "name": "Research IPv6 TCP 443 blocked"
+        "name": "startup IPv6 tcp/443 allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Building Systems IPv6 UDP 514 allowed"
+        "name": "startup IPv6 udp/5004 (video call) allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Startup to Building Systems IPv6 TCP blocked"
+        "name": "research IPv6 tcp/22 allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Startup to Building Systems IPv6 UDP blocked"
+        "name": "building-systems IPv6 udp/514 allowed, correct recipient"
       },
       {
         "status": "PASS",
-        "name": "Research to Building Systems IPv6 TCP blocked"
+        "name": "startup IPv6 TCP 22 blocked"
       },
       {
         "status": "PASS",
-        "name": "Research to Building Systems IPv6 UDP blocked"
+        "name": "startup IPv6 unsolicited TCP SYN blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "startup to building IPv6 tcp/443 blocked (no route)"
+      },
+      {
+        "status": "PASS",
+        "name": "startup to building IPv6 udp/514 blocked (no route)"
+      },
+      {
+        "status": "PASS",
+        "name": "research IPv6 TCP 443 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "research IPv6 unsolicited TCP SYN blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "research to building IPv6 tcp/22 blocked (no route)"
+      },
+      {
+        "status": "PASS",
+        "name": "research to building IPv6 udp/514 blocked (no route)"
+      },
+      {
+        "status": "PASS",
+        "name": "Building IPv6 unsolicited UDP to low port blocked"
+      }
+    ],
+    "order": "static->openflow",
+    "rounds": 5,
+    "runs": [
+      {
+        "mode": "openflow",
+        "validation": "PASS",
+        "timing": "client",
+        "backup_mode": "bond",
+        "bond_mode": "unknown",
+        "uplink_cap": "unknown",
+        "hypervisors": 3,
+        "endpoints": 6,
+        "policies": 6,
+        "install_ms": 3593.61,
+        "rtt_ms": 4.9734,
+        "throughput_mbps": 20.75,
+        "rtt_v6_ms": 5.1805,
+        "throughput_v6_mbps": 19.22,
+        "passed": 26,
+        "failed": 0,
+        "errored": 0,
+        "total": 26,
+        "tests": [
+          {
+            "status": "PASS",
+            "name": "startup IPv4 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv4 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv4 unsolicited UDP to low port blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv6 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv6 unsolicited UDP to low port blocked"
+          }
+        ],
+        "order": "static->openflow"
+      },
+      {
+        "mode": "openflow",
+        "validation": "PASS",
+        "timing": "client",
+        "backup_mode": "bond",
+        "bond_mode": "unknown",
+        "uplink_cap": "unknown",
+        "hypervisors": 3,
+        "endpoints": 6,
+        "policies": 6,
+        "install_ms": 3542.57,
+        "rtt_ms": 5.9309,
+        "throughput_mbps": 19.04,
+        "rtt_v6_ms": 4.7834,
+        "throughput_v6_mbps": 20.33,
+        "passed": 26,
+        "failed": 0,
+        "errored": 0,
+        "total": 26,
+        "tests": [
+          {
+            "status": "PASS",
+            "name": "startup IPv4 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv4 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv4 unsolicited UDP to low port blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv6 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv6 unsolicited UDP to low port blocked"
+          }
+        ],
+        "order": "openflow->static"
+      },
+      {
+        "mode": "openflow",
+        "validation": "PASS",
+        "timing": "client",
+        "backup_mode": "bond",
+        "bond_mode": "unknown",
+        "uplink_cap": "unknown",
+        "hypervisors": 3,
+        "endpoints": 6,
+        "policies": 6,
+        "install_ms": 3598.45,
+        "rtt_ms": 4.6669,
+        "throughput_mbps": 21.03,
+        "rtt_v6_ms": 5.5063,
+        "throughput_v6_mbps": 20.9,
+        "passed": 26,
+        "failed": 0,
+        "errored": 0,
+        "total": 26,
+        "tests": [
+          {
+            "status": "PASS",
+            "name": "startup IPv4 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv4 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv4 unsolicited UDP to low port blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv6 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv6 unsolicited UDP to low port blocked"
+          }
+        ],
+        "order": "static->openflow"
+      },
+      {
+        "mode": "openflow",
+        "validation": "PASS",
+        "timing": "client",
+        "backup_mode": "bond",
+        "bond_mode": "unknown",
+        "uplink_cap": "unknown",
+        "hypervisors": 3,
+        "endpoints": 6,
+        "policies": 6,
+        "install_ms": 3511.21,
+        "rtt_ms": 4.7283,
+        "throughput_mbps": 20.72,
+        "rtt_v6_ms": 4.069,
+        "throughput_v6_mbps": 20.1,
+        "passed": 26,
+        "failed": 0,
+        "errored": 0,
+        "total": 26,
+        "tests": [
+          {
+            "status": "PASS",
+            "name": "startup IPv4 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv4 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv4 unsolicited UDP to low port blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv6 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv6 unsolicited UDP to low port blocked"
+          }
+        ],
+        "order": "openflow->static"
+      },
+      {
+        "mode": "openflow",
+        "validation": "PASS",
+        "timing": "client",
+        "backup_mode": "bond",
+        "bond_mode": "unknown",
+        "uplink_cap": "unknown",
+        "hypervisors": 3,
+        "endpoints": 6,
+        "policies": 6,
+        "install_ms": 3586.26,
+        "rtt_ms": 4.6284,
+        "throughput_mbps": 22.33,
+        "rtt_v6_ms": 5.9209,
+        "throughput_v6_mbps": 22.15,
+        "passed": 26,
+        "failed": 0,
+        "errored": 0,
+        "total": 26,
+        "tests": [
+          {
+            "status": "PASS",
+            "name": "startup IPv4 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv4 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv4 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv4 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv4 unsolicited UDP to low port blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 tcp/443 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 udp/5004 (video call) allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 tcp/22 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "building-systems IPv6 udp/514 allowed, correct recipient"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 TCP 22 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 tcp/443 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "startup to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 TCP 443 blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research IPv6 unsolicited TCP SYN blocked"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 tcp/22 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "research to building IPv6 udp/514 blocked (no route)"
+          },
+          {
+            "status": "PASS",
+            "name": "Building IPv6 unsolicited UDP to low port blocked"
+          }
+        ],
+        "order": "static->openflow"
       }
     ]
   }

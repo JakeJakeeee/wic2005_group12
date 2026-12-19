@@ -1,0 +1,282 @@
+
+*** Validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+
+*** C3 Configuration
+Intent file : C1/teras.yaml
+Topology    : C2/topology.yaml
+Backup mode : bond
+Bond mode   : n/a
+Uplink cap  : unlimited
+ACL mode    : static
+Hypervisors : 3
+Endpoints   : 6
+Policies    : 5
+
+*** Building Mininet network
+*** Error setting resource limits. Mininet's performance may be affected.
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-arptables = 1 
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-iptables = 1 
+Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1 
+*** Configuring hosts
+hv1 hv2 hv3 st1 st2 rs1 rs2 cam1 cctv1 
+*** Starting controller
+
+*** Starting 2 switches
+sw1 sw2 
+
+*** Underlay (bond, bond_mode=n/a) on hv1
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv1-sw1 down
+  ip link set hv1-sw1 master bond0
+  ip link set hv1-sw2 down
+  ip link set hv1-sw2 master bond0
+  ip link set bond0 type bond primary hv1-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.1/24 dev bond0
+
+*** Underlay (bond, bond_mode=n/a) on hv2
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv2-sw1 down
+  ip link set hv2-sw1 master bond0
+  ip link set hv2-sw2 down
+  ip link set hv2-sw2 master bond0
+  ip link set bond0 type bond primary hv2-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.2/24 dev bond0
+
+*** Underlay (bond, bond_mode=n/a) on hv3
+  ip link add bond0 type bond mode active-backup miimon 100
+  ip link set hv3-sw1 down
+  ip link set hv3-sw1 master bond0
+  ip link set hv3-sw2 down
+  ip link set hv3-sw2 master bond0
+  ip link set bond0 type bond primary hv3-sw1
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.3/24 dev bond0
+
+*** VTEP commands on hv1 (10.83.0.1), tenants: building-systems, research, startup
+  ip link add br999 type bridge
+  ip link set br999 up
+  ip link add vxlan999 type vxlan id 999 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan999 master br999
+  ip link set vxlan999 up
+  ip link set hv1-cam1 master br999
+  ip link set hv1-cam1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.3
+  ip link add br200 type bridge
+  ip link set br200 up
+  ip link add vxlan200 type vxlan id 200 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan200 master br200
+  ip link set vxlan200 up
+  ip link set hv1-rs1 master br200
+  ip link set hv1-rs1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan200 dst 10.83.0.2
+  ip link add br100 type bridge
+  ip link set br100 up
+  ip link add vxlan100 type vxlan id 100 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan100 master br100
+  ip link set vxlan100 up
+  ip link set hv1-st1 master br100
+  ip link set hv1-st1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.2
+
+*** VTEP commands on hv2 (10.83.0.2), tenants: research, startup
+  ip link add br200 type bridge
+  ip link set br200 up
+  ip link add vxlan200 type vxlan id 200 local 10.83.0.2 dstport 4789 dev bond0
+  ip link set vxlan200 master br200
+  ip link set vxlan200 up
+  ip link set hv2-rs2 master br200
+  ip link set hv2-rs2 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan200 dst 10.83.0.1
+  ip link add br100 type bridge
+  ip link set br100 up
+  ip link add vxlan100 type vxlan id 100 local 10.83.0.2 dstport 4789 dev bond0
+  ip link set vxlan100 master br100
+  ip link set vxlan100 up
+  ip link set hv2-st2 master br100
+  ip link set hv2-st2 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.1
+
+*** VTEP commands on hv3 (10.83.0.3), tenants: building-systems
+  ip link add br999 type bridge
+  ip link set br999 up
+  ip link add vxlan999 type vxlan id 999 local 10.83.0.3 dstport 4789 dev bond0
+  ip link set vxlan999 master br999
+  ip link set vxlan999 up
+  ip link set hv3-cctv1 master br999
+  ip link set hv3-cctv1 up
+  bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.1
+
+*** Installing nftables ACL (IPv4 + IPv6)
+
+*** Static ACL (nftables IPv4+IPv6) on hv1
+  nft delete table netdev c3_acl 2>/dev/null || true
+  nft add table netdev c3_acl
+  nft add chain netdev c3_acl in_st1 '{ type filter hook ingress device hv1-st1 priority 0; policy drop; }'
+  nft add rule netdev c3_acl in_st1 ether type arp counter accept
+  nft add rule netdev c3_acl in_st1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-solicit counter accept
+  nft add rule netdev c3_acl in_st1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-advert counter accept
+  nft add rule netdev c3_acl in_st1 ip daddr 10.83.99.0/24 counter drop
+  nft add rule netdev c3_acl in_st1 ip6 daddr fd00:4883:99::/64 counter drop
+  nft add rule netdev c3_acl in_st1 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp dport 443 counter accept
+  nft add rule netdev c3_acl in_st1 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp sport 443 tcp flags '&' ack == ack counter accept
+  nft add rule netdev c3_acl in_st1 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp dport 443 counter accept
+  nft add rule netdev c3_acl in_st1 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp sport 443 tcp flags '&' ack == ack counter accept
+  nft add chain netdev c3_acl in_rs1 '{ type filter hook ingress device hv1-rs1 priority 0; policy drop; }'
+  nft add rule netdev c3_acl in_rs1 ether type arp counter accept
+  nft add rule netdev c3_acl in_rs1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-solicit counter accept
+  nft add rule netdev c3_acl in_rs1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-advert counter accept
+  nft add rule netdev c3_acl in_rs1 ip daddr 10.83.99.0/24 counter drop
+  nft add rule netdev c3_acl in_rs1 ip6 daddr fd00:4883:99::/64 counter drop
+  nft add rule netdev c3_acl in_rs1 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp dport 22 counter accept
+  nft add rule netdev c3_acl in_rs1 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp sport 22 tcp flags '&' ack == ack counter accept
+  nft add rule netdev c3_acl in_rs1 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp dport 22 counter accept
+  nft add rule netdev c3_acl in_rs1 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp sport 22 tcp flags '&' ack == ack counter accept
+  nft add chain netdev c3_acl in_cam1 '{ type filter hook ingress device hv1-cam1 priority 0; policy drop; }'
+  nft add rule netdev c3_acl in_cam1 ether type arp counter accept
+  nft add rule netdev c3_acl in_cam1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-solicit counter accept
+  nft add rule netdev c3_acl in_cam1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-advert counter accept
+  nft add rule netdev c3_acl in_cam1 ip saddr 10.83.99.0/24 ip daddr 10.83.99.2 udp dport 514 counter accept
+  nft add rule netdev c3_acl in_cam1 ip saddr 10.83.99.2 ip daddr 10.83.99.0/24 udp sport 514 counter accept
+  nft add rule netdev c3_acl in_cam1 ip6 saddr fd00:4883:99::/64 ip6 daddr fd00:4883:99::2 udp dport 514 counter accept
+  nft add rule netdev c3_acl in_cam1 ip6 saddr fd00:4883:99::2 ip6 daddr fd00:4883:99::/64 udp sport 514 counter accept
+
+*** Static ACL (nftables IPv4+IPv6) on hv2
+  nft delete table netdev c3_acl 2>/dev/null || true
+  nft add table netdev c3_acl
+  nft add chain netdev c3_acl in_st2 '{ type filter hook ingress device hv2-st2 priority 0; policy drop; }'
+  nft add rule netdev c3_acl in_st2 ether type arp counter accept
+  nft add rule netdev c3_acl in_st2 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-solicit counter accept
+  nft add rule netdev c3_acl in_st2 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-advert counter accept
+  nft add rule netdev c3_acl in_st2 ip daddr 10.83.99.0/24 counter drop
+  nft add rule netdev c3_acl in_st2 ip6 daddr fd00:4883:99::/64 counter drop
+  nft add rule netdev c3_acl in_st2 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp dport 443 counter accept
+  nft add rule netdev c3_acl in_st2 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp sport 443 tcp flags '&' ack == ack counter accept
+  nft add rule netdev c3_acl in_st2 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp dport 443 counter accept
+  nft add rule netdev c3_acl in_st2 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp sport 443 tcp flags '&' ack == ack counter accept
+  nft add chain netdev c3_acl in_rs2 '{ type filter hook ingress device hv2-rs2 priority 0; policy drop; }'
+  nft add rule netdev c3_acl in_rs2 ether type arp counter accept
+  nft add rule netdev c3_acl in_rs2 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-solicit counter accept
+  nft add rule netdev c3_acl in_rs2 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-advert counter accept
+  nft add rule netdev c3_acl in_rs2 ip daddr 10.83.99.0/24 counter drop
+  nft add rule netdev c3_acl in_rs2 ip6 daddr fd00:4883:99::/64 counter drop
+  nft add rule netdev c3_acl in_rs2 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp dport 22 counter accept
+  nft add rule netdev c3_acl in_rs2 ip saddr 10.83.10.0/24 ip daddr 10.83.10.0/24 tcp sport 22 tcp flags '&' ack == ack counter accept
+  nft add rule netdev c3_acl in_rs2 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp dport 22 counter accept
+  nft add rule netdev c3_acl in_rs2 ip6 saddr fd00:4883:10::/64 ip6 daddr fd00:4883:10::/64 tcp sport 22 tcp flags '&' ack == ack counter accept
+
+*** Static ACL (nftables IPv4+IPv6) on hv3
+  nft delete table netdev c3_acl 2>/dev/null || true
+  nft add table netdev c3_acl
+  nft add chain netdev c3_acl in_cctv1 '{ type filter hook ingress device hv3-cctv1 priority 0; policy drop; }'
+  nft add rule netdev c3_acl in_cctv1 ether type arp counter accept
+  nft add rule netdev c3_acl in_cctv1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-solicit counter accept
+  nft add rule netdev c3_acl in_cctv1 ip6 nexthdr icmpv6 icmpv6 type nd-neighbor-advert counter accept
+  nft add rule netdev c3_acl in_cctv1 ip saddr 10.83.99.0/24 ip daddr 10.83.99.2 udp dport 514 counter accept
+  nft add rule netdev c3_acl in_cctv1 ip saddr 10.83.99.2 ip daddr 10.83.99.0/24 udp sport 514 counter accept
+  nft add rule netdev c3_acl in_cctv1 ip6 saddr fd00:4883:99::/64 ip6 daddr fd00:4883:99::2 udp dport 514 counter accept
+  nft add rule netdev c3_acl in_cctv1 ip6 saddr fd00:4883:99::2 ip6 daddr fd00:4883:99::/64 udp sport 514 counter accept
+
+Static ACL installation completed in 853.89 ms
+ACL installation time: 853.89 ms
+
+*** Running ACL tests
+
+*** Starting ACL test services
+[PASS] Startup IPv4 TCP 443 allowed (reaches st2 only)
+       verified responder: st2
+[PASS] Startup IPv4 TCP 22 blocked
+       ACL default drop; blocked (timeout)
+[PASS] Startup IPv4 UDP 5004 blocked (no C1 video policy)
+       ACL default drop; blocked (timeout)
+[PASS] Startup IPv4 unsolicited TCP return (sport 443 -> 8080) blocked
+       ACL ACK-flag check; blocked (timeout)
+[PASS] Research IPv4 TCP 22 allowed (reaches rs2 only)
+       verified responder: rs2
+[PASS] Research IPv4 TCP 443 blocked
+       ACL default drop; blocked (timeout)
+[PASS] Research IPv4 UDP 5004 blocked
+       ACL default drop; blocked (timeout)
+[PASS] Building Systems IPv4 UDP 514 allowed (reaches cctv1)
+       verified responder: cctv1
+[PASS] Building Systems IPv4 unsolicited UDP return (cam1:514 -> 9999) blocked
+       collector-scoped UDP rule; blocked (timeout)
+[PASS] Startup to Building Systems IPv4 TCP 443 inaccessible
+       VNI/L3 isolation; blocked (enetunreach)
+[PASS] Startup to Building Systems IPv4 UDP 514 inaccessible
+       VNI/L3 isolation; blocked (enetunreach)
+[PASS] Research to Building Systems IPv4 TCP 22 inaccessible
+       VNI/L3 isolation; blocked (enetunreach)
+[PASS] Research to Building Systems IPv4 UDP 514 inaccessible
+       VNI/L3 isolation; blocked (enetunreach)
+[PASS] Startup to Building Systems IPv4 explicit ACL drop counter
+       mechanism=static deny rule on hv1 (counter 0 -> 1, +1 pkt)
+[PASS] Startup IPv6 TCP 443 allowed (reaches st2 only)
+       verified responder: st2
+[PASS] Startup IPv6 TCP 22 blocked
+       ACL default drop; blocked (timeout)
+[PASS] Startup IPv6 UDP 5004 blocked (no C1 video policy)
+       ACL default drop; blocked (timeout)
+[PASS] Startup IPv6 unsolicited TCP return (sport 443 -> 8080) blocked
+       ACL ACK-flag check; blocked (timeout)
+[PASS] Research IPv6 TCP 22 allowed (reaches rs2 only)
+       verified responder: rs2
+[PASS] Research IPv6 TCP 443 blocked
+       ACL default drop; blocked (timeout)
+[PASS] Research IPv6 UDP 5004 blocked
+       ACL default drop; blocked (timeout)
+[PASS] Building Systems IPv6 UDP 514 allowed (reaches cctv1)
+       verified responder: cctv1
+[PASS] Building Systems IPv6 unsolicited UDP return (cam1:514 -> 9999) blocked
+       collector-scoped UDP rule; blocked (timeout)
+[PASS] Startup to Building Systems IPv6 TCP 443 inaccessible
+       VNI/L3 isolation; blocked (enetunreach)
+[PASS] Startup to Building Systems IPv6 UDP 514 inaccessible
+       VNI/L3 isolation; blocked (enetunreach)
+[PASS] Research to Building Systems IPv6 TCP 22 inaccessible
+       VNI/L3 isolation; blocked (enetunreach)
+[PASS] Research to Building Systems IPv6 UDP 514 inaccessible
+       VNI/L3 isolation; blocked (enetunreach)
+[PASS] Startup to Building Systems IPv6 explicit ACL drop counter
+       mechanism=static deny rule on hv1 (counter 0 -> 1, +1 pkt)
+
+*** Running backup-path failover ACL checks
+[PASS] Backup-path IPv4 ACL continuity during hv1-sw1 cut
+       uplink hv1-sw1 -> hv1-sw2; HTTPS reached st2, UDP5004 stayed blocked, TCP 22 stayed blocked
+[PASS] Backup-path IPv6 ACL continuity during hv1-sw1 cut
+       uplink hv1-sw1 -> hv1-sw2; IPv6 HTTPS reached st2, UDP5004 stayed blocked
+[PASS] Backup-path recovery after hv1-sw1 restored
+       uplink=hv1-sw1; verified responder: st2
+
+*** ACL performance measurements
+Median IPv4 TCP round-trip time: 0.886 ms
+IPv4 TCP throughput: 572.04 Mbps
+Median IPv6 TCP round-trip time: 0.850 ms
+IPv6 TCP throughput: 529.13 Mbps
+
+*** ACL test summary
+Passed: 31/31
+Failed: 0/31
+Errors: 0/31
+
+*** Final Test Result
+Passed: 31/31
+Failed: 0/31
+Errors: 0/31
+
+*** Cleaning up
+*** Stopping 0 controllers
+
+*** Stopping 13 links
+.............
+*** Stopping 2 switches
+sw1 sw2 
+*** Stopping 9 hosts
+hv1 hv2 hv3 st1 st2 rs1 rs2 cam1 cctv1 
+*** Done
+*** C3 stopped

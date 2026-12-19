@@ -4,8 +4,11 @@ and adds C3's policy loading, OVS OpenFlow 1.3 bridges, and cleanup.
 """
 
 from pathlib import Path
+import shlex
+import shutil
 import subprocess
 import sys
+import time
 
 from mininet.net import Mininet
 from mininet.nodelib import LinuxBridge
@@ -27,17 +30,40 @@ ACL_MODES = ("none", "static", "openflow")
 load_yaml = c2_net.load_yaml
 uplink_port = c2_net.uplink_port
 vtep_dev = c2_net.vtep_dev
-run = c2_net.run
 underlay_commands = c2_net.underlay_commands
 
-# All five policies from C1/teras.yaml.
+# All six policies from C1/teras.yaml.
 SELECTED_POLICIES = {
     "allow-startup-https",
+    "allow-startup-video-call",
     "allow-research-ssh",
     "allow-building-sensors",
     "deny-startup-to-building",
     "deny-research-to-building",
 }
+
+
+def checked(node, command):
+    """Run one command inside the node. Keep warnings separate from exit status."""
+    out, err, status = node.pexec(shlex.split(command))
+    if status:
+        raise RuntimeError(
+            f"{node.name} failed (exit {status}): {command}\n{err.strip() or out.strip()}"
+        )
+    return out.strip()
+
+
+def run(node, commands, title):
+    print(f"\n*** {title}")
+    for command in commands:
+        print(f"  {command}")
+        checked(node, command)
+
+
+def udp_reply_pairs(plan, tenant_name, address):
+    """Limit UDP replies to distinct configured endpoints in this tenant."""
+    hosts = [ep[address] for ep in plan["eps"].values() if ep["tenant"] == tenant_name]
+    return [(src, dst) for src in hosts for dst in hosts if src != dst]
 
 
 def make_plan(intent, topo, backup, acl_mode):
@@ -68,19 +94,18 @@ def start_hv_ovs(node, hv):
     directory = f"/tmp/ovs_{hv}"
 
     commands = [
-        f"rm -rf {directory} && mkdir -p {directory}",
         (
             f"ovsdb-tool create {directory}/conf.db "
             "/usr/share/openvswitch/vswitch.ovsschema"
         ),
         (
             f"ovsdb-server --remote=punix:{directory}/db.sock "
-            f"--pidfile={directory}/ovsdb.pid --detach "
+            f"--pidfile={directory}/ovsdb.pid --unixctl={directory}/db.ctl --detach "
             f"{directory}/conf.db"
         ),
         (
             f"ovs-vswitchd unix:{directory}/db.sock "
-            f"--pidfile={directory}/vswitchd.pid --detach"
+            f"--pidfile={directory}/vswitchd.pid --unixctl={directory}/switch.ctl --detach"
         ),
     ]
 
@@ -142,6 +167,19 @@ def build(plan):
     """Build the Mininet network, VXLAN overlay, and dual-stack endpoints."""
     net = Mininet(controller=None, switch=LinuxBridge)
 
+    try:
+        _configure(net, plan)
+        return net
+    except BaseException:
+        # A failed build never returns the network to the caller.
+        try:
+            cleanup_ovs(plan)
+        finally:
+            net.stop()
+        raise
+
+
+def _configure(net, plan):
     switches = {name: net.addSwitch(name) for name in plan["switches"]}
 
     for hv in plan["hvs"]:
@@ -173,7 +211,8 @@ def build(plan):
 
     # Keep IPv6 off until fixed MACs and tenant bridges are configured (matches C2).
     for name in [*plan["hvs"], *plan["eps"]]:
-        net.get(name).cmd(
+        checked(
+            net.get(name),
             "sysctl -qw "
             "net.ipv6.conf.all.disable_ipv6=1 "
             "net.ipv6.conf.default.disable_ipv6=1"
@@ -183,13 +222,11 @@ def build(plan):
     for switch in switches.values():
         for intf in switch.intfList():
             if intf.name != "lo":
-                switch.cmd(f"ip link set {intf.name} mtu {plan['mtu']}")
+                checked(switch, f"ip link set {intf.name} mtu {plan['mtu']}")
 
     for hv, hypervisor in plan["hvs"].items():
         for sw in hypervisor["uplinks"]:
-            net.get(hv).cmd(
-                f"ip link set {uplink_port(hv, sw)} mtu {plan['mtu']}"
-            )
+            checked(net.get(hv), f"ip link set {uplink_port(hv, sw)} mtu {plan['mtu']}")
 
     # Configure underlay on each hypervisor (reusing C2).
     for hv in plan["hvs"]:
@@ -205,22 +242,20 @@ def build(plan):
         hv_port = f"{hv}-{ep}"
         ep_port = f"{ep}-eth0"
 
-        net.get(hv).cmd(
-            f"ip link set {hv_port} mtu {TENANT_MTU}; "
-            f"ethtool -K {hv_port} tx off rx off 2>/dev/null || true"
-        )
-        net.get(ep).cmd(
-            f"ethtool -K {ep_port} tx off rx off 2>/dev/null || true"
-        )
-        net.get(ep).cmd(
-            f"ip link set {ep_port} down; "
-            f"ip link set {ep_port} address {endpoint['mac']} mtu {TENANT_MTU}; "
-            f"ip link set {ep_port} up"
-        )
+        checked(net.get(hv), f"ip link set {hv_port} mtu {TENANT_MTU}")
+        checked(net.get(hv), f"ethtool -K {hv_port} tx off rx off")
+        checked(net.get(ep), f"ethtool -K {ep_port} tx off rx off")
+        checked(net.get(ep), f"ip link set {ep_port} down")
+        checked(net.get(ep), f"ip link set {ep_port} address {endpoint['mac']} mtu {TENANT_MTU}")
+        checked(net.get(ep), f"ip link set {ep_port} up")
 
     # Create tenant bridges and VXLAN tunnels on each hypervisor.
     for hv in plan["hvs"]:
         if plan["acl"] == "openflow":
+            # Never remove a directory belonging to a different run.
+            directory = Path(f"/tmp/ovs_{hv}")
+            directory.mkdir(mode=0o700)
+            plan.setdefault("_ovs_dirs", []).append(str(directory))
             start_hv_ovs(net.get(hv), hv)
 
         hosted_tenants = sorted({
@@ -245,35 +280,44 @@ def build(plan):
         if plan["acl"] != "openflow":
             for tenant_name in hosted_tenants:
                 vni = plan["tenants"][tenant_name]["vni"]
-                net.get(hv).cmd(
-                    f"ip link set br{vni} type bridge mcast_snooping 0; "
-                    f"ip link set br{vni} multicast off"
-                )
+                checked(net.get(hv), f"ip link set br{vni} type bridge mcast_snooping 0")
+                checked(net.get(hv), f"ip link set br{vni} multicast off")
 
-    # Enable IPv6 on endpoints only, reusing C2's exact helper.
     c2_net.enable_ipv6(net, plan)
-    return net
+    # C2's helper uses cmd(), so check the resulting addresses explicitly.
+    for ep, endpoint in plan["eps"].items():
+        addresses = checked(net.get(ep), f"ip -o addr show dev {ep}-eth0").split()
+        for key in ("cidr", "cidr6"):
+            if endpoint[key] not in addresses:
+                raise RuntimeError(f"{ep} missing {endpoint[key]}")
 
 
 def cleanup_ovs(plan):
-    """Stop the private OVS processes created for OpenFlow mode."""
-    if plan["acl"] != "openflow":
-        return
-
-    for hv in plan["hvs"]:
-        directory = f"/tmp/ovs_{hv}"
-        subprocess.run(
-            (
-                f"kill $(cat {directory}/vswitchd.pid "
-                f"{directory}/ovsdb.pid) 2>/dev/null || true"
-            ),
-            shell=True,
-        )
-        subprocess.run(["rm", "-rf", directory], check=False)
-
-    subprocess.run(
-        "rm -f /var/run/openvswitch/hv*.mgmt "
-        "/var/run/openvswitch/hv*.snoop",
-        shell=True,
-        check=False,
-    )
+    """Stop only our own OVS daemons, including after partial startup."""
+    errors = []
+    for path in plan.pop("_ovs_dirs", []):
+        directory = Path(path)
+        for name, control in (("vswitchd", "switch"), ("ovsdb", "db")):
+            pid = directory / f"{name}.pid"
+            if not pid.exists():
+                continue
+            try:
+                subprocess.run(
+                    ["ovs-appctl", "-t", str(directory / f"{control}.ctl"), "exit"],
+                    check=True, timeout=5, capture_output=True,
+                )
+                for _ in range(50):
+                    if not pid.exists():
+                        break
+                    time.sleep(0.05)
+                if pid.exists():
+                    errors.append(f"{name} did not stop in {directory}")
+            except (OSError, subprocess.SubprocessError) as exc:
+                errors.append(str(exc))
+        if not list(directory.glob("*.pid")):
+            try:
+                shutil.rmtree(directory)
+            except OSError as exc:
+                errors.append(str(exc))
+    if errors:
+        raise RuntimeError("OVS cleanup failed: " + ", ".join(errors))

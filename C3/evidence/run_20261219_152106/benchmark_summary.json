@@ -1,0 +1,448 @@
+{
+  "static": {
+    "mode": "static",
+    "rounds_count": 5,
+    "validation_status": "PASS",
+    "backup_mode": "bond",
+    "bond_mode": "n/a",
+    "uplink_cap": "unlimited",
+    "hypervisors": 3,
+    "endpoints": 6,
+    "policies": 5,
+    "install_ms": 846.83,
+    "rtt_ms": 0.833,
+    "throughput_mbps": 569.33,
+    "rtt_v6_ms": 0.85,
+    "throughput_v6_mbps": 535.44,
+    "passed": 31,
+    "failed": 0,
+    "errored": 0,
+    "total": 31,
+    "tests": [
+      {
+        "status": "PASS",
+        "name": "Startup IPv4 TCP 443 allowed (reaches st2 only)"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv4 TCP 22 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv4 UDP 5004 blocked (no C1 video policy)"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv4 unsolicited TCP return (sport 443 -> 8080) blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv4 TCP 22 allowed (reaches rs2 only)"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv4 TCP 443 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv4 UDP 5004 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Building Systems IPv4 UDP 514 allowed (reaches cctv1)"
+      },
+      {
+        "status": "PASS",
+        "name": "Building Systems IPv4 unsolicited UDP return (cam1:514 -> 9999) blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv4 TCP 443 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv4 UDP 514 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Research to Building Systems IPv4 TCP 22 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Research to Building Systems IPv4 UDP 514 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv4 explicit ACL drop counter"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv6 TCP 443 allowed (reaches st2 only)"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv6 TCP 22 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv6 UDP 5004 blocked (no C1 video policy)"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv6 unsolicited TCP return (sport 443 -> 8080) blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv6 TCP 22 allowed (reaches rs2 only)"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv6 TCP 443 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv6 UDP 5004 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Building Systems IPv6 UDP 514 allowed (reaches cctv1)"
+      },
+      {
+        "status": "PASS",
+        "name": "Building Systems IPv6 unsolicited UDP return (cam1:514 -> 9999) blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv6 TCP 443 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv6 UDP 514 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Research to Building Systems IPv6 TCP 22 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Research to Building Systems IPv6 UDP 514 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv6 explicit ACL drop counter"
+      },
+      {
+        "status": "PASS",
+        "name": "Backup-path IPv4 ACL continuity during hv1-sw1 cut"
+      },
+      {
+        "status": "PASS",
+        "name": "Backup-path IPv6 ACL continuity during hv1-sw1 cut"
+      },
+      {
+        "status": "PASS",
+        "name": "Backup-path recovery after hv1-sw1 restored"
+      }
+    ],
+    "rounds": [
+      {
+        "round": 1,
+        "order": "static->openflow",
+        "install_ms": 830.77,
+        "rtt_ms": 0.822,
+        "throughput_mbps": 573.55,
+        "rtt_v6_ms": 0.724,
+        "throughput_v6_mbps": 537.38,
+        "passed": 31,
+        "failed": 0,
+        "errored": 0,
+        "total": 31,
+        "exit_code": 0,
+        "log_file": "round_01_static.log"
+      },
+      {
+        "round": 2,
+        "order": "openflow->static",
+        "install_ms": 804.46,
+        "rtt_ms": 0.841,
+        "throughput_mbps": 569.33,
+        "rtt_v6_ms": 2.701,
+        "throughput_v6_mbps": 535.44,
+        "passed": 31,
+        "failed": 0,
+        "errored": 0,
+        "total": 31,
+        "exit_code": 0,
+        "log_file": "round_02_static.log"
+      },
+      {
+        "round": 3,
+        "order": "static->openflow",
+        "install_ms": 853.89,
+        "rtt_ms": 0.886,
+        "throughput_mbps": 572.04,
+        "rtt_v6_ms": 0.85,
+        "throughput_v6_mbps": 529.13,
+        "passed": 31,
+        "failed": 0,
+        "errored": 0,
+        "total": 31,
+        "exit_code": 0,
+        "log_file": "round_03_static.log"
+      },
+      {
+        "round": 4,
+        "order": "openflow->static",
+        "install_ms": 978.55,
+        "rtt_ms": 0.801,
+        "throughput_mbps": 568.71,
+        "rtt_v6_ms": 0.933,
+        "throughput_v6_mbps": 552.16,
+        "passed": 31,
+        "failed": 0,
+        "errored": 0,
+        "total": 31,
+        "exit_code": 0,
+        "log_file": "round_04_static.log"
+      },
+      {
+        "round": 5,
+        "order": "static->openflow",
+        "install_ms": 846.83,
+        "rtt_ms": 0.833,
+        "throughput_mbps": 559.97,
+        "rtt_v6_ms": 0.755,
+        "throughput_v6_mbps": 523.63,
+        "passed": 31,
+        "failed": 0,
+        "errored": 0,
+        "total": 31,
+        "exit_code": 0,
+        "log_file": "round_05_static.log"
+      }
+    ]
+  },
+  "openflow": {
+    "mode": "openflow",
+    "rounds_count": 5,
+    "validation_status": "PASS",
+    "backup_mode": "bond",
+    "bond_mode": "n/a",
+    "uplink_cap": "unlimited",
+    "hypervisors": 3,
+    "endpoints": 6,
+    "policies": 5,
+    "install_ms": 3124.57,
+    "rtt_ms": 4.126,
+    "throughput_mbps": 249.41,
+    "rtt_v6_ms": 3.538,
+    "throughput_v6_mbps": 239.74,
+    "passed": 31,
+    "failed": 0,
+    "errored": 0,
+    "total": 31,
+    "tests": [
+      {
+        "status": "PASS",
+        "name": "Startup IPv4 TCP 443 allowed (reaches st2 only)"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv4 TCP 22 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv4 UDP 5004 blocked (no C1 video policy)"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv4 unsolicited TCP return (sport 443 -> 8080) blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv4 TCP 22 allowed (reaches rs2 only)"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv4 TCP 443 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv4 UDP 5004 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Building Systems IPv4 UDP 514 allowed (reaches cctv1)"
+      },
+      {
+        "status": "PASS",
+        "name": "Building Systems IPv4 unsolicited UDP return (cam1:514 -> 9999) blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv4 TCP 443 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv4 UDP 514 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Research to Building Systems IPv4 TCP 22 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Research to Building Systems IPv4 UDP 514 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv4 explicit ACL drop counter"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv6 TCP 443 allowed (reaches st2 only)"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv6 TCP 22 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv6 UDP 5004 blocked (no C1 video policy)"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup IPv6 unsolicited TCP return (sport 443 -> 8080) blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv6 TCP 22 allowed (reaches rs2 only)"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv6 TCP 443 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Research IPv6 UDP 5004 blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Building Systems IPv6 UDP 514 allowed (reaches cctv1)"
+      },
+      {
+        "status": "PASS",
+        "name": "Building Systems IPv6 unsolicited UDP return (cam1:514 -> 9999) blocked"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv6 TCP 443 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv6 UDP 514 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Research to Building Systems IPv6 TCP 22 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Research to Building Systems IPv6 UDP 514 inaccessible"
+      },
+      {
+        "status": "PASS",
+        "name": "Startup to Building Systems IPv6 explicit ACL drop counter"
+      },
+      {
+        "status": "PASS",
+        "name": "Backup-path IPv4 ACL continuity during hv1-sw1 cut"
+      },
+      {
+        "status": "PASS",
+        "name": "Backup-path IPv6 ACL continuity during hv1-sw1 cut"
+      },
+      {
+        "status": "PASS",
+        "name": "Backup-path recovery after hv1-sw1 restored"
+      }
+    ],
+    "rounds": [
+      {
+        "round": 1,
+        "order": "static->openflow",
+        "install_ms": 3136.59,
+        "rtt_ms": 4.252,
+        "throughput_mbps": 256.78,
+        "rtt_v6_ms": 3.538,
+        "throughput_v6_mbps": 241.88,
+        "passed": 31,
+        "failed": 0,
+        "errored": 0,
+        "total": 31,
+        "exit_code": 0,
+        "log_file": "round_01_openflow.log"
+      },
+      {
+        "round": 2,
+        "order": "openflow->static",
+        "install_ms": 3124.57,
+        "rtt_ms": 3.764,
+        "throughput_mbps": 250.32,
+        "rtt_v6_ms": 3.256,
+        "throughput_v6_mbps": 239.74,
+        "passed": 31,
+        "failed": 0,
+        "errored": 0,
+        "total": 31,
+        "exit_code": 0,
+        "log_file": "round_02_openflow.log"
+      },
+      {
+        "round": 3,
+        "order": "static->openflow",
+        "install_ms": 3082.73,
+        "rtt_ms": 4.126,
+        "throughput_mbps": 249.41,
+        "rtt_v6_ms": 3.544,
+        "throughput_v6_mbps": 238.91,
+        "passed": 31,
+        "failed": 0,
+        "errored": 0,
+        "total": 31,
+        "exit_code": 0,
+        "log_file": "round_03_openflow.log"
+      },
+      {
+        "round": 4,
+        "order": "openflow->static",
+        "install_ms": 3162.82,
+        "rtt_ms": 4.38,
+        "throughput_mbps": 239.07,
+        "rtt_v6_ms": 3.976,
+        "throughput_v6_mbps": 242.44,
+        "passed": 31,
+        "failed": 0,
+        "errored": 0,
+        "total": 31,
+        "exit_code": 0,
+        "log_file": "round_04_openflow.log"
+      },
+      {
+        "round": 5,
+        "order": "static->openflow",
+        "install_ms": 3118.62,
+        "rtt_ms": 4.019,
+        "throughput_mbps": 241.72,
+        "rtt_v6_ms": 3.275,
+        "throughput_v6_mbps": 229.77,
+        "passed": 31,
+        "failed": 0,
+        "errored": 0,
+        "total": 31,
+        "exit_code": 0,
+        "log_file": "round_05_openflow.log"
+      }
+    ]
+  }
+}

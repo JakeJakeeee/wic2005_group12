@@ -1,15 +1,16 @@
 """
 C3 Static ACL implementation using nftables (IPv4 + IPv6).
 
-Applies the five selected C1 policies to endpoint-facing
+Applies the six selected C1 policies to endpoint-facing
 interfaces on every hypervisor.
 
 Rules (enforced for both IPv4 and IPv6):
 1. Startup -> Startup: TCP destination port 443 permitted.
-2. Research -> Research: TCP destination port 22 permitted.
-3. Building Systems -> Building Systems: UDP destination port 514 permitted.
-4. Startup -> Building Systems: all IPv4 and IPv6 traffic denied.
-5. Research -> Building Systems: all IPv4 and IPv6 traffic denied.
+2. Startup -> Startup: UDP destination port 5004 permitted (video call).
+3. Research -> Research: TCP destination port 22 permitted.
+4. Building Systems -> Building Systems: UDP destination port 514 permitted.
+5. Startup -> Building Systems: all IPv4 and IPv6 traffic denied.
+6. Research -> Building Systems: all IPv4 and IPv6 traffic denied.
 
 ARP and ICMPv6 Neighbor Discovery (NS/NA) are permitted.
 All other traffic is denied by default (chain policy drop).
@@ -17,31 +18,7 @@ All other traffic is denied by default (chain policy drop).
 
 import time
 
-
-REQUIRED_POLICIES = {
-    "allow-startup-https",
-    "allow-research-ssh",
-    "allow-building-sensors",
-    "deny-startup-to-building",
-    "deny-research-to-building",
-}
-
-
-def _execute(node, commands, title):
-    """Execute nftables commands on one hypervisor."""
-    print(f"\n*** {title}")
-
-    for command in commands:
-        print(f"  {command}")
-        output = node.cmd(command).strip()
-
-        if output:
-            print(f"      {output}")
-
-        if "Error:" in output or "syntax error" in output.lower():
-            raise RuntimeError(
-                f"nftables command failed on {node.name}: {command}\n{output}"
-            )
+from C3.network_builder import SELECTED_POLICIES, checked, run, udp_reply_pairs
 
 
 def _build_endpoint_rules(ep, endpoint, plan):
@@ -123,31 +100,32 @@ def _build_endpoint_rules(ep, endpoint, plan):
         dest_v6 = dest_tenant.get("ipv6-subnet")
         port = int(port)
 
-        # IPv4 forward and return traffic.
-        commands.append(
-            f"nft add rule netdev c3_acl {chain} "
-            f"ip saddr {source_v4} ip daddr {dest_v4} "
-            f"{protocol} dport {port} counter accept"
-        )
-        commands.append(
-            f"nft add rule netdev c3_acl {chain} "
-            f"ip saddr {dest_v4} ip daddr {source_v4} "
-            f"{protocol} sport {port} counter accept"
-        )
-
-        # IPv6 forward and return traffic.
-        if source_v6 and dest_v6:
+        for family, key, src, dst in (
+            ("ip", "ip", source_v4, dest_v4),
+            ("ip6", "ipv6", source_v6, dest_v6),
+        ):
+            if not src or not dst:
+                continue
+            rule = f"nft add rule netdev c3_acl {chain} {family}"
             commands.append(
-                f"nft add rule netdev c3_acl {chain} "
-                f"ip6 saddr {source_v6} ip6 daddr {dest_v6} "
-                f"{protocol} dport {port} counter accept"
+                f"{rule} saddr {src} {family} daddr {dst} {protocol} dport {port} counter accept"
             )
-            commands.append(
-                f"nft add rule netdev c3_acl {chain} "
-                f"ip6 saddr {dest_v6} ip6 daddr {source_v6} "
-                f"{protocol} sport {port} counter accept"
-            )
+            if protocol == "tcp":
+                # A reply must carry ACK, including the initial SYN-ACK.
+                commands.append(
+                    f"{rule} saddr {dst} {family} daddr {src} tcp sport {port} "
+                    "tcp flags & ack == ack counter accept"
+                )
+            else:
+                for sender, client in udp_reply_pairs(plan, tenant_name, key):
+                    if sender == endpoint[key]:
+                        commands.append(
+                            f"{rule} saddr {sender} {family} daddr {client} udp sport {port} "
+                            "udp dport >= 32768 counter accept"
+                        )
 
+    # A visible counter lets denied-port tests confirm an actual ACL drop.
+    commands.append(f"nft add rule netdev c3_acl {chain} counter drop")
     return commands
 
 
@@ -158,7 +136,7 @@ def apply_acl_static(net, plan):
     Returns ACL installation time in milliseconds.
     """
     actual_policies = {policy["name"] for policy in plan["policies"]}
-    missing = REQUIRED_POLICIES - actual_policies
+    missing = SELECTED_POLICIES - actual_policies
 
     if missing:
         raise ValueError(
@@ -172,10 +150,10 @@ def apply_acl_static(net, plan):
     for hv in plan["hvs"]:
         node = net.get(hv)
 
-        commands = [
-            "nft delete table netdev c3_acl 2>/dev/null || true",
-            "nft add table netdev c3_acl",
-        ]
+        commands = []
+        if "table netdev c3_acl" in checked(node, "nft list tables").splitlines():
+            commands.append("nft delete table netdev c3_acl")
+        commands.append("nft add table netdev c3_acl")
 
         for ep, endpoint in plan["eps"].items():
             if endpoint["hv"] != hv:
@@ -183,7 +161,7 @@ def apply_acl_static(net, plan):
 
             commands.extend(_build_endpoint_rules(ep, endpoint, plan))
 
-        _execute(node, commands, f"Static ACL (nftables IPv4+IPv6) on {hv}")
+        run(node, commands, f"Static ACL (nftables IPv4+IPv6) on {hv}")
 
     elapsed_ms = (time.perf_counter() - start_time) * 1000
     print(f"\nStatic ACL installation completed in {elapsed_ms:.2f} ms")
