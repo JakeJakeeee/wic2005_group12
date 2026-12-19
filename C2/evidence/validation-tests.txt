@@ -5,19 +5,34 @@
 [PASS] C2/topology.yaml is valid (with C1/teras.yaml).
 
 3. Checking invalid topologies (each must be rejected)
+[REJECTED] C2/tests/bad-active-backup.yaml failed YANG validation:
+libyang err : bond-mode must be balance-tlb: active-backup leaves the second uplink idle (curveball, ADR C2-03). (Data location "/c2-topology:topology/underlay".)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpxd6k8sl7.json".
+[OK] C2/tests/bad-active-backup.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-bond-mode-missing.yaml failed YANG validation:
+libyang err : bond-mode must be balance-tlb: active-backup leaves the second uplink idle (curveball, ADR C2-03). (Data location "/c2-topology:topology/underlay".)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmphmyys3x6.json".
+[OK] C2/tests/bad-bond-mode-missing.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-calls-not-priority.yaml failed YANG validation:
+libyang err : The start-up's calls (UDP 5004) must be in priority-traffic, or uploads can squeeze them (curveball, ADR C2-03). (Data location "/c2-topology:topology/underlay".)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmp7xwk5sum.json".
+[OK] C2/tests/bad-calls-not-priority.yaml was correctly rejected.
+
 [REJECTED] C2/tests/bad-duplicate-ip-in-tenant.yaml failed YANG validation:
 libyang err : Unique data leaf(s) "tenant ip" not satisfied in "/c2-topology:topology/endpoint[name='st2']" and "/c2-topology:topology/endpoint[name='st1']". (Data location "/c2-topology:topology/endpoint[name='st1']".)
-YANGLINT[E]: Failed to parse input data file "/tmp/tmpvwdh793e.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpj1_eb8mf.json".
 [OK] C2/tests/bad-duplicate-ip-in-tenant.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-duplicate-ipv6-in-tenant.yaml failed YANG validation:
 libyang err : Unique data leaf(s) "tenant ipv6" not satisfied in "/c2-topology:topology/endpoint[name='st2']" and "/c2-topology:topology/endpoint[name='st1']". (Data location "/c2-topology:topology/endpoint[name='st1']".)
-YANGLINT[E]: Failed to parse input data file "/tmp/tmpxvx888mi.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmptpqilsmk.json".
 [OK] C2/tests/bad-duplicate-ipv6-in-tenant.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-duplicate-vtep-ip.yaml failed YANG validation:
 libyang err : Unique data leaf(s) "underlay-ip" not satisfied in "/c2-topology:topology/hypervisor[name='hv2']" and "/c2-topology:topology/hypervisor[name='hv1']". (Data location "/c2-topology:topology/hypervisor[name='hv1']".)
-YANGLINT[E]: Failed to parse input data file "/tmp/tmpz8upcsav.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmp5y2cfqsi.json".
 [OK] C2/tests/bad-duplicate-vtep-ip.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-ip-outside-subnet.yaml failed address checks:
@@ -26,7 +41,7 @@ YANGLINT[E]: Failed to parse input data file "/tmp/tmpz8upcsav.json".
 
 [REJECTED] C2/tests/bad-ipv6-outside-block.yaml failed YANG validation:
 libyang err : Unsatisfied pattern - "fd00:1234::2" does not conform to "fd00:4883:.*". (Data location "/c2-topology:topology/endpoint[name='cctv1']/ipv6", line number 1.)
-YANGLINT[E]: Failed to parse input data file "/tmp/tmp8uu_kjvb.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmp7wd2bvc4.json".
 [OK] C2/tests/bad-ipv6-outside-block.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-ipv6-outside-subnet.yaml failed address checks:
@@ -35,31 +50,46 @@ YANGLINT[E]: Failed to parse input data file "/tmp/tmp8uu_kjvb.json".
 
 [REJECTED] C2/tests/bad-low-mtu.yaml failed YANG validation:
 libyang err : Underlay MTU must be at least 1550 (1500 tenant MTU + 50 VXLAN overhead). (Data location "/c2-topology:topology/underlay/mtu", line number 1.)
-YANGLINT[E]: Failed to parse input data file "/tmp/tmpk9q0_jwv.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmp5pz53th2.json".
 [OK] C2/tests/bad-low-mtu.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-priority-unknown-tenant.yaml failed YANG validation:
+libyang err : Invalid leafref value "ghost-tenant" - no target instance "/th:teras-hub/th:tenant/th:name" with the same value. (Data location "/c2-topology:topology/underlay/priority-traffic[name='startup-calls']/tenant".)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpq0q4c6sv.json".
+[OK] C2/tests/bad-priority-unknown-tenant.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-priority-without-speed.yaml failed YANG validation:
+libyang err : priority-traffic needs uplink-mbps: priority only works on a limited uplink. (Data location "/c2-topology:topology/underlay/priority-traffic[name='startup-calls']".)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmp12v3z_os.json".
+[OK] C2/tests/bad-priority-without-speed.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-single-uplink.yaml failed YANG validation:
 libyang err : Too few "uplink" instances. (Schema location "/c2-topology:topology/hypervisor/uplink".)
-YANGLINT[E]: Failed to parse input data file "/tmp/tmpjdxkxpmu.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpn6g85qdg.json".
 [OK] C2/tests/bad-single-uplink.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-unknown-hypervisor.yaml failed YANG validation:
 libyang err : Invalid leafref value "hv9" - no target instance "../../hypervisor/name" with the same value. (Data location "/c2-topology:topology/endpoint[name='st1']/hypervisor".)
-YANGLINT[E]: Failed to parse input data file "/tmp/tmpqpky5_po.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpp1dwxnii.json".
 [OK] C2/tests/bad-unknown-hypervisor.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-unknown-switch.yaml failed YANG validation:
 libyang err : Invalid leafref value "sw9" - no target instance "../../underlay/switch/name" with the same value. (Data location "/c2-topology:topology/hypervisor[name='hv1']/uplink[.='sw9']".)
-YANGLINT[E]: Failed to parse input data file "/tmp/tmpvlftowzd.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmpaxfzwpgw.json".
 [OK] C2/tests/bad-unknown-switch.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-unknown-tenant.yaml failed YANG validation:
 libyang err : Invalid leafref value "ghost-tenant" - no target instance "/th:teras-hub/th:tenant/th:name" with the same value. (Data location "/c2-topology:topology/endpoint[name='st1']/tenant".)
-YANGLINT[E]: Failed to parse input data file "/tmp/tmp_ja6exr6.json".
+YANGLINT[E]: Failed to parse input data file "/tmp/tmp1p3sokkl.json".
 [OK] C2/tests/bad-unknown-tenant.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-uplink-speed-zero.yaml failed YANG validation:
+libyang err : Unsatisfied range - value "0" is out of the allowed range. (Data location "/c2-topology:topology/underlay/uplink-mbps", line number 1.)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmppwmalk0t.json".
+[OK] C2/tests/bad-uplink-speed-zero.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-vtep-outside-underlay.yaml failed address checks:
   - hv3: underlay-ip 10.83.5.3 is not in 10.83.0.0/24
 [OK] C2/tests/bad-vtep-outside-underlay.yaml was correctly rejected.
 
-=== Summary: 14 passed, 0 failed ===
+=== Summary: 20 passed, 0 failed ===
