@@ -16,7 +16,7 @@ parts:
   - id: c2
     name: Underlay and tenants
     owner: kqkq2004
-    summary: "Isolation 9/9 · failover with bond: 0/80 pings lost"
+    summary: "Isolation 16/16 · bond failover 0/80 lost · curveball: both uplinks used, 8 uploads 91 → 180 Mbit/s"
     ready: true
   - id: c3
     name: One job, two ways
