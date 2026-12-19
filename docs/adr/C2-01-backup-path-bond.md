@@ -5,6 +5,8 @@
 - **Part:** C2
 - **Owner:** Chiong Ke Qian
 
+- **Updated by:** ADR C2-03 (2026-12-20): the bond stays, but its mode is now `balance-tlb`, so both uplinks carry traffic. The `primary` setting below applies to active-backup only.
+
 ## 1. What We Had to Decide and Why It Matters to Teras Hub
 Each hypervisor (`hv1` on 1F, `hv2` on 2F, `hv3` in the server room) has one cable to `sw1` and one to `sw2`. Two cables are not yet a backup path: something must move the traffic when one of them dies, and it must work on both ends of a conversation. Otherwise one pulled cable cuts off a tenant or the CCTV until someone fixes it by hand, and Teras Hub's only network engineer is leaving.
 
