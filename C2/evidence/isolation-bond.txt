@@ -105,12 +105,12 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1
 [PASS] T5 st1's ARP entry for 10.83.10.2 is st2's MAC  (10.83.10.2 dev st1-eth0 lladdr 02:00:00:64:00:02 REACHABLE)
 [PASS] T6 st1 with a fake building IP cannot reach cam1/cctv1
 [PASS] T7 rs1 with a fake building IP cannot reach cam1/cctv1
-[PASS] T8 rs1 -> 10.83.10.2 reaches rs2 only, st1 and st2 see nothing from rs1  (rs2 saw 7, st1 saw 0, st2 saw 0)
+[PASS] T8 rs1 -> 10.83.10.2 reaches rs2 only, st1 and st2 see nothing from rs1  (rs2 saw 6, st1 saw 0, st2 saw 0)
     underlay capture on bond0:
       tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
       listening on bond0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
-      19:30:06.275007 IP 10.83.0.1.42987 > 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
-      IP 10.83.10.1 > 10.83.10.2: ICMP echo request, id 6513, seq 1, length 64
+      14:10:16.931452 IP 10.83.0.1.36498 > 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.1 > 10.83.10.2: ICMP echo request, id 441, seq 1, length 64
       1 packet captured
       1 packet received by filter
       0 packets dropped by kernel

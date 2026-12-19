@@ -99,39 +99,39 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1
 === C2 demo: prove st1 -> st2 really goes through VXLAN ===
 === 1. st1 -> st2 works (startup, hv1 -> hv2) ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
-64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.363 ms
-64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.167 ms
+64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.239 ms
+64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.146 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1010ms
-rtt min/avg/max/mdev = 0.167/0.265/0.363/0.098 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1021ms
+rtt min/avg/max/mdev = 0.146/0.192/0.239/0.046 ms
 === 2. hv1's VTEP table: st2's MAC (02:00:00:64:00:02) is sent to hv2 (10.83.0.2) ===
 02:00:00:64:00:02 master br100 
-a2:41:fc:4e:6d:6b master br100 
-f2:12:d7:bd:33:11 vlan 1 master br100 permanent
-f2:12:d7:bd:33:11 master br100 permanent
+1a:1e:c6:ac:dc:f6 master br100 
+62:71:b0:d8:3a:b7 vlan 1 master br100 permanent
+62:71:b0:d8:3a:b7 master br100 permanent
 02:00:00:64:00:02 dst 10.83.0.2 self 
-a2:41:fc:4e:6d:6b dst 10.83.0.2 self 
+1a:1e:c6:ac:dc:f6 dst 10.83.0.2 self 
 00:00:00:00:00:00 dst 10.83.0.2 self permanent
 === 3. Turn OFF hv1's startup VTEP (vxlan100) -> st1 can no longer reach st2 ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 0 received, 100% packet loss, time 1003ms
+2 packets transmitted, 0 received, 100% packet loss, time 1007ms
 
 === 4. research uses its own VTEP (vxlan200), so rs1 -> rs2 still works ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
-64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.332 ms
-64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.127 ms
+64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.346 ms
+64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.106 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1026ms
-rtt min/avg/max/mdev = 0.127/0.229/0.332/0.102 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1006ms
+rtt min/avg/max/mdev = 0.106/0.226/0.346/0.120 ms
 === 5. Turn vxlan100 back ON -> st1 reaches st2 again ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
-64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.146 ms
-64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.122 ms
+64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.112 ms
+64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.145 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1028ms
-rtt min/avg/max/mdev = 0.122/0.134/0.146/0.012 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1008ms
+rtt min/avg/max/mdev = 0.112/0.128/0.145/0.016 ms
