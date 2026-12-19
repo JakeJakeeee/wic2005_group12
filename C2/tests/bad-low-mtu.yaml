@@ -5,7 +5,12 @@ underlay:
   network: 10.83.0.0/24
   mtu: 1500            # >= 1550 so VXLAN (+50 bytes) never needs fragmenting
   uplink-mbps: 100     # each uplink is a 100 Mbit/s link, so a busy uplink really fills up
-  bond-mode: active-backup   # one uplink carries everything, the other waits for a failure
+  bond-mode: balance-tlb     # both uplinks send; if one fails, the other carries everything (ADR C2-03)
+  priority-traffic:          # traffic that goes first when an uplink is busy
+    - name: startup-calls
+      tenant: startup
+      protocol: udp
+      port: 5004
   switch:              # two switches, so every hypervisor has a backup path
     - name: sw1
     - name: sw2
