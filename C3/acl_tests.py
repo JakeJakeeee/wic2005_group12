@@ -179,8 +179,17 @@ def check(results, name, ok, detail=""):
         print(f"       {detail}")
 
 
-def start_services(host, tcp_ports=(), udp_ports=()):
+def start_services(host, tcp_ports=(), udp_ports=(), udp_port=None):
     """Start dual-stack TCP and UDP services inside a Mininet host."""
+    if isinstance(tcp_ports, int):
+        tcp_ports = (tcp_ports,)
+    if udp_port is not None:
+        udp_ports = (udp_port,)
+    elif isinstance(udp_ports, int):
+        udp_ports = (udp_ports,)
+    elif udp_ports is None:
+        udp_ports = ()
+
     t_ports = ",".join(str(p) for p in tcp_ports)
     u_ports = ",".join(str(p) for p in udp_ports)
 
