@@ -1,0 +1,15 @@
+== Someone sets bond-mode back to active-backup in C2/topology.yaml ==
+8:  bond-mode: active-backup    # both uplinks send; if one fails, the other carries everything (ADR C2-03)
+
+== 1. Validation ==
+[REJECTED] C2/topology.yaml failed YANG validation:
+libyang err : bond-mode must be balance-tlb: active-backup leaves the second uplink idle (curveball, ADR C2-03). (Data location "/c2-topology:topology/underlay".)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmp50vasqil.json".
+exit code 1
+
+== 2. Building the network ==
+[REJECTED] C2/topology.yaml failed YANG validation:
+libyang err : bond-mode must be balance-tlb: active-backup leaves the second uplink idle (curveball, ADR C2-03). (Data location "/c2-topology:topology/underlay".)
+YANGLINT[E]: Failed to parse input data file "/tmp/tmptmcnyhbf.json".
+Validation failed: nothing was built.
+exit code 1
