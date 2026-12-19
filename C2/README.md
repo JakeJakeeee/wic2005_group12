@@ -39,11 +39,12 @@ All commands run from the repo root, inside the course container.
 - `gate.txt`: two wrong topologies are stopped by the gate and nothing is built.
 - `isolation-bond.txt`: 16 isolation tests pass: T1-T9 over IPv4, and T10-T16 the same checks over IPv6. The same IPv4 10.83.10.2 and the same IPv6 fd00:4883:10::2 reach st2 only, never rs2; a tenant with a faked building IPv4 or IPv6 still cannot reach cam1 or cctv1.
 - `vxlan-demo.txt`: switching hv1's VTEP off cuts st1 from st2, while research keeps working.
-- `failover-bond.txt` and `failover-static.txt`: one cable pulled on each side. The bond lost at most 1 of 80 pings (about 100 ms, its link check interval); static routes lost every ping until the cable was repaired.
+- `failover-bond.txt` and `failover-static.txt`: one cable pulled on each side. The bond lost at most 1 of 80 pings (about 100 ms, its link check interval); static routes lost every ping until the cable was repaired. With balance-tlb, after each repair 64 small flows must also be answered, so both uplinks really work again.
 - `mtu-bond.txt`: with the switch ports at 1500, small pings still work but full-size packets are silently dropped (MTU black hole).
 - `isolation.txt` and `mtu.txt`: the same tests on the first build with one switch, kept as history.
 - `history/`: snapshots kept with `--keep`: `design-review` (IPv4 only), `dual-stack` (after IPv6 was added), `before-curveball` (100 Mbit/s uplinks, still active-backup) and `after-curveball` (balance-tlb and call priority).
 - `curveball-check-catches-active-backup.txt`: `bond-mode` set back to `active-backup` is rejected and nothing is built (curveball Step 5).
+- `failover-check-catches-primary.txt`: the old bond `primary` setting is put back for one run (`C2/tests/demo_primary_bug.py`); after a cable repair only 27/64 flows are answered and `--failover` fails.
 - Curveball before/after measurements: `curveball/evidence/baseline/`, `curveball/evidence/improved/`, and `curveball/evidence/improved-primary-bug/` (the run that showed the bond lost its load sharing after a cable repair). The numbers are in ADR C2-03.
 
 ## Decisions
@@ -66,11 +67,11 @@ The start-up wanted faster uploads without choppy calls, even when a link fails.
 
 **The problem was invisible until we modelled the real constraint.** With Mininet's default 10 Gbit/s links nothing ever filled up, so a second uplink could not show any gain. Limiting each uplink to 100 Mbit/s made the idle link measurable. A test only proves a fix if it recreates the limit the users hit.
 
-**My own fix had a bug, and only the repeated cable-cut test found it.** The `primary` setting came from ADR C2-01, where it was right for active-backup. In balance-tlb it made the bond move back to `sw1` after a repair and stop using `sw2`, so the speed-up was lost after the first cable cut. Our own `--failover` test still passed, because it only checks that pings get through, not that both uplinks send again. I learned two things: test the recovery, not only the failure; and when a mode changes, recheck every setting that the old mode needed.
+**My own fix had a bug, and only the repeated cable-cut test found it.** The `primary` setting came from ADR C2-01, where it was right for active-backup. In balance-tlb it made the bond move back to `sw1` after a repair, and afterwards many flows no longer got through even though both uplinks still sent, so the speed-up was lost after the first cable cut. Our own `--failover` test still passed, because it only checked that pings get through. I then extended it: after each repair it sends 64 small flows and needs them answered. With the old setting put back it now fails (27/64), and without it it passes (64/64). My first version only counted packets sent and still missed the bug, because a flow can be sent and never arrive. I learned two things: test the recovery, not only the failure; and when a mode changes, recheck every setting that the old mode needed.
 
 **Not every number improved, and we said so.** Call loss stayed at about 0.5 to 1%. Instead of hiding it, we checked where it happened: single packets spread over the whole upload, `TX dropped 0` on the uplinks, and the call already in the priority class. This points to the emulator sharing a few CPU cores, not to the network design.
 
-**What I would do differently.** Measure a call with no uploads at all, as a control, from the start; it would separate emulator noise from congestion. And extend `--failover` so it also checks that both uplinks carry traffic after a repair, so the primary bug would be caught by C2's own tests, not only by the experiment.
+**What I would do differently.** Measure a call with no uploads at all, as a control, from the start; it would separate emulator noise from congestion.
 
 **The cost of the check.** Because YANG now rejects `active-backup`, the baseline cannot be rerun on `main`; it needs commit `c7d03ea`. We accepted this, because a check that can be switched off would not stop the problem coming back.
 
