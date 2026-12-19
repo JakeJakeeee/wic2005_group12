@@ -28,6 +28,8 @@ MISTAKES = [
      "ipv6: fd00:4883:10::2", "ipv6: fd00:4883:10::1"),
     ("bad-ipv6-outside-block.yaml",       # cctv1's IPv6 is outside the group block fd00:4883::/32
      "ipv6: fd00:4883:99::2", "ipv6: fd00:1234::2"),
+    ("bad-uplink-speed-zero.yaml",        # an uplink of 0 Mbit/s cannot carry anything
+     "uplink-mbps: 100", "uplink-mbps: 0"),
 
     # caught by Python checks
     ("bad-ip-outside-subnet.yaml",        # cam1 uses a tenant IP, not a building one

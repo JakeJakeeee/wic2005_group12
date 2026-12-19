@@ -16,6 +16,11 @@ module c2-topology {
     "C2 topology: underlay switches, hypervisors (VTEPs) and where each
      tenant endpoint is attached.";
   
+  revision "2026-12-19" {
+    description
+      "Curveball: uplink speed, bond mode, and priority traffic on the uplinks.";
+  }
+
   revision "2026-12-15" {
     description
       "Add an IPv6 address to every endpoint (dual-stack overlay).";
@@ -68,6 +73,70 @@ module c2-topology {
         }
         default 9000;
         description "Underlay MTU.";
+      }
+      
+      leaf uplink-mbps {
+        type uint32 {
+          range "1..100000";
+        }
+        units "Mbit/s";
+        description
+          "Speed of each hypervisor uplink. The build limits every uplink to
+           this rate, like a real link. Leave it out for no limit.";
+      }
+
+      leaf bond-mode {
+        type enumeration {
+          enum active-backup {
+            description "One uplink carries everything; the other waits for a failure.";
+          }
+          enum balance-tlb {
+            description
+              "Both uplinks send. Flows are spread by a hash of IP addresses and
+               ports. If one uplink fails, the other carries everything.";
+          }
+        }
+        default active-backup;
+        description "How a hypervisor uses its two uplinks (bond backup only).";
+      }
+
+      list priority-traffic {
+        key "name";
+        must "../uplink-mbps" {
+          error-message "priority-traffic needs uplink-mbps: priority only works on a limited uplink.";
+        }
+        description
+          "Traffic that goes first when an uplink is busy, e.g. a tenant's calls.";
+
+        leaf name {
+          type string {
+            length "1..32";
+          }
+          description "Name, exp: startup-calls.";
+        }
+
+        leaf tenant {
+          type leafref {
+            path "/th:teras-hub/th:tenant/th:name";   // must be a tenant in C1/teras.yaml
+          }
+          mandatory true;
+          description "Only this tenant's traffic (its VNI) gets priority.";
+        }
+
+        leaf protocol {
+          type enumeration {
+            enum udp;
+            enum tcp;
+          }
+          default udp;
+          description "Transport protocol of the traffic.";
+        }
+
+        leaf port {
+          type inet:port-number;
+          mandatory true;
+          description "Port of the traffic, as source or destination.";
+        }
       }
 
       list switch {
