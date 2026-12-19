@@ -132,8 +132,11 @@ def underlay_commands(plan, hv):
             port = uplink_port(hv, sw)
             cmds.append(f"ip link set {port} down")           # must be down to join a bond
             cmds.append(f"ip link set {port} master bond0")
-        # prefer the first switch; go back to it when it recovers
-        cmds.append(f"ip link set bond0 type bond primary {uplink_port(hv, h['uplinks'][0])}")
+        if plan["bond_mode"] == "active-backup":
+            # active-backup: prefer the first switch; go back to it when it recovers
+            cmds.append(f"ip link set bond0 type bond primary {uplink_port(hv, h['uplinks'][0])}")
+        # balance-tlb: no primary. With a primary, the bond switches back to sw1 after a
+        # repair and marks sw2 inactive, so sw2 stops sending (improved run: 91 Mbit/s after the cable came back)
         cmds.append(f"ip link set bond0 mtu {mtu}")
         cmds.append("ip link set bond0 up")
         cmds.append(f"ip addr add {h['cidr']} dev bond0")

@@ -1,0 +1,96 @@
+hv1 Ethernet Channel Bonding Driver: v6.18.58.1-microsoft-standard-WSL2
+
+Bonding Mode: transmit load balancing
+Transmit Hash Policy: layer3+4 (1)
+Primary Slave: hv1-sw1 (primary_reselect always)
+Currently Active Slave: hv1-sw1
+MII Status: up
+MII Polling Interval (ms): 100
+Up Delay (ms): 0
+Down Delay (ms): 0
+Peer Notification Delay (ms): 0
+
+Slave Interface: hv1-sw1
+MII Status: up
+Speed: 10000 Mbps
+Duplex: full
+Link Failure Count: 0
+Permanent HW addr: 26:35:fd:5c:b3:93
+Slave queue ID: 0
+
+Slave Interface: hv1-sw2
+MII Status: up
+Speed: 10000 Mbps
+Duplex: full
+Link Failure Count: 0
+Permanent HW addr: 16:e7:ec:2f:f0:d4
+Slave queue ID: 0
+hv2 Ethernet Channel Bonding Driver: v6.18.58.1-microsoft-standard-WSL2
+
+Bonding Mode: transmit load balancing
+Transmit Hash Policy: layer3+4 (1)
+Primary Slave: hv2-sw1 (primary_reselect always)
+Currently Active Slave: hv2-sw1
+MII Status: up
+MII Polling Interval (ms): 100
+Up Delay (ms): 0
+Down Delay (ms): 0
+Peer Notification Delay (ms): 0
+
+Slave Interface: hv2-sw1
+MII Status: up
+Speed: 10000 Mbps
+Duplex: full
+Link Failure Count: 0
+Permanent HW addr: 6a:ac:d3:d4:7e:d3
+Slave queue ID: 0
+
+Slave Interface: hv2-sw2
+MII Status: up
+Speed: 10000 Mbps
+Duplex: full
+Link Failure Count: 0
+Permanent HW addr: 66:45:f9:a0:8f:b9
+Slave queue ID: 0
+hv1-sw1 qdisc qdisc htb 1: root refcnt 17 r2q 10 default 0x20 direct_packets_stat 0 direct_qlen 1000
+ Sent 68037392 bytes 43731 pkt (dropped 0, overlimits 47617 requeues 0) 
+ backlog 0b 0p requeues 0
+hv1-sw1 class class htb 1:10 parent 1:1 prio 0 rate 10Mbit ceil 100Mbit burst 1600b cburst 1600b 
+ Sent 51600 bytes 200 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+ lended: 200 borrowed: 0 giants: 0
+ tokens: 16775 ctokens: 1677
+
+class htb 1:1 root rate 100Mbit ceil 100Mbit burst 1600b cburst 1600b 
+ Sent 68037392 bytes 43731 pkt (dropped 0, overlimits 4411 requeues 0) 
+ backlog 0b 0p requeues 0
+ lended: 4345 borrowed: 0 giants: 0
+ tokens: 1840 ctokens: 1840
+
+class htb 1:20 parent 1:1 prio 1 rate 90Mbit ceil 100Mbit burst 1600b cburst 1600b 
+ Sent 67985792 bytes 43531 pkt (dropped 0, overlimits 43206 requeues 0) 
+ backlog 0b 0p requeues 0
+ lended: 39186 borrowed: 4345 giants: 0
+ tokens: 2045 ctokens: 1840
+hv1-sw2 qdisc qdisc htb 1: root refcnt 17 r2q 10 default 0x20 direct_packets_stat 0 direct_qlen 1000
+ Sent 68738548 bytes 44028 pkt (dropped 0, overlimits 48385 requeues 0) 
+ backlog 0b 0p requeues 0
+hv1-sw2 class class htb 1:10 parent 1:1 prio 0 rate 10Mbit ceil 100Mbit burst 1600b cburst 1600b 
+ Sent 220 bytes 2 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+ lended: 2 borrowed: 0 giants: 0
+ tokens: 18500 ctokens: 1850
+
+class htb 1:1 root rate 100Mbit ceil 100Mbit burst 1600b cburst 1600b 
+ Sent 68738548 bytes 44028 pkt (dropped 0, overlimits 4537 requeues 0) 
+ backlog 0b 0p requeues 0
+ lended: 4442 borrowed: 0 giants: 0
+ tokens: 1855 ctokens: 1855
+
+class htb 1:20 parent 1:1 prio 1 rate 90Mbit ceil 100Mbit burst 1600b cburst 1600b 
+ Sent 68738328 bytes 44026 pkt (dropped 0, overlimits 43848 requeues 0) 
+ backlog 0b 0p requeues 0
+ lended: 39584 borrowed: 4442 giants: 0
+ tokens: 2061 ctokens: 1855
+hv1-sw1 RX bytes 5630292 TX bytes 68037688 TX dropped 0
+hv1-sw2 RX bytes 2990 TX bytes 68738638 TX dropped 0

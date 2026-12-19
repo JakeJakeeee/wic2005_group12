@@ -100,6 +100,13 @@ module c2-topology {
         description "How a hypervisor uses its two uplinks (bond backup only).";
       }
 
+      must "bond-mode = 'balance-tlb'" {
+        error-message "bond-mode must be balance-tlb: active-backup leaves the second uplink idle (curveball, ADR C2-03).";
+      }
+      must "priority-traffic[tenant = 'startup' and protocol = 'udp' and port = 5004]" {
+        error-message "The start-up's calls (UDP 5004) must be in priority-traffic, or uploads can squeeze them (curveball, ADR C2-03).";
+      }
+      
       list priority-traffic {
         key "name";
         must "../uplink-mbps" {

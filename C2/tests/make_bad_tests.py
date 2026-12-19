@@ -21,7 +21,7 @@ MISTAKES = [
     ("bad-unknown-hypervisor.yaml",       # st1 placed on hv9, which does not exist
      "hypervisor: hv1", "hypervisor: hv9"),
     ("bad-unknown-tenant.yaml",           # st1 belongs to a tenant C1 does not have
-     "tenant: startup", "tenant: ghost-tenant"),
+     "    tenant: startup\n    hypervisor: hv1", "    tenant: ghost-tenant\n    hypervisor: hv1"),
     ("bad-duplicate-ip-in-tenant.yaml",   # st2 reuses st1's IP inside the SAME tenant
      "ip: 10.83.10.2", "ip: 10.83.10.1"),
     ("bad-duplicate-ipv6-in-tenant.yaml", # st2 reuses st1's IPv6 inside the SAME tenant
@@ -31,6 +31,18 @@ MISTAKES = [
     ("bad-uplink-speed-zero.yaml",        # an uplink of 0 Mbit/s cannot carry anything
      "uplink-mbps: 100", "uplink-mbps: 0"),
 
+    # curveball (ADR C2-03): the automatic check that the idle uplink stays fixed
+    ("bad-active-backup.yaml",            # back to active-backup: the second uplink is idle again
+     "bond-mode: balance-tlb", "bond-mode: active-backup"),
+    ("bad-bond-mode-missing.yaml",        # no bond-mode: the YANG default is active-backup, so idle again
+     "  bond-mode: balance-tlb ", "  # bond-mode removed "),
+    ("bad-calls-not-priority.yaml",       # the priority entry no longer matches the calls (UDP 5004)
+     "      port: 5004", "      port: 5005"),
+    ("bad-priority-unknown-tenant.yaml",  # priority for a tenant C1 does not have
+     "      tenant: startup", "      tenant: ghost-tenant"),
+    ("bad-priority-without-speed.yaml",   # priority-traffic without uplink-mbps: nothing to share
+     "  uplink-mbps: 100 ", "  # uplink-mbps removed "),
+     
     # caught by Python checks
     ("bad-ip-outside-subnet.yaml",        # cam1 uses a tenant IP, not a building one
      "ip: 10.83.99.1", "ip: 10.83.10.9"),

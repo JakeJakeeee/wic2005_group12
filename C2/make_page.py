@@ -225,8 +225,8 @@ def topology_diagram(intent, topo, plan):
                 continue
             sx = sw_cx[sw]
             tx = hx + (-12 if k == 0 else 12)
-            dash = "" if k == 0 else ' stroke-dasharray="4 3"'
-            stroke = "#374151" if k == 0 else "#6b7280"
+            dash = "" if k == 0 or u.get("bond-mode") == "balance-tlb" else ' stroke-dasharray="4 3"'
+            stroke = "#374151" if k == 0 or u.get("bond-mode") == "balance-tlb" else "#6b7280"
             svg.append(
                 f'<line x1="{sx:.1f}" y1="{sw_y + sw_h}" x2="{tx:.1f}" y2="{hv_y}" '
                 f'stroke="{stroke}" stroke-width="1.3"{dash}/>'
@@ -389,8 +389,8 @@ def topology_diagram(intent, topo, plan):
                 continue
             sx = sw_cx[sw] + (-6 if k == 0 else 6)
             tx = hx + (-10 if k == 0 else 10)
-            dash = "" if k == 0 else ' stroke-dasharray="4 3"'
-            stroke = "#374151" if k == 0 else "#6b7280"
+            dash = "" if k == 0 or u.get("bond-mode") == "balance-tlb" else ' stroke-dasharray="4 3"'
+            stroke = "#374151" if k == 0 or u.get("bond-mode") == "balance-tlb" else "#6b7280"
             svg.append(
                 f'<line x1="{sx:.1f}" y1="{sw_y + sw_h}" x2="{tx:.1f}" y2="{hv_y}" '
                 f'stroke="{stroke}" stroke-width="1.3"{dash}/>'
@@ -485,7 +485,8 @@ def underlay_section(topo, plan):
              esc(", ".join(hv["uplink"]))] for hv in topo["hypervisor"]]
     return (f"<p>Underlay <code>{esc(u['network'])}</code>, MTU {esc(u['mtu'])}, switches "
             f"{esc(', '.join(plan['switches']))} joined by one cable. Each hypervisor's two uplinks form one "
-            f"<code>bond0</code> (active-backup, link checked every 100 ms).</p>"
+            f"<code>bond0</code> ({esc(u.get('bond-mode', 'active-backup'))}, link checked every 100 ms"
+            f"{', each uplink limited to ' + esc(u['uplink-mbps']) + ' Mbit/s' if u.get('uplink-mbps') else ''}).</p>"
             + table(["Hypervisor", "Location", "VTEP IP", "Uplinks"], rows))
 
 
@@ -630,7 +631,7 @@ VXLAN overlays, two of them sharing the same addresses in both.</p>
 
 <h2>Topology</h2>
 <p>Drawn from <code>{esc(TOPOLOGY_FILE)}</code> and <code>{esc(INTENT_FILE)}</code> every time this page is made.
-Solid line = active uplink, dotted = backup uplink, double line = sw1-sw2 cable.</p>
+Solid line = uplink that sends traffic, dotted = uplink that only waits for a failure (active-backup), double line = sw1-sw2 cable.</p>
 {topology_diagram(intent, topo, plan)}
 
 {overview}

@@ -16,6 +16,22 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
   ip route add 10.83.0.2/32 via 10.83.2.2 dev hv1-sw2 metric 20
   ip route add 10.83.0.3/32 via 10.83.1.3 dev hv1-sw1 metric 10
   ip route add 10.83.0.3/32 via 10.83.2.3 dev hv1-sw2 metric 20
+  tc qdisc add dev hv1-sw1 root handle 1: htb default 20
+  tc class add dev hv1-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv1-sw2 root handle 1: htb default 20
+  tc class add dev hv1-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** Underlay (static) on hv2
   ip addr add 10.83.0.2/32 dev lo
@@ -29,6 +45,22 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
   ip route add 10.83.0.1/32 via 10.83.2.1 dev hv2-sw2 metric 20
   ip route add 10.83.0.3/32 via 10.83.1.3 dev hv2-sw1 metric 10
   ip route add 10.83.0.3/32 via 10.83.2.3 dev hv2-sw2 metric 20
+  tc qdisc add dev hv2-sw1 root handle 1: htb default 20
+  tc class add dev hv2-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv2-sw2 root handle 1: htb default 20
+  tc class add dev hv2-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** Underlay (static) on hv3
   ip addr add 10.83.0.3/32 dev lo
@@ -42,6 +74,22 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
   ip route add 10.83.0.1/32 via 10.83.2.1 dev hv3-sw2 metric 20
   ip route add 10.83.0.2/32 via 10.83.1.2 dev hv3-sw1 metric 10
   ip route add 10.83.0.2/32 via 10.83.2.2 dev hv3-sw2 metric 20
+  tc qdisc add dev hv3-sw1 root handle 1: htb default 20
+  tc class add dev hv3-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv3-sw2 root handle 1: htb default 20
+  tc class add dev hv3-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** VTEP commands on hv1 (10.83.0.1), tenants: building-systems, research, startup
   ip link add br999 type bridge

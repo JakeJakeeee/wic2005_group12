@@ -1,0 +1,22 @@
+Experiment mode: improved
+C1/C2 validation passed. C3 reported 26 successful checks.
+OpenFlow UDP 5004 allowed within start-up and blocked within research.
+st1 -> st2 IPv4 UDP, 50 packets/s, 1000 payload bytes. Times relative to scheduled TCP start, including 0.5 s either side.
+Jitter is the mean absolute change in one-way application delay.
+TX percentages are shares of bytes sent.
+04-single-upload round 1 | Receiver 90.84 Mbps, TCP retransmissions 1594, hv1-sw1 TX +176 bytes (0.00%), hv1-sw2 TX +249022462 bytes (100.00%), UDP lost 5/1050 (0.48%), mean jitter 0.10 ms, max arrival gap 40.14 ms at 8.840s, max sender gap 20.40 ms
+04-single-upload round 2 | Receiver 90.17 Mbps, TCP retransmissions 1551, hv1-sw1 TX +2178 bytes (0.00%), hv1-sw2 TX +247173245 bytes (100.00%), UDP lost 6/1050 (0.57%), mean jitter 0.13 ms, max arrival gap 40.39 ms at 11.360s, max sender gap 21.75 ms
+04-single-upload round 3 | Receiver 90.11 Mbps, TCP retransmissions 1848, hv1-sw1 TX +247362531 bytes (100.00%), hv1-sw2 TX +2131 bytes (0.00%), UDP lost 15/1050 (1.43%), mean jitter 0.18 ms, max arrival gap 40.17 ms at 16.940s, max sender gap 20.41 ms
+04-single-upload median receiver throughput 90.17 Mbps
+
+05-multiple-uploads round 1 | Receiver 182.53 Mbps, TCP retransmissions 5365, hv1-sw1 TX +249565573 bytes (49.97%), hv1-sw2 TX +249846200 bytes (50.03%), UDP lost 7/1050 (0.67%), mean jitter 0.16 ms, max arrival gap 40.19 ms at 12.560s, max sender gap 20.61 ms
+05-multiple-uploads round 2 | Receiver 182.49 Mbps, TCP retransmissions 5215, hv1-sw1 TX +249249232 bytes (50.01%), hv1-sw2 TX +249132771 bytes (49.99%), UDP lost 5/1050 (0.48%), mean jitter 0.15 ms, max arrival gap 40.16 ms at 9.200s, max sender gap 23.14 ms
+05-multiple-uploads round 3 | Receiver 182.46 Mbps, TCP retransmissions 5412, hv1-sw1 TX +249340744 bytes (50.06%), hv1-sw2 TX +248755137 bytes (49.94%), UDP lost 10/1050 (0.95%), mean jitter 0.12 ms, max arrival gap 46.74 ms at 13.780s, max sender gap 20.69 ms
+05-multiple-uploads median receiver throughput 182.49 Mbps
+
+06-failover round 1 | Receiver 120.86 Mbps, TCP retransmissions 4968, hv1-sw1 TX +247620538 bytes (49.95%), hv1-sw2 TX +248090847 bytes (50.05%), cable failure and recovery verified, approximate sender Mbps before 181.80, during 91.23, after 90.69, UDP lost 6/1550 (0.39%), mean jitter 0.17 ms, max arrival gap 47.48 ms at 4.408s, max sender gap 24.08 ms
+06-failover round 2 | Receiver 91.01 Mbps, TCP retransmissions 2844, hv1-sw1 TX +266484147 bytes (71.17%), hv1-sw2 TX +107971338 bytes (28.83%), cable failure and recovery verified, approximate sender Mbps before 91.64, during 91.12, after 91.63, UDP lost 5/1550 (0.32%), mean jitter 0.20 ms, max arrival gap 40.40 ms at 11.980s, max sender gap 20.64 ms
+06-failover round 3 | Receiver 91.39 Mbps, TCP retransmissions 2488, hv1-sw1 TX +263259073 bytes (70.19%), hv1-sw2 TX +111827118 bytes (29.81%), cable failure and recovery verified, approximate sender Mbps before 91.85, during 92.07, after 91.43, UDP lost 11/1550 (0.71%), mean jitter 0.17 ms, max arrival gap 40.17 ms at 18.480s, max sender gap 20.78 ms
+06-failover median receiver throughput 91.39 Mbps
+
+[COMPLETE] All improved experiments finished.
