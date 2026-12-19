@@ -1,6 +1,6 @@
 """
 - underlay: TWO switches; every hv has one uplink to each (backup path).
-  --backup bond  : the two uplinks form one Linux bond (active-backup), sw1-sw2 linked
+  --backup bond  : the two uplinks form one Linux bond (bond-mode in topology.yaml), sw1-sw2 linked
   --backup static: VTEP IP on lo, main route via sw1 (metric 10),
                    backup route via sw2 (metric 20)
 - every hypervisor is a VTEP: per tenant, a Linux bridge + a VXLAN device
@@ -83,6 +83,14 @@ def make_plan(intent, topo, backup):
         "backup": backup,
         "switches": switches,
         "mtu": int(topo["underlay"].get("mtu", 9000)),  # c2-topology.yang default
+        # curveball: how the two uplinks are used, and how fast each one is
+        "bond_mode": topo["underlay"].get("bond-mode", "active-backup"),  # YANG default
+        "uplink_mbps": topo["underlay"].get("uplink-mbps"),     # None = no limit
+        "priority": [{"name": p["name"],
+                      "vni": int(tenants[p["tenant"]]["vni"]),
+                      "protocol": p.get("protocol", "udp"),
+                      "port": int(p["port"])}
+                     for p in topo["underlay"].get("priority-traffic", [])],
         "hvs": hvs,
         "eps": eps,
         "tenants": tenants,
@@ -110,9 +118,16 @@ def underlay_commands(plan, hv):
     mtu = plan["mtu"]
     cmds = []
     if plan["backup"] == "bond":
-        # Two uplinks -> one bond. active-backup: only one uplink is used at a
-        # time; miimon 100 = check the link every 100 ms and switch if it is down.
-        cmds.append("ip link add bond0 type bond mode active-backup miimon 100")
+        # Two uplinks -> one bond. miimon 100 = check each link every 100 ms.
+        if plan["bond_mode"] == "balance-tlb":
+            # both uplinks send; each flow is placed by a hash of its IPs and ports
+            # (tlb_dynamic_lb 0 = use that hash). VXLAN gives every inner flow its
+            # own outer source port, so different uploads land on different uplinks.
+            cmds.append("ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 "
+                        "xmit_hash_policy layer3+4 miimon 100")
+        else:
+            # active-backup: only one uplink is used; the other waits for a failure
+            cmds.append("ip link add bond0 type bond mode active-backup miimon 100")
         for sw in h["uplinks"]:
             port = uplink_port(hv, sw)
             cmds.append(f"ip link set {port} down")           # must be down to join a bond
@@ -140,6 +155,50 @@ def underlay_commands(plan, hv):
                 metric = 10 * (k + 1)                         # sw1 = 10 (main), sw2 = 20 (backup)
                 cmds.append(f"ip route add {o['ip']}/32 via {o['link_ip'][sw]} "
                             f"dev {uplink_port(hv, sw)} metric {metric}")
+    for sw in h["uplinks"]:
+        cmds += uplink_qos_commands(plan, uplink_port(hv, sw))
+    return cmds
+
+
+def uplink_qos_commands(plan, port):
+    """Limit one uplink to uplink-mbps, and let priority traffic go first.
+    No uplink-mbps -> no commands, so the uplink behaves as before."""
+    rate = plan["uplink_mbps"]
+    if not rate:
+        return []
+    fast = max(1, rate // 10)          # guaranteed share for priority traffic
+    cmds = [
+        # htb = a speed limit with classes; unmatched traffic goes to class 1:20
+        f"tc qdisc add dev {port} root handle 1: htb default 20",
+        f"tc class add dev {port} parent 1: classid 1:1 htb rate {rate}mbit ceil {rate}mbit quantum 1514",
+        # 1:10 priority (prio 0 is served first), 1:20 everything else
+        f"tc class add dev {port} parent 1:1 classid 1:10 htb rate {fast}mbit ceil {rate}mbit prio 0 quantum 1514",
+        f"tc class add dev {port} parent 1:1 classid 1:20 htb rate {rate - fast}mbit ceil {rate}mbit prio 1 quantum 1514",
+    ]
+    for p in plan["priority"]:
+        cmds += priority_filters(port, p)
+    return cmds
+
+
+def priority_filters(port, p):
+    """tc filters that send one priority-traffic entry to class 1:10.
+    On the uplink the traffic is inside VXLAN, so we look past the outer
+    headers: outer IPv4 (20 bytes) + UDP (8) + VXLAN (8) + inner Ethernet (14)."""
+    proto = 17 if p["protocol"] == "udp" else 6
+    outer = ("match ip protocol 17 0xff "                   # outer header is UDP...
+             "match u16 4789 0xffff at 22 "                  # ...to the VXLAN port
+             f"match u32 {p['vni'] << 8:#010x} 0xffffff00 at 32 ")   # this tenant's VNI
+    inner = {
+        # inner IPv4: protocol at 59, ports at 70 (source) and 72 (destination)
+        "4": (f"match u16 0x0800 0xffff at 48 match u8 {proto} 0xff at 59 ", 70),
+        # inner IPv6: next header at 56, ports at 90 (source) and 92 (destination)
+        "6": (f"match u16 0x86dd 0xffff at 48 match u8 {proto} 0xff at 56 ", 90),
+    }
+    cmds = []
+    for kind, (head, sport_at) in inner.items():
+        for at in (sport_at, sport_at + 2):       # the port as source or destination
+            cmds.append(f"tc filter add dev {port} parent 1: protocol ip prio 1 u32 "
+                        f"{outer}{head}match u16 {p['port']} 0xffff at {at} flowid 1:10")
     return cmds
 
 
