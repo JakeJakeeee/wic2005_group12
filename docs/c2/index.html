@@ -29,18 +29,18 @@ pre.mermaid{background:none;border:none;text-align:center}
 </style></head><body>
 <nav><a href='../index.html'>Home</a><a href='../c1/index.html'>C1</a><span class='here'>C2</span><a href='../c3/index.html'>C3</a><span class='off' title='coming soon'>C4</span><span class='off' title='coming soon'>C5</span><span class='off' title='coming soon'>C6</span></nav>
 <h1>C2 · Underlay and tenants</h1>
-<p class="meta">Owner kqkq2004 · generated 2026-12-19 14:12 MYT from <code>C1/teras.yaml</code> + <code>C2/topology.yaml</code>
+<p class="meta">Owner kqkq2004 · generated 2026-12-20 05:51 MYT from <code>C1/teras.yaml</code> + <code>C2/topology.yaml</code>
 after the gate passed · <a href="https://github.com/JakeJakeeee/wic2005_group12/tree/main/C2">C2 folder</a></p>
 <p>An emulated building network with a backup path, and three tenants in their own dual-stack (IPv4 + IPv6)
 VXLAN overlays, two of them sharing the same addresses in both.</p>
-<div class='cards'><div class='card'><div class='id'>Isolation</div><div class='big'>16 / 16 passed</div><div class='who'>tenants cannot reach each other</div></div><div class='card'><div class='id'>Failover (bond)</div><div class='big'>0 / 80 lost</div><div class='who'>one cable pulled, on either side</div></div><div class='card'><div class='id'>Gate</div><div class='big'>2 / 2 stopped</div><div class='who'>wrong topologies, nothing built</div></div><div class='card'><div class='id'>Topology rules</div><div class='big'>14 / 14 passed</div><div class='who'>schema and address checks</div></div></div>
+<div class='cards'><div class='card'><div class='id'>Isolation</div><div class='big'>16 / 16 passed</div><div class='who'>tenants cannot reach each other</div></div><div class='card'><div class='id'>Failover (bond)</div><div class='big'>0 / 80 lost</div><div class='who'>one cable pulled, on either side</div></div><div class='card'><div class='id'>Gate</div><div class='big'>2 / 2 stopped</div><div class='who'>wrong topologies, nothing built</div></div><div class='card'><div class='id'>Topology rules</div><div class='big'>20 / 20 passed</div><div class='who'>schema and address checks</div></div></div>
 
 <h2>What the brief asks, and where it is shown</h2>
 <table><tr><th>What the brief asks for C2</th><th>Where it is shown</th></tr><tr><td>An emulated building network with a backup path</td><td><a href='#underlay'>Underlay</a>, <a href='#backup'>bond vs static</a></td></tr><tr><td>Each tenant in its own overlay, even with shared addresses</td><td><a href='#tenants'>Tenants</a>; isolation tests T4, T5, T8 (IPv4) and T13, T14 (IPv6)</td></tr><tr><td>A test that proves tenants can't reach each other</td><td><code>isolation-bond.txt</code>; tests T6, T7 (IPv4) and T15, T16 (IPv6), even with a faked building address</td></tr></table>
 
 <h2>Topology</h2>
 <p>Drawn from <code>C2/topology.yaml</code> and <code>C1/teras.yaml</code> every time this page is made.
-Solid line = active uplink, dotted = backup uplink, double line = sw1-sw2 cable.</p>
+Solid line = uplink that sends traffic, dotted = uplink that only waits for a failure (active-backup), double line = sw1-sw2 cable.</p>
 <svg viewBox="0 0 1012 431" style="width:100%;height:auto;display:block;margin:0.5rem auto;" role="img" aria-label="Network topology diagram">
 <style>.lbl{font-family:system-ui,-apple-system,sans-serif;text-anchor:middle;fill:#1f2937}.b{font-weight:600;font-size:12px}.s{font-size:11px;fill:#374151}.xs{font-size:10.5px;fill:#374151}</style>
 <rect x="320.5" y="12" width="620.0" height="98" rx="4" fill="#fefce8" stroke="#ca8a04" stroke-width="1.3"/>
@@ -55,11 +55,11 @@ Solid line = active uplink, dotted = backup uplink, double line = sw1-sw2 cable.
 <line x1="824.5" y1="54" x2="824.5" y2="90" stroke="#7c3aed" stroke-width="1"/>
 <text x="796.5" y="76" class="lbl b">sw2</text>
 <line x1="464.5" y1="90" x2="245.0" y2="205" stroke="#374151" stroke-width="1.3"/>
-<line x1="796.5" y1="90" x2="269.0" y2="205" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="796.5" y1="90" x2="269.0" y2="205" stroke="#374151" stroke-width="1.3"/>
 <line x1="464.5" y1="90" x2="660.0" y2="205" stroke="#374151" stroke-width="1.3"/>
-<line x1="796.5" y1="90" x2="684.0" y2="205" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="796.5" y1="90" x2="684.0" y2="205" stroke="#374151" stroke-width="1.3"/>
 <line x1="464.5" y1="90" x2="909.0" y2="205" stroke="#374151" stroke-width="1.3"/>
-<line x1="796.5" y1="90" x2="933.0" y2="205" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="796.5" y1="90" x2="933.0" y2="205" stroke="#374151" stroke-width="1.3"/>
 <path d="M 203.9,259 Q 91.0,293.2 91.0,335" fill="none" stroke="#374151" stroke-width="1.3"/>
 <path d="M 257.0,259 Q 257.0,293.2 257.0,335" fill="none" stroke="#374151" stroke-width="1.3"/>
 <path d="M 310.1,259 Q 423.0,293.2 423.0,335" fill="none" stroke="#374151" stroke-width="1.3"/>
@@ -110,7 +110,7 @@ Solid line = active uplink, dotted = backup uplink, double line = sw1-sw2 cable.
 
 
 <h2 id="underlay">Underlay</h2>
-<p>Underlay <code>10.83.0.0/24</code>, MTU 9000, switches sw1, sw2 joined by one cable. Each hypervisor's two uplinks form one <code>bond0</code> (active-backup, link checked every 100 ms).</p><table><tr><th>Hypervisor</th><th>Location</th><th>VTEP IP</th><th>Uplinks</th></tr><tr><td>hv1</td><td>1F</td><td><code>10.83.0.1</code></td><td>sw1, sw2</td></tr><tr><td>hv2</td><td>2F</td><td><code>10.83.0.2</code></td><td>sw1, sw2</td></tr><tr><td>hv3</td><td>server-room</td><td><code>10.83.0.3</code></td><td>sw1, sw2</td></tr></table>
+<p>Underlay <code>10.83.0.0/24</code>, MTU 9000, switches sw1, sw2 joined by one cable. Each hypervisor's two uplinks form one <code>bond0</code> (balance-tlb, link checked every 100 ms, each uplink limited to 100 Mbit/s).</p><table><tr><th>Hypervisor</th><th>Location</th><th>VTEP IP</th><th>Uplinks</th></tr><tr><td>hv1</td><td>1F</td><td><code>10.83.0.1</code></td><td>sw1, sw2</td></tr><tr><td>hv2</td><td>2F</td><td><code>10.83.0.2</code></td><td>sw1, sw2</td></tr><tr><td>hv3</td><td>server-room</td><td><code>10.83.0.3</code></td><td>sw1, sw2</td></tr></table>
 
 <h2 id="tenants">Tenants and endpoints</h2>
 <p>startup and research use the same addresses on purpose; each tenant is its own VXLAN overlay (VNI). The MAC is 02:&lt;VNI&gt;:00:&lt;last IP byte&gt;, so a MAC shows its tenant.</p><h3>startup · VNI 100 · <code>10.83.10.0/24</code> · <code>fd00:4883:10::/64</code> · role tenant</h3><table><tr><th>Endpoint</th><th>On</th><th>IPv4</th><th>IPv6</th><th>MAC</th></tr><tr><td>st1</td><td>hv1</td><td><code>10.83.10.1</code></td><td><code>fd00:4883:10::1</code></td><td><code>02:00:00:64:00:01</code></td></tr><tr><td>st2</td><td>hv2</td><td><code>10.83.10.2</code></td><td><code>fd00:4883:10::2</code></td><td><code>02:00:00:64:00:02</code></td></tr></table><h3>research · VNI 200 · <code>10.83.10.0/24</code> · <code>fd00:4883:10::/64</code> · role tenant</h3><table><tr><th>Endpoint</th><th>On</th><th>IPv4</th><th>IPv6</th><th>MAC</th></tr><tr><td>rs1</td><td>hv1</td><td><code>10.83.10.1</code></td><td><code>fd00:4883:10::1</code></td><td><code>02:00:00:c8:00:01</code></td></tr><tr><td>rs2</td><td>hv2</td><td><code>10.83.10.2</code></td><td><code>fd00:4883:10::2</code></td><td><code>02:00:00:c8:00:02</code></td></tr></table><h3>building-systems · VNI 999 · <code>10.83.99.0/24</code> · <code>fd00:4883:99::/64</code> · role building</h3><table><tr><th>Endpoint</th><th>On</th><th>IPv4</th><th>IPv6</th><th>MAC</th></tr><tr><td>cam1</td><td>hv1</td><td><code>10.83.99.1</code></td><td><code>fd00:4883:99::1</code></td><td><code>02:00:03:e7:00:01</code></td></tr><tr><td>cctv1</td><td>hv3</td><td><code>10.83.99.2</code></td><td><code>fd00:4883:99::2</code></td><td><code>02:00:03:e7:00:02</code></td></tr></table>
@@ -130,15 +130,30 @@ bash C2/refresh.sh                                      # all of the above + thi
 bash C2/refresh.sh --keep &lt;name&gt;                       # ...and keep a snapshot in History</pre>
 
 <h2>Commands the build runs on each hypervisor</h2>
-<details><summary>hv1 (10.83.0.1): 33 commands, tenants building-systems, research, startup</summary><pre>ip link add bond0 type bond mode active-backup miimon 100
+<details><summary>hv1 (10.83.0.1): 48 commands, tenants building-systems, research, startup</summary><pre>ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
 ip link set hv1-sw1 down
 ip link set hv1-sw1 master bond0
 ip link set hv1-sw2 down
 ip link set hv1-sw2 master bond0
-ip link set bond0 type bond primary hv1-sw1
 ip link set bond0 mtu 9000
 ip link set bond0 up
 ip addr add 10.83.0.1/24 dev bond0
+tc qdisc add dev hv1-sw1 root handle 1: htb default 20
+tc class add dev hv1-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+tc class add dev hv1-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+tc class add dev hv1-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+tc qdisc add dev hv1-sw2 root handle 1: htb default 20
+tc class add dev hv1-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+tc class add dev hv1-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+tc class add dev hv1-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 ip link add br999 type bridge
 ip link set br999 up
 ip link add vxlan999 type vxlan id 999 local 10.83.0.1 dstport 4789 dev bond0
@@ -162,15 +177,30 @@ ip link set vxlan100 master br100
 ip link set vxlan100 up
 ip link set hv1-st1 master br100
 ip link set hv1-st1 up
-bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.2</pre></details><details><summary>hv2 (10.83.0.2): 25 commands, tenants research, startup</summary><pre>ip link add bond0 type bond mode active-backup miimon 100
+bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.2</pre></details><details><summary>hv2 (10.83.0.2): 40 commands, tenants research, startup</summary><pre>ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
 ip link set hv2-sw1 down
 ip link set hv2-sw1 master bond0
 ip link set hv2-sw2 down
 ip link set hv2-sw2 master bond0
-ip link set bond0 type bond primary hv2-sw1
 ip link set bond0 mtu 9000
 ip link set bond0 up
 ip addr add 10.83.0.2/24 dev bond0
+tc qdisc add dev hv2-sw1 root handle 1: htb default 20
+tc class add dev hv2-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+tc class add dev hv2-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+tc class add dev hv2-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+tc qdisc add dev hv2-sw2 root handle 1: htb default 20
+tc class add dev hv2-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+tc class add dev hv2-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+tc class add dev hv2-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 ip link add br200 type bridge
 ip link set br200 up
 ip link add vxlan200 type vxlan id 200 local 10.83.0.2 dstport 4789 dev bond0
@@ -186,15 +216,30 @@ ip link set vxlan100 master br100
 ip link set vxlan100 up
 ip link set hv2-st2 master br100
 ip link set hv2-st2 up
-bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.1</pre></details><details><summary>hv3 (10.83.0.3): 17 commands, tenants building-systems</summary><pre>ip link add bond0 type bond mode active-backup miimon 100
+bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.1</pre></details><details><summary>hv3 (10.83.0.3): 32 commands, tenants building-systems</summary><pre>ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
 ip link set hv3-sw1 down
 ip link set hv3-sw1 master bond0
 ip link set hv3-sw2 down
 ip link set hv3-sw2 master bond0
-ip link set bond0 type bond primary hv3-sw1
 ip link set bond0 mtu 9000
 ip link set bond0 up
 ip addr add 10.83.0.3/24 dev bond0
+tc qdisc add dev hv3-sw1 root handle 1: htb default 20
+tc class add dev hv3-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+tc class add dev hv3-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+tc class add dev hv3-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+tc qdisc add dev hv3-sw2 root handle 1: htb default 20
+tc class add dev hv3-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+tc class add dev hv3-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+tc class add dev hv3-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 ip link add br999 type bridge
 ip link set br999 up
 ip link add vxlan999 type vxlan id 999 local 10.83.0.3 dstport 4789 dev bond0
@@ -206,26 +251,41 @@ bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.1</pre></details>
 
 <h2>Evidence</h2>
 <p>Raw output from our own network, saved with <code>tee</code>. Click to open.</p>
-<details><summary><b>validation-tests.txt</b>: The topology rules: the good file passes, every bad file is rejected for its own reason<br><span class='res'>=== Summary: 14 passed, 0 failed ===</span></summary><pre>1. Checking YANG schema (pyang --strict)
+<details><summary><b>validation-tests.txt</b>: The topology rules: the good file passes, every bad file is rejected for its own reason<br><span class='res'>=== Summary: 20 passed, 0 failed ===</span></summary><pre>1. Checking YANG schema (pyang --strict)
 [OK] pyang --strict passed
 
 2. Checking valid topology (with C1/teras.yaml)
 [PASS] C2/topology.yaml is valid (with C1/teras.yaml).
 
 3. Checking invalid topologies (each must be rejected)
+[REJECTED] C2/tests/bad-active-backup.yaml failed YANG validation:
+libyang err : bond-mode must be balance-tlb: active-backup leaves the second uplink idle (curveball, ADR C2-03). (Data location &quot;/c2-topology:topology/underlay&quot;.)
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpxd6k8sl7.json&quot;.
+[OK] C2/tests/bad-active-backup.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-bond-mode-missing.yaml failed YANG validation:
+libyang err : bond-mode must be balance-tlb: active-backup leaves the second uplink idle (curveball, ADR C2-03). (Data location &quot;/c2-topology:topology/underlay&quot;.)
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmphmyys3x6.json&quot;.
+[OK] C2/tests/bad-bond-mode-missing.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-calls-not-priority.yaml failed YANG validation:
+libyang err : The start-up&#x27;s calls (UDP 5004) must be in priority-traffic, or uploads can squeeze them (curveball, ADR C2-03). (Data location &quot;/c2-topology:topology/underlay&quot;.)
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp7xwk5sum.json&quot;.
+[OK] C2/tests/bad-calls-not-priority.yaml was correctly rejected.
+
 [REJECTED] C2/tests/bad-duplicate-ip-in-tenant.yaml failed YANG validation:
 libyang err : Unique data leaf(s) &quot;tenant ip&quot; not satisfied in &quot;/c2-topology:topology/endpoint[name=&#x27;st2&#x27;]&quot; and &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]&quot;. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpvwdh793e.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpj1_eb8mf.json&quot;.
 [OK] C2/tests/bad-duplicate-ip-in-tenant.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-duplicate-ipv6-in-tenant.yaml failed YANG validation:
 libyang err : Unique data leaf(s) &quot;tenant ipv6&quot; not satisfied in &quot;/c2-topology:topology/endpoint[name=&#x27;st2&#x27;]&quot; and &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]&quot;. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpxvx888mi.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmptpqilsmk.json&quot;.
 [OK] C2/tests/bad-duplicate-ipv6-in-tenant.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-duplicate-vtep-ip.yaml failed YANG validation:
 libyang err : Unique data leaf(s) &quot;underlay-ip&quot; not satisfied in &quot;/c2-topology:topology/hypervisor[name=&#x27;hv2&#x27;]&quot; and &quot;/c2-topology:topology/hypervisor[name=&#x27;hv1&#x27;]&quot;. (Data location &quot;/c2-topology:topology/hypervisor[name=&#x27;hv1&#x27;]&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpz8upcsav.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp5y2cfqsi.json&quot;.
 [OK] C2/tests/bad-duplicate-vtep-ip.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-ip-outside-subnet.yaml failed address checks:
@@ -234,7 +294,7 @@ YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpz8upcsav.json&quot;.
 
 [REJECTED] C2/tests/bad-ipv6-outside-block.yaml failed YANG validation:
 libyang err : Unsatisfied pattern - &quot;fd00:1234::2&quot; does not conform to &quot;fd00:4883:.*&quot;. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;cctv1&#x27;]/ipv6&quot;, line number 1.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp8uu_kjvb.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp7wd2bvc4.json&quot;.
 [OK] C2/tests/bad-ipv6-outside-block.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-ipv6-outside-subnet.yaml failed address checks:
@@ -243,41 +303,56 @@ YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp8uu_kjvb.json&quot;.
 
 [REJECTED] C2/tests/bad-low-mtu.yaml failed YANG validation:
 libyang err : Underlay MTU must be at least 1550 (1500 tenant MTU + 50 VXLAN overhead). (Data location &quot;/c2-topology:topology/underlay/mtu&quot;, line number 1.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpk9q0_jwv.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp5pz53th2.json&quot;.
 [OK] C2/tests/bad-low-mtu.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-priority-unknown-tenant.yaml failed YANG validation:
+libyang err : Invalid leafref value &quot;ghost-tenant&quot; - no target instance &quot;/th:teras-hub/th:tenant/th:name&quot; with the same value. (Data location &quot;/c2-topology:topology/underlay/priority-traffic[name=&#x27;startup-calls&#x27;]/tenant&quot;.)
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpq0q4c6sv.json&quot;.
+[OK] C2/tests/bad-priority-unknown-tenant.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-priority-without-speed.yaml failed YANG validation:
+libyang err : priority-traffic needs uplink-mbps: priority only works on a limited uplink. (Data location &quot;/c2-topology:topology/underlay/priority-traffic[name=&#x27;startup-calls&#x27;]&quot;.)
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp12v3z_os.json&quot;.
+[OK] C2/tests/bad-priority-without-speed.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-single-uplink.yaml failed YANG validation:
 libyang err : Too few &quot;uplink&quot; instances. (Schema location &quot;/c2-topology:topology/hypervisor/uplink&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpjdxkxpmu.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpn6g85qdg.json&quot;.
 [OK] C2/tests/bad-single-uplink.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-unknown-hypervisor.yaml failed YANG validation:
 libyang err : Invalid leafref value &quot;hv9&quot; - no target instance &quot;../../hypervisor/name&quot; with the same value. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]/hypervisor&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpqpky5_po.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpp1dwxnii.json&quot;.
 [OK] C2/tests/bad-unknown-hypervisor.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-unknown-switch.yaml failed YANG validation:
 libyang err : Invalid leafref value &quot;sw9&quot; - no target instance &quot;../../underlay/switch/name&quot; with the same value. (Data location &quot;/c2-topology:topology/hypervisor[name=&#x27;hv1&#x27;]/uplink[.=&#x27;sw9&#x27;]&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpvlftowzd.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpaxfzwpgw.json&quot;.
 [OK] C2/tests/bad-unknown-switch.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-unknown-tenant.yaml failed YANG validation:
 libyang err : Invalid leafref value &quot;ghost-tenant&quot; - no target instance &quot;/th:teras-hub/th:tenant/th:name&quot; with the same value. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]/tenant&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp_ja6exr6.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp1p3sokkl.json&quot;.
 [OK] C2/tests/bad-unknown-tenant.yaml was correctly rejected.
+
+[REJECTED] C2/tests/bad-uplink-speed-zero.yaml failed YANG validation:
+libyang err : Unsatisfied range - value &quot;0&quot; is out of the allowed range. (Data location &quot;/c2-topology:topology/underlay/uplink-mbps&quot;, line number 1.)
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmppwmalk0t.json&quot;.
+[OK] C2/tests/bad-uplink-speed-zero.yaml was correctly rejected.
 
 [REJECTED] C2/tests/bad-vtep-outside-underlay.yaml failed address checks:
   - hv3: underlay-ip 10.83.5.3 is not in 10.83.0.0/24
 [OK] C2/tests/bad-vtep-outside-underlay.yaml was correctly rejected.
 
-=== Summary: 14 passed, 0 failed ===
+=== Summary: 20 passed, 0 failed ===
 </pre></details><details><summary><b>gate.txt</b>: A wrong topology is stopped by the gate and nothing is built<br><span class='res'>Validation failed: nothing was built.</span></summary><pre>[REJECTED] C2/tests/bad-low-mtu.yaml failed YANG validation:
 libyang err : Underlay MTU must be at least 1550 (1500 tenant MTU + 50 VXLAN overhead). (Data location &quot;/c2-topology:topology/underlay/mtu&quot;, line number 1.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmplt6gqo73.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpep4ul_lw.json&quot;.
 Validation failed: nothing was built.
 [REJECTED] C2/tests/bad-unknown-tenant.yaml failed YANG validation:
 libyang err : Invalid leafref value &quot;ghost-tenant&quot; - no target instance &quot;/th:teras-hub/th:tenant/th:name&quot; with the same value. (Data location &quot;/c2-topology:topology/endpoint[name=&#x27;st1&#x27;]/tenant&quot;.)
-YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp8fytucqm.json&quot;.
+YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmp1nrtuddz.json&quot;.
 Validation failed: nothing was built.
 0
 </pre></details><details><summary><b>isolation-bond.txt</b>: Isolation on the final design (2 switches, bond)<br><span class='res'>=== Summary: 16 passed, 0 failed ===</span></summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
@@ -287,37 +362,82 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-iptables = 1
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1 
 
 *** Underlay (bond) on hv1
-  ip link add bond0 type bond mode active-backup miimon 100
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
   ip link set hv1-sw1 down
   ip link set hv1-sw1 master bond0
   ip link set hv1-sw2 down
   ip link set hv1-sw2 master bond0
-  ip link set bond0 type bond primary hv1-sw1
   ip link set bond0 mtu 9000
   ip link set bond0 up
   ip addr add 10.83.0.1/24 dev bond0
+  tc qdisc add dev hv1-sw1 root handle 1: htb default 20
+  tc class add dev hv1-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv1-sw2 root handle 1: htb default 20
+  tc class add dev hv1-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** Underlay (bond) on hv2
-  ip link add bond0 type bond mode active-backup miimon 100
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
   ip link set hv2-sw1 down
   ip link set hv2-sw1 master bond0
   ip link set hv2-sw2 down
   ip link set hv2-sw2 master bond0
-  ip link set bond0 type bond primary hv2-sw1
   ip link set bond0 mtu 9000
   ip link set bond0 up
   ip addr add 10.83.0.2/24 dev bond0
+  tc qdisc add dev hv2-sw1 root handle 1: htb default 20
+  tc class add dev hv2-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv2-sw2 root handle 1: htb default 20
+  tc class add dev hv2-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** Underlay (bond) on hv3
-  ip link add bond0 type bond mode active-backup miimon 100
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
   ip link set hv3-sw1 down
   ip link set hv3-sw1 master bond0
   ip link set hv3-sw2 down
   ip link set hv3-sw2 master bond0
-  ip link set bond0 type bond primary hv3-sw1
   ip link set bond0 mtu 9000
   ip link set bond0 up
   ip addr add 10.83.0.3/24 dev bond0
+  tc qdisc add dev hv3-sw1 root handle 1: htb default 20
+  tc class add dev hv3-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv3-sw2 root handle 1: htb default 20
+  tc class add dev hv3-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** VTEP commands on hv1 (10.83.0.1), tenants: building-systems, research, startup
   ip link add br999 type bridge
@@ -387,12 +507,12 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1
 [PASS] T5 st1&#x27;s ARP entry for 10.83.10.2 is st2&#x27;s MAC  (10.83.10.2 dev st1-eth0 lladdr 02:00:00:64:00:02 REACHABLE)
 [PASS] T6 st1 with a fake building IP cannot reach cam1/cctv1
 [PASS] T7 rs1 with a fake building IP cannot reach cam1/cctv1
-[PASS] T8 rs1 -&gt; 10.83.10.2 reaches rs2 only, st1 and st2 see nothing from rs1  (rs2 saw 6, st1 saw 0, st2 saw 0)
+[PASS] T8 rs1 -&gt; 10.83.10.2 reaches rs2 only, st1 and st2 see nothing from rs1  (rs2 saw 7, st1 saw 0, st2 saw 0)
     underlay capture on bond0:
       tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
       listening on bond0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
-      14:10:16.931452 IP 10.83.0.1.36498 &gt; 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
-      IP 10.83.10.1 &gt; 10.83.10.2: ICMP echo request, id 441, seq 1, length 64
+      05:39:39.508749 IP 10.83.0.1.36763 &gt; 10.83.0.2.4789: VXLAN, flags [I] (0x08), vni 100
+      IP 10.83.10.1 &gt; 10.83.10.2: ICMP echo request, id 7849, seq 1, length 64
       1 packet captured
       1 packet received by filter
       0 packets dropped by kernel
@@ -413,37 +533,82 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-iptables = 1
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1 
 
 *** Underlay (bond) on hv1
-  ip link add bond0 type bond mode active-backup miimon 100
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
   ip link set hv1-sw1 down
   ip link set hv1-sw1 master bond0
   ip link set hv1-sw2 down
   ip link set hv1-sw2 master bond0
-  ip link set bond0 type bond primary hv1-sw1
   ip link set bond0 mtu 9000
   ip link set bond0 up
   ip addr add 10.83.0.1/24 dev bond0
+  tc qdisc add dev hv1-sw1 root handle 1: htb default 20
+  tc class add dev hv1-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv1-sw2 root handle 1: htb default 20
+  tc class add dev hv1-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** Underlay (bond) on hv2
-  ip link add bond0 type bond mode active-backup miimon 100
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
   ip link set hv2-sw1 down
   ip link set hv2-sw1 master bond0
   ip link set hv2-sw2 down
   ip link set hv2-sw2 master bond0
-  ip link set bond0 type bond primary hv2-sw1
   ip link set bond0 mtu 9000
   ip link set bond0 up
   ip addr add 10.83.0.2/24 dev bond0
+  tc qdisc add dev hv2-sw1 root handle 1: htb default 20
+  tc class add dev hv2-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv2-sw2 root handle 1: htb default 20
+  tc class add dev hv2-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** Underlay (bond) on hv3
-  ip link add bond0 type bond mode active-backup miimon 100
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
   ip link set hv3-sw1 down
   ip link set hv3-sw1 master bond0
   ip link set hv3-sw2 down
   ip link set hv3-sw2 master bond0
-  ip link set bond0 type bond primary hv3-sw1
   ip link set bond0 mtu 9000
   ip link set bond0 up
   ip addr add 10.83.0.3/24 dev bond0
+  tc qdisc add dev hv3-sw1 root handle 1: htb default 20
+  tc class add dev hv3-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv3-sw2 root handle 1: htb default 20
+  tc class add dev hv3-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** VTEP commands on hv1 (10.83.0.1), tenants: building-systems, research, startup
   ip link add br999 type bridge
@@ -507,42 +672,42 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1
 === C2 demo: prove st1 -&gt; st2 really goes through VXLAN ===
 === 1. st1 -&gt; st2 works (startup, hv1 -&gt; hv2) ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
-64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.239 ms
-64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.146 ms
+64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.383 ms
+64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.235 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1021ms
-rtt min/avg/max/mdev = 0.146/0.192/0.239/0.046 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1019ms
+rtt min/avg/max/mdev = 0.235/0.309/0.383/0.074 ms
 === 2. hv1&#x27;s VTEP table: st2&#x27;s MAC (02:00:00:64:00:02) is sent to hv2 (10.83.0.2) ===
 02:00:00:64:00:02 master br100 
-1a:1e:c6:ac:dc:f6 master br100 
-62:71:b0:d8:3a:b7 vlan 1 master br100 permanent
-62:71:b0:d8:3a:b7 master br100 permanent
+0a:79:1f:e6:d7:c2 master br100 
+3e:b0:a4:ef:36:93 vlan 1 master br100 permanent
+3e:b0:a4:ef:36:93 master br100 permanent
 02:00:00:64:00:02 dst 10.83.0.2 self 
-1a:1e:c6:ac:dc:f6 dst 10.83.0.2 self 
+0a:79:1f:e6:d7:c2 dst 10.83.0.2 self 
 00:00:00:00:00:00 dst 10.83.0.2 self permanent
 === 3. Turn OFF hv1&#x27;s startup VTEP (vxlan100) -&gt; st1 can no longer reach st2 ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 0 received, 100% packet loss, time 1007ms
+2 packets transmitted, 0 received, 100% packet loss, time 1001ms
 
 === 4. research uses its own VTEP (vxlan200), so rs1 -&gt; rs2 still works ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
-64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.346 ms
-64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.106 ms
+64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.209 ms
+64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.246 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1006ms
-rtt min/avg/max/mdev = 0.106/0.226/0.346/0.120 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1029ms
+rtt min/avg/max/mdev = 0.209/0.227/0.246/0.018 ms
 === 5. Turn vxlan100 back ON -&gt; st1 reaches st2 again ===
 PING 10.83.10.2 (10.83.10.2) 56(84) bytes of data.
-64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.112 ms
-64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.145 ms
+64 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.262 ms
+64 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.242 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1008ms
-rtt min/avg/max/mdev = 0.112/0.128/0.145/0.016 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1025ms
+rtt min/avg/max/mdev = 0.242/0.252/0.262/0.010 ms
 </pre></details><details><summary><b>failover-bond.txt</b>: Backup path with the bond: one cable pulled on each side<br><span class='res'>F1 local cable: lost 0/80 pings (100 ms interval), survives cable cut: YES, after repair: OK</span><br><span class='res'>F2 remote cable: lost 0/80 pings (100 ms interval), survives cable cut: YES, after repair: OK</span></summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
 *** Error setting resource limits. Mininet&#x27;s performance may be affected.
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-arptables = 1 
@@ -550,37 +715,82 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-iptables = 1
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1 
 
 *** Underlay (bond) on hv1
-  ip link add bond0 type bond mode active-backup miimon 100
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
   ip link set hv1-sw1 down
   ip link set hv1-sw1 master bond0
   ip link set hv1-sw2 down
   ip link set hv1-sw2 master bond0
-  ip link set bond0 type bond primary hv1-sw1
   ip link set bond0 mtu 9000
   ip link set bond0 up
   ip addr add 10.83.0.1/24 dev bond0
+  tc qdisc add dev hv1-sw1 root handle 1: htb default 20
+  tc class add dev hv1-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv1-sw2 root handle 1: htb default 20
+  tc class add dev hv1-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** Underlay (bond) on hv2
-  ip link add bond0 type bond mode active-backup miimon 100
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
   ip link set hv2-sw1 down
   ip link set hv2-sw1 master bond0
   ip link set hv2-sw2 down
   ip link set hv2-sw2 master bond0
-  ip link set bond0 type bond primary hv2-sw1
   ip link set bond0 mtu 9000
   ip link set bond0 up
   ip addr add 10.83.0.2/24 dev bond0
+  tc qdisc add dev hv2-sw1 root handle 1: htb default 20
+  tc class add dev hv2-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv2-sw2 root handle 1: htb default 20
+  tc class add dev hv2-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** Underlay (bond) on hv3
-  ip link add bond0 type bond mode active-backup miimon 100
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
   ip link set hv3-sw1 down
   ip link set hv3-sw1 master bond0
   ip link set hv3-sw2 down
   ip link set hv3-sw2 master bond0
-  ip link set bond0 type bond primary hv3-sw1
   ip link set bond0 mtu 9000
   ip link set bond0 up
   ip addr add 10.83.0.3/24 dev bond0
+  tc qdisc add dev hv3-sw1 root handle 1: htb default 20
+  tc class add dev hv3-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv3-sw2 root handle 1: htb default 20
+  tc class add dev hv3-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** VTEP commands on hv1 (10.83.0.1), tenants: building-systems, research, startup
   ip link add br999 type bridge
@@ -653,9 +863,9 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1
     cable back up, st1 -&gt; st2: WORKS
 
 --- F2 remote cable: cut hv2 &lt;-&gt; sw1 while st1 pings st2 every 0.1 s ---
-    before: hv1 uses hv1-sw1, hv2 uses hv2-sw1
+    before: hv1 uses hv1-sw2, hv2 uses hv2-sw1
     cable hv2 &lt;-&gt; sw1 is DOWN
-    after:  hv1 uses hv1-sw1, hv2 uses hv2-sw2
+    after:  hv1 uses hv1-sw2, hv2 uses hv2-sw2
     80 sent, 80 received, 0 lost
     st1 -&gt; st2 with the cable still down: WORKS
     cable back up, st1 -&gt; st2: WORKS
@@ -681,6 +891,22 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
   ip route add 10.83.0.2/32 via 10.83.2.2 dev hv1-sw2 metric 20
   ip route add 10.83.0.3/32 via 10.83.1.3 dev hv1-sw1 metric 10
   ip route add 10.83.0.3/32 via 10.83.2.3 dev hv1-sw2 metric 20
+  tc qdisc add dev hv1-sw1 root handle 1: htb default 20
+  tc class add dev hv1-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv1-sw2 root handle 1: htb default 20
+  tc class add dev hv1-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** Underlay (static) on hv2
   ip addr add 10.83.0.2/32 dev lo
@@ -694,6 +920,22 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
   ip route add 10.83.0.1/32 via 10.83.2.1 dev hv2-sw2 metric 20
   ip route add 10.83.0.3/32 via 10.83.1.3 dev hv2-sw1 metric 10
   ip route add 10.83.0.3/32 via 10.83.2.3 dev hv2-sw2 metric 20
+  tc qdisc add dev hv2-sw1 root handle 1: htb default 20
+  tc class add dev hv2-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv2-sw2 root handle 1: htb default 20
+  tc class add dev hv2-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** Underlay (static) on hv3
   ip addr add 10.83.0.3/32 dev lo
@@ -707,6 +949,22 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1
   ip route add 10.83.0.1/32 via 10.83.2.1 dev hv3-sw2 metric 20
   ip route add 10.83.0.2/32 via 10.83.1.2 dev hv3-sw1 metric 10
   ip route add 10.83.0.2/32 via 10.83.2.2 dev hv3-sw2 metric 20
+  tc qdisc add dev hv3-sw1 root handle 1: htb default 20
+  tc class add dev hv3-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv3-sw2 root handle 1: htb default 20
+  tc class add dev hv3-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** VTEP commands on hv1 (10.83.0.1), tenants: building-systems, research, startup
   ip link add br999 type bridge
@@ -796,37 +1054,82 @@ Warning: Linux bridge may not work with net.bridge.bridge-nf-call-iptables = 1
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-ip6tables = 1 
 
 *** Underlay (bond) on hv1
-  ip link add bond0 type bond mode active-backup miimon 100
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
   ip link set hv1-sw1 down
   ip link set hv1-sw1 master bond0
   ip link set hv1-sw2 down
   ip link set hv1-sw2 master bond0
-  ip link set bond0 type bond primary hv1-sw1
   ip link set bond0 mtu 9000
   ip link set bond0 up
   ip addr add 10.83.0.1/24 dev bond0
+  tc qdisc add dev hv1-sw1 root handle 1: htb default 20
+  tc class add dev hv1-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv1-sw2 root handle 1: htb default 20
+  tc class add dev hv1-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** Underlay (bond) on hv2
-  ip link add bond0 type bond mode active-backup miimon 100
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
   ip link set hv2-sw1 down
   ip link set hv2-sw1 master bond0
   ip link set hv2-sw2 down
   ip link set hv2-sw2 master bond0
-  ip link set bond0 type bond primary hv2-sw1
   ip link set bond0 mtu 9000
   ip link set bond0 up
   ip addr add 10.83.0.2/24 dev bond0
+  tc qdisc add dev hv2-sw1 root handle 1: htb default 20
+  tc class add dev hv2-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv2-sw2 root handle 1: htb default 20
+  tc class add dev hv2-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** Underlay (bond) on hv3
-  ip link add bond0 type bond mode active-backup miimon 100
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
   ip link set hv3-sw1 down
   ip link set hv3-sw1 master bond0
   ip link set hv3-sw2 down
   ip link set hv3-sw2 master bond0
-  ip link set bond0 type bond primary hv3-sw1
   ip link set bond0 mtu 9000
   ip link set bond0 up
   ip addr add 10.83.0.3/24 dev bond0
+  tc qdisc add dev hv3-sw1 root handle 1: htb default 20
+  tc class add dev hv3-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv3-sw2 root handle 1: htb default 20
+  tc class add dev hv3-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
 
 *** VTEP commands on hv1 (10.83.0.1), tenants: building-systems, research, startup
   ip link add br999 type bridge
@@ -891,53 +1194,53 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1
 === 0. MTUs now: tenant devices 1500, underlay (hv + switch ports) 9000 ===
 2: st1-eth0@if4: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
     link/ether 02:00:00:64:00:01 brd ff:ff:ff:ff:ff:ff link-netnsid 0
-2: hv1-sw1@if41: &lt;BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
-    link/ether aa:23:34:27:5a:71 brd ff:ff:ff:ff:ff:ff link-netnsid 0
-41: sw1-eth1@if2: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
-    link/ether aa:8a:e9:30:22:97 brd ff:ff:ff:ff:ff:ff link-netnsid 1
+2: hv1-sw1@if151: &lt;BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP&gt; mtu 9000 qdisc htb master bond0 state UP mode DEFAULT group default qlen 1000
+    link/ether 42:d5:94:a3:ab:eb brd ff:ff:ff:ff:ff:ff link-netnsid 0
+151: sw1-eth1@if2: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
+    link/ether 16:3f:e9:8a:db:97 brd ff:ff:ff:ff:ff:ff link-netnsid 1
 === 1. Small ping (100 bytes) st1 -&gt; st2: works ===
 PING 10.83.10.2 (10.83.10.2) 100(128) bytes of data.
-108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.324 ms
-108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.101 ms
+108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.203 ms
+108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.191 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1027ms
-rtt min/avg/max/mdev = 0.101/0.212/0.324/0.111 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1004ms
+rtt min/avg/max/mdev = 0.191/0.197/0.203/0.006 ms
 === 2. Full-size ping (1472 + 28 = 1500 bytes, do not fragment) st1 -&gt; st2: works, because 1500 + 50 VXLAN = 1550 fits in 9000 ===
 PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
-1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.061 ms
-1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.091 ms
+1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.131 ms
+1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.300 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1017ms
-rtt min/avg/max/mdev = 0.061/0.076/0.091/0.015 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1008ms
+rtt min/avg/max/mdev = 0.131/0.215/0.300/0.084 ms
 === 3. Misconfigure: lower ONLY the switch ports to 1500 (hv ports stay 9000) ===
-41: sw1-eth1@if2: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
-    link/ether aa:8a:e9:30:22:97 brd ff:ff:ff:ff:ff:ff link-netnsid 1
-2: hv1-sw1@if41: &lt;BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP&gt; mtu 9000 qdisc noqueue master bond0 state UP mode DEFAULT group default qlen 1000
-    link/ether aa:23:34:27:5a:71 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+151: sw1-eth1@if2: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue master sw1 state UP mode DEFAULT group default qlen 1000
+    link/ether 16:3f:e9:8a:db:97 brd ff:ff:ff:ff:ff:ff link-netnsid 1
+2: hv1-sw1@if151: &lt;BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP&gt; mtu 9000 qdisc htb master bond0 state UP mode DEFAULT group default qlen 1000
+    link/ether 42:d5:94:a3:ab:eb brd ff:ff:ff:ff:ff:ff link-netnsid 0
 === 4. Small ping still works -&gt; the network LOOKS fine ===
 PING 10.83.10.2 (10.83.10.2) 100(128) bytes of data.
-108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.076 ms
-108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.116 ms
+108 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.148 ms
+108 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.239 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1036ms
-rtt min/avg/max/mdev = 0.076/0.096/0.116/0.020 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1018ms
+rtt min/avg/max/mdev = 0.148/0.193/0.239/0.045 ms
 === 5. Full-size ping now fails silently: 1550-byte VXLAN packets are dropped at the switch = MTU black hole ===
 PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 0 received, 100% packet loss, time 1014ms
+2 packets transmitted, 0 received, 100% packet loss, time 1012ms
 
 === 6. Fix: put the switch ports back to 9000 -&gt; full-size ping works again ===
 PING 10.83.10.2 (10.83.10.2) 1472(1500) bytes of data.
-1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.284 ms
-1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.135 ms
+1480 bytes from 10.83.10.2: icmp_seq=1 ttl=64 time=0.151 ms
+1480 bytes from 10.83.10.2: icmp_seq=2 ttl=64 time=0.250 ms
 
 --- 10.83.10.2 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss, time 1005ms
-rtt min/avg/max/mdev = 0.135/0.209/0.284/0.074 ms
+2 packets transmitted, 2 received, 0% packet loss, time 1019ms
+rtt min/avg/max/mdev = 0.151/0.200/0.250/0.049 ms
 </pre></details><details><summary><b>isolation.txt</b>: First build (1 switch): the same isolation tests<br><span class='res'>=== Summary: 9 passed, 0 failed ===</span></summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
 *** Error setting resource limits. Mininet&#x27;s performance may be affected.
 Warning: Linux bridge may not work with net.bridge.bridge-nf-call-arptables = 1 
@@ -1147,10 +1450,10 @@ rtt min/avg/max/mdev = 0.137/0.158/0.179/0.021 ms
 </pre></details>
 
 <h2 id="history">History</h2>
-<p>Snapshots kept with <code>bash C2/refresh.sh --keep &lt;name&gt;</code>, oldest first.</p><table><tr><th>Snapshot</th><th>Date</th><th>Commit</th><th>Isolation</th><th>Failover lost (F1 · F2)</th><th>Topology rules</th><th>Files</th></tr><tr><td><b>before-curveball</b></td><td>2026-12-19 14:12 MYT</td><td><code>865af18</code></td><td>16/16</td><td>0/80 · 0/80</td><td>14/14</td><td><code>C2/evidence/history/before-curveball/</code></td></tr><tr><td><b>design-review</b></td><td>2026-12-06 20:04 MYT (container clock showed 12:04 UTC)</td><td><code>5735043</code></td><td>9/9</td><td>0/80 · 0/80</td><td>11/11</td><td><code>C2/evidence/history/design-review/</code></td></tr><tr><td><b>dual-stack</b></td><td>2026-12-15 19:36 MYT</td><td><code>09c5c0b</code></td><td>16/16</td><td>0/80 · 0/80</td><td>14/14</td><td><code>C2/evidence/history/dual-stack/</code></td></tr></table>
+<p>Snapshots kept with <code>bash C2/refresh.sh --keep &lt;name&gt;</code>, oldest first.</p><table><tr><th>Snapshot</th><th>Date</th><th>Commit</th><th>Isolation</th><th>Failover lost (F1 · F2)</th><th>Topology rules</th><th>Files</th></tr><tr><td><b>after-curveball</b></td><td>2026-12-20 05:42 MYT</td><td><code>14d7494</code></td><td>16/16</td><td>0/80 · 0/80</td><td>20/20</td><td><code>C2/evidence/history/after-curveball/</code></td></tr><tr><td><b>before-curveball</b></td><td>2026-12-19 14:12 MYT</td><td><code>865af18</code></td><td>16/16</td><td>0/80 · 0/80</td><td>14/14</td><td><code>C2/evidence/history/before-curveball/</code></td></tr><tr><td><b>design-review</b></td><td>2026-12-06 20:04 MYT (container clock showed 12:04 UTC)</td><td><code>5735043</code></td><td>9/9</td><td>0/80 · 0/80</td><td>11/11</td><td><code>C2/evidence/history/design-review/</code></td></tr><tr><td><b>dual-stack</b></td><td>2026-12-15 19:36 MYT</td><td><code>09c5c0b</code></td><td>16/16</td><td>0/80 · 0/80</td><td>14/14</td><td><code>C2/evidence/history/dual-stack/</code></td></tr></table>
 
 <h2 id="decisions">Decisions</h2>
-<ul><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C2-01-backup-path-bond.md'>ADR C2-01: Backup Path Uses a Linux Bond, Not Static Backup Routes (C2)</a></li><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C2-02-underlay-mtu.md'>ADR C2-02: Underlay MTU Is 9000, and the Schema Rejects Anything Below 1550 (C2)</a></li></ul>
+<ul><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C2-01-backup-path-bond.md'>ADR C2-01: Backup Path Uses a Linux Bond, Not Static Backup Routes (C2)</a></li><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C2-02-underlay-mtu.md'>ADR C2-02: Underlay MTU Is 9000, and the Schema Rejects Anything Below 1550 (C2)</a></li><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C2-03-two-uplinks-share-load.md'>ADR C2-03: Both Uplinks Carry Uploads, and Calls Go First (C2)</a></li></ul>
 <script type="module">
 import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
 mermaid.initialize({ startOnLoad: true });
