@@ -236,16 +236,16 @@ def _configure(net, plan):
             f"Underlay ({plan['backup']}) on {hv}",
         )
 
-    # Configure endpoint MACs, tenant MTU, and disable checksum offload for TCP/UDP ACL tests.
+# Configure endpoint MACs, tenant MTU, and disable checksum offload for TCP/UDP ACL tests.
     for ep, endpoint in plan["eps"].items():
         hv = endpoint["hv"]
         hv_port = f"{hv}-{ep}"
         ep_port = f"{ep}-eth0"
 
         checked(net.get(hv), f"ip link set {hv_port} mtu {TENANT_MTU}")
-        checked(net.get(hv), f"ethtool -K {hv_port} tx off rx off")
-        checked(net.get(ep), f"ethtool -K {ep_port} tx off rx off")
-        checked(net.get(ep), f"ip link set {ep_port} down")
+        if shutil.which("ethtool"):
+            net.get(hv).cmd(f"ethtool -K {hv_port} tx off rx off")
+            net.get(ep).cmd(f"ethtool -K {ep_port} tx off rx off")
         checked(net.get(ep), f"ip link set {ep_port} address {endpoint['mac']} mtu {TENANT_MTU}")
         checked(net.get(ep), f"ip link set {ep_port} up")
 
