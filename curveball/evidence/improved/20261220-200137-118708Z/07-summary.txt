@@ -1,0 +1,40 @@
+Experiment mode: improved
+C1/C2 validation passed. C3 reported 26 successful checks.
+OpenFlow UDP 5004 allowed within start-up and blocked within research.
+st1 -> st2 IPv4 UDP, 50 packets/s, 1000 payload bytes. Times relative to scheduled test start, including 0.5 s either side.
+Jitter is the mean absolute change in one-way application delay.
+CPU averaged over the test window. Queue changes cover the whole call.
+1: root totals include 1:10 priority and 1:20 default. Counts are packets.
+TX percentages are shares of bytes sent.
+08-call-only round 1 | Call only, hv1-sw1 TX +1092042 bytes (99.99%), hv1-sw2 TX +92 bytes (0.01%), UDP lost 0/1050 (0.00%), mean jitter 0.25 ms, max arrival gap 23.13 ms at 4.902s, max sender gap 20.56 ms
+    cgroup CPU (100% per core) 11.17%, hv1-sw1 1: sent 1051 dropped 0, hv1-sw1 1:10 sent 1050 dropped 0, hv1-sw1 1:20 sent 1 dropped 0, hv1-sw2 1: sent 1 dropped 0, hv1-sw2 1:10 sent 0 dropped 0, hv1-sw2 1:20 sent 1 dropped 0
+08-call-only round 2 | Call only, hv1-sw1 TX +0 bytes (0.00%), hv1-sw2 TX +1092092 bytes (100.00%), UDP lost 0/1050 (0.00%), mean jitter 0.24 ms, max arrival gap 21.54 ms at 4.382s, max sender gap 20.70 ms
+    cgroup CPU (100% per core) 11.61%, hv1-sw1 1: sent 0 dropped 0, hv1-sw1 1:10 sent 0 dropped 0, hv1-sw1 1:20 sent 0 dropped 0, hv1-sw2 1: sent 1051 dropped 0, hv1-sw2 1:10 sent 1050 dropped 0, hv1-sw2 1:20 sent 1 dropped 0
+08-call-only round 3 | Call only, hv1-sw1 TX +1092042 bytes (100.00%), hv1-sw2 TX +0 bytes (0.00%), UDP lost 0/1050 (0.00%), mean jitter 0.23 ms, max arrival gap 21.05 ms at 3.781s, max sender gap 20.69 ms
+    cgroup CPU (100% per core) 11.24%, hv1-sw1 1: sent 1052 dropped 0, hv1-sw1 1:10 sent 1050 dropped 0, hv1-sw1 1:20 sent 2 dropped 0, hv1-sw2 1: sent 0 dropped 0, hv1-sw2 1:10 sent 0 dropped 0, hv1-sw2 1:20 sent 0 dropped 0
+
+04-single-upload round 1 | Receiver 89.16 Mbps, TCP retransmissions 2060, hv1-sw1 TX +42 bytes (0.00%), hv1-sw2 TX +245300235 bytes (100.00%), UDP lost 3/1050 (0.29%), mean jitter 0.33 ms, max arrival gap 40.34 ms at 2.721s, max sender gap 20.46 ms
+    cgroup CPU (100% per core) 213.91%, hv1-sw1 1: sent 1 dropped 0, hv1-sw1 1:10 sent 0 dropped 0, hv1-sw1 1:20 sent 1 dropped 0, hv1-sw2 1: sent 157209 dropped 0, hv1-sw2 1:10 sent 1050 dropped 0, hv1-sw2 1:20 sent 156159 dropped 0
+04-single-upload round 2 | Receiver 88.79 Mbps, TCP retransmissions 2131, hv1-sw1 TX +42 bytes (0.00%), hv1-sw2 TX +244407096 bytes (100.00%), UDP lost 0/1050 (0.00%), mean jitter 0.28 ms, max arrival gap 24.07 ms at 16.941s, max sender gap 20.56 ms
+    cgroup CPU (100% per core) 213.82%, hv1-sw1 1: sent 1 dropped 0, hv1-sw1 1:10 sent 0 dropped 0, hv1-sw1 1:20 sent 1 dropped 0, hv1-sw2 1: sent 156637 dropped 0, hv1-sw2 1:10 sent 1050 dropped 0, hv1-sw2 1:20 sent 155587 dropped 0
+04-single-upload round 3 | Receiver 88.12 Mbps, TCP retransmissions 2184, hv1-sw1 TX +242669009 bytes (100.00%), hv1-sw2 TX +2115 bytes (0.00%), UDP lost 4/1050 (0.38%), mean jitter 0.30 ms, max arrival gap 40.27 ms at 7.901s, max sender gap 20.49 ms
+    cgroup CPU (100% per core) 212.89%, hv1-sw1 1: sent 155515 dropped 0, hv1-sw1 1:10 sent 1050 dropped 0, hv1-sw1 1:20 sent 154465 dropped 0, hv1-sw2 1: sent 14 dropped 0, hv1-sw2 1:10 sent 0 dropped 0, hv1-sw2 1:20 sent 14 dropped 0
+04-single-upload median receiver throughput 88.79 Mbps
+
+05-multiple-uploads round 1 | Receiver 161.08 Mbps, TCP retransmissions 6272, hv1-sw1 TX +248504185 bytes (55.87%), hv1-sw2 TX +196324696 bytes (44.13%), UDP lost 8/1050 (0.76%), mean jitter 0.42 ms, max arrival gap 42.00 ms at 11.742s, max sender gap 20.97 ms
+    cgroup CPU (100% per core) 228.61%, hv1-sw1 1: sent 159266 dropped 0, hv1-sw1 1:10 sent 1048 dropped 0, hv1-sw1 1:20 sent 158218 dropped 0, hv1-sw2 1: sent 125542 dropped 0, hv1-sw2 1:10 sent 0 dropped 0, hv1-sw2 1:20 sent 125542 dropped 0
+05-multiple-uploads round 2 | Receiver 180.08 Mbps, TCP retransmissions 6706, hv1-sw1 TX +249274007 bytes (50.20%), hv1-sw2 TX +247316133 bytes (49.80%), UDP lost 12/1050 (1.14%), mean jitter 0.45 ms, max arrival gap 41.98 ms at 7.861s, max sender gap 21.36 ms
+    cgroup CPU (100% per core) 231.73%, hv1-sw1 1: sent 159403 dropped 0, hv1-sw1 1:10 sent 0 dropped 0, hv1-sw1 1:20 sent 159403 dropped 0, hv1-sw2 1: sent 158502 dropped 0, hv1-sw2 1:10 sent 1043 dropped 0, hv1-sw2 1:20 sent 157459 dropped 0
+05-multiple-uploads round 3 | Receiver 177.73 Mbps, TCP retransmissions 6646, hv1-sw1 TX +243417754 bytes (49.68%), hv1-sw2 TX +246555617 bytes (50.32%), UDP lost 11/1050 (1.05%), mean jitter 0.45 ms, max arrival gap 60.41 ms at 0.101s, max sender gap 20.95 ms
+    cgroup CPU (100% per core) 231.72%, hv1-sw1 1: sent 156012 dropped 0, hv1-sw1 1:10 sent 1042 dropped 0, hv1-sw1 1:20 sent 154970 dropped 0, hv1-sw2 1: sent 157659 dropped 0, hv1-sw2 1:10 sent 0 dropped 0, hv1-sw2 1:20 sent 157659 dropped 0
+05-multiple-uploads median receiver throughput 177.73 Mbps
+
+06-failover round 1 | Receiver 148.83 Mbps, TCP retransmissions 8557, hv1-sw1 TX +369148827 bytes (59.87%), hv1-sw2 TX +247431341 bytes (40.13%), 8/8 uploads progressed after repair, both uplinks sent TCP uploads after repair, approximate sender Mbps before 180.44, during 90.60, after 176.96, UDP lost 18/1550 (1.16%), mean jitter 0.38 ms, max arrival gap 41.04 ms at 19.061s, max sender gap 20.39 ms, cut hv1-sw2, arrivals before/during/after 496/493/494, gap across cut 18.70 ms, gap across repair 19.84 ms
+    cgroup CPU (100% per core) 228.10%, hv1-sw1 1: sent 236203 dropped 0, hv1-sw1 1:10 sent 501 dropped 0, hv1-sw1 1:20 sent 235702 dropped 0, hv1-sw2 1: sent 158573 dropped 0, hv1-sw2 1:10 sent 1039 dropped 0, hv1-sw2 1:20 sent 157534 dropped 0
+06-failover round 2 | Receiver 149.40 Mbps, TCP retransmissions 8580, hv1-sw1 TX +374018299 bytes (60.45%), hv1-sw2 TX +244684615 bytes (39.55%), 8/8 uploads progressed after repair, both uplinks sent TCP uploads after repair, approximate sender Mbps before 180.55, during 90.49, after 178.74, UDP lost 15/1550 (0.97%), mean jitter 0.47 ms, max arrival gap 40.38 ms at 27.461s, max sender gap 20.89 ms, cut hv1-sw2, arrivals before/during/after 494/498/493, gap across cut 19.46 ms, gap across repair 19.90 ms
+    cgroup CPU (100% per core) 228.32%, hv1-sw1 1: sent 239321 dropped 0, hv1-sw1 1:10 sent 501 dropped 0, hv1-sw1 1:20 sent 238820 dropped 0, hv1-sw2 1: sent 156814 dropped 0, hv1-sw2 1:10 sent 1048 dropped 0, hv1-sw2 1:20 sent 155766 dropped 0
+06-failover round 3 | Receiver 147.44 Mbps, TCP retransmissions 8687, hv1-sw1 TX +248280820 bytes (40.68%), hv1-sw2 TX +362032364 bytes (59.32%), 8/8 uploads progressed after repair, both uplinks sent TCP uploads after repair, approximate sender Mbps before 178.87, during 90.91, after 173.82, UDP lost 11/1550 (0.71%), mean jitter 0.36 ms, max arrival gap 41.21 ms at 26.981s, max sender gap 20.76 ms, cut hv1-sw1, arrivals before/during/after 497/497/495, gap across cut 21.06 ms, gap across repair 19.42 ms
+    cgroup CPU (100% per core) 227.55%, hv1-sw1 1: sent 159124 dropped 0, hv1-sw1 1:10 sent 1043 dropped 0, hv1-sw1 1:20 sent 158081 dropped 0, hv1-sw2 1: sent 231652 dropped 0, hv1-sw2 1:10 sent 501 dropped 0, hv1-sw2 1:20 sent 231151 dropped 0
+06-failover median receiver throughput 148.83 Mbps
+
+[COMPLETE] All improved experiments finished.
