@@ -60,7 +60,7 @@ The start-up wanted faster uploads without choppy calls, even when a link fails.
 1. **Cause, with evidence:** with eight uploads the backup uplink sent 0% of the bytes, and eight uploads were no faster than one (`curveball/evidence/baseline/`).
 2. **Options compared:** LACP, balance-xor, balance-tlb only, balance-tlb with call priority ([ADR C2-03](../docs/adr/C2-03-two-uplinks-share-load.md)).
 3. **Fix, written in the intent:** `bond-mode: balance-tlb` and `priority-traffic` for the start-up's UDP 5004 in `topology.yaml`. C3 and the experiment use the same plan, so nothing was copied by hand.
-4. **Nothing else broke:** 20/20 rules, 16/16 isolation, 0/80 pings lost on a cable cut (`history/after-curveball/`). Eight uploads went from 91 to 180 Mbit/s, and call jitter from about 0.74 to 0.18 ms (`curveball/evidence/improved/`).
+4. **Nothing else broke:** 20/20 rules, 16/16 isolation, at most 1/80 pings lost on a cable cut (`evidence/`). Eight uploads went from 91 to 178 Mbit/s, call jitter roughly halved, and cutting the call's own uplink now interrupts it for about 20 ms instead of 53 to 111 ms (`curveball/evidence/improved/20261220-200137-118708Z/`).
 5. **Automatic check:** YANG rejects `active-backup` or a missing `bond-mode`, and nothing is built (`evidence/curveball-check-catches-active-backup.txt`).
 
 ### Reflection
@@ -69,9 +69,9 @@ The start-up wanted faster uploads without choppy calls, even when a link fails.
 
 **My own fix had a bug, and only the repeated cable-cut test found it.** The `primary` setting came from ADR C2-01, where it was right for active-backup. In balance-tlb it made the bond move back to `sw1` after a repair, and afterwards many flows no longer got through even though both uplinks still sent, so the speed-up was lost after the first cable cut. Our own `--failover` test still passed, because it only checked that pings get through. I then extended it: after each repair it sends 64 small flows and needs them answered. With the old setting put back it now fails (27/64), and without it it passes (64/64). My first version only counted packets sent and still missed the bug, because a flow can be sent and never arrive. I learned two things: test the recovery, not only the failure; and when a mode changes, recheck every setting that the old mode needed.
 
-**Not every number improved, and we said so.** Call loss stayed at about 0.5 to 1%. Instead of hiding it, we checked where it happened: single packets spread over the whole upload, `TX dropped 0` on the uplinks, and the call already in the priority class. This points to the emulator sharing a few CPU cores, not to the network design.
+**Not every number improved, and we said so.** Call loss stayed at about 0.6 to 1.1% while uploads run. Instead of hiding it, we checked where it happened: single packets spread over the whole upload, `TX dropped 0` on the uplinks, and the call already in the priority class. A call with no uploads lost nothing, so the loss comes with load, but not from the uplink queue. This points to the emulator sharing a few CPU cores under load, not to the network design.
 
-**What I would do differently.** Measure a call with no uploads at all, as a control, from the start; it would separate emulator noise from congestion.
+**What we would do differently.** Measure a call with no uploads, as a control, from the start. Jiaming added it later; it showed the loss only appears under load, which we could have known on the first day.
 
 **The cost of the check.** Because YANG now rejects `active-backup`, the baseline cannot be rerun on `main`; it needs commit `c7d03ea`. We accepted this, because a check that can be switched off would not stop the problem coming back.
 
