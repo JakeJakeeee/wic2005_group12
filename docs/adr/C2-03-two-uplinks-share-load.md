@@ -1,6 +1,6 @@
 # ADR C2-03: Both Uplinks Carry Uploads, and Calls Go First (C2)
 
-- **Date:** 2026-12-19 (accepted 2026-12-20)
+- **Date:** 2026-12-19 (accepted 2026-12-20, results updated 2026-12-22)
 - **Status:** Accepted
 - **Part:** C2
 - **Owner:** Chiong Ke Qian
@@ -40,29 +40,29 @@ Everything is written in `C2/topology.yaml` and checked by `C2/c2-topology.yang`
 
 **Tests after the change:** validation 20/20 (5 new bad files for this ADR), isolation 16/16, cable cuts F1 1/80 and F2 0/80 lost, both "survives: YES, after repair: OK". At most one 100 ms probe is lost, which is the bond's detection time (`miimon 100`).
 
-**Before and after** (`curveball/experiment.py`, three rounds each, same 100 Mbit/s limit, medians unless a range is given):
+**Before and after** (`curveball/experiment.py`, three rounds each, same 100 Mbit/s limit, medians unless a range is given). In the cable cut test, the experiment finds the uplink that carries the call and cuts that one, at 10 s, and repairs it at 20 s.
 
 | Measurement | Before: `active-backup` | After: `balance-tlb` + call priority |
 |---|---|---|
-| One upload (Mbit/s) | 90.64 | 90.17 |
-| Eight uploads (Mbit/s) | 91.01 | **180.18** |
-| Backup link share of bytes, eight uploads | 0% | **49.8 to 51.0%** |
-| Call mean jitter during eight uploads | 0.74 to 0.75 ms | **0.17 to 0.20 ms** |
-| Call loss / longest gap during eight uploads | 0.48 to 0.57% / 40 to 41 ms | 0.76 to 1.33% / 40 to 61 ms |
-| Eight uploads with a cable cut: sender Mbit/s before / during / after the cut | about 92 / 89 / 91 | about **181 / 89 / 180** |
-| Longest call gap during the cable cut test | 89 to 130 ms | 40 to 47 ms |
+| One upload (Mbit/s) | 88.68 | 88.79 |
+| Eight uploads (Mbit/s) | 91.00 | **177.73** |
+| Second uplink's share of bytes, eight uploads | 0% | **44.1 to 50.3%** |
+| Call mean jitter during eight uploads | 0.80 to 0.82 ms | **0.42 to 0.45 ms** |
+| Call loss during eight uploads | 0.57 to 1.14% | 0.76 to 1.14% |
+| Call alone, no uploads: loss / longest gap | 0 of 1050 / 21 to 23 ms | 0 of 1050 / 21 to 23 ms |
+| Eight uploads, the call's uplink cut: sender Mbit/s before / during / after | about 92 / 90 / 91 | about **180 / 91 / 177** |
+| Call gap across the cut | 53 to 111 ms | **19 to 21 ms** |
 
-Evidence: `curveball/evidence/baseline/20261219-201559-957290Z/` and `curveball/evidence/improved/20261219-211151-796824Z/` (see `07-summary.txt` in each).
+Evidence: `curveball/evidence/baseline/20261220-195057-324645Z/` and `curveball/evidence/improved/20261220-200137-118708Z/` (see `07-summary.txt` in each). Our earlier runs (`baseline/20261219-201559-957290Z/` and `improved/20261219-211151-796824Z/`) show the same pattern: eight uploads went from 91 to 180 Mbit/s.
 
 What this shows:
-- **Eight uploads doubled** (91 to 180 Mbit/s), and the second uplink went from idle to half of the bytes.
+- **Eight uploads nearly doubled** (91 to 178 Mbit/s), and the second uplink went from idle to about half of the bytes.
 - **One upload did not change**, as expected: one flow always uses one link.
-- **Calls are smoother**: mean jitter fell to about a quarter. The call packets go into the priority class (`02-bonding-qos.txt`: class 1:10 counts packets on the uplink the call uses).
-- **A cable cut no longer costs the speed-up for good**: throughput drops to one link during the cut and returns to about 180 Mbit/s when the cable is back.
+- **Calls are smoother**: mean jitter during uploads roughly halved. The call packets go into the priority class (`02-bonding-qos.txt`: class 1:10 counts packets on the uplink the call uses).
+- **Cutting the call's own uplink barely interrupts it**: the gap across the cut fell from 53 to 111 ms to about 20 ms, which is one call packet interval. We measured this but did not investigate why it is so much shorter than with active-backup.
+- **A cable cut no longer costs the speed-up for good**: throughput drops to one link during the cut and returns to about 177 Mbit/s when the cable is back. The experiment also checks that all 8 uploads keep making progress after the repair and that both uplinks send again.
 
-**Two honest limits in these numbers.**
-- *Call loss did not improve.* About 0.5 to 1.3% of call packets are lost before and after. Each loss is a single packet, spread over the whole upload, never a burst, so the longest gap is usually two packet times (40 ms). The uplinks report `TX dropped 0`, and the call is already in the priority class, so these losses do not come from the uplink queue. We read them as emulator noise: every host, switch and OVS bridge (userspace `netdev` datapath) shares the same few CPU cores of one laptop under WSL. We did not fix this; it is a limit of the lab, not of the design.
-- *The smaller call gap in the cable cut test is partly luck.* In these runs the call's flow was hashed onto `sw2`, and the test cuts `sw1`. A call on the cut link still waits for the bond to notice the failure (up to 100 ms), as before. What `balance-tlb` changes is that only the flows on the failed link are affected, not all of them.
+**One honest limit in these numbers: call loss did not improve.** About 0.6 to 1.1% of call packets are lost while uploads run, before and after the fix. With no uploads, the call loses nothing (0 of 1050, in both modes), so the loss comes with load. But it does not come from the uplink queue: each loss is a single packet spread over the whole upload, the uplinks report `TX dropped 0`, and the call is already in the priority class. The most likely cause is the emulator under load: every host, switch and OVS bridge (userspace `netdev` datapath) shares the same few CPU cores of one laptop under WSL. We did not fix this; it is a limit of the lab, not of the design.
 
 **A bug the verification found.** Our first full "after" run lost the load sharing after a cable repair: before the cut 182 Mbit/s, after the repair only 91, and later rounds stayed at 91 (`curveball/evidence/improved-primary-bug/`). The cause was the `primary hv1-sw1` setting that ADR C2-01 added for active-backup. With balance-tlb and a primary, the bond moves back to `sw1` after the repair, and afterwards many flows no longer get through, even though both uplinks still send. Their TCP connections stall, so only the flows on one uplink carry the upload. We did not trace the exact cause inside the kernel; we confirmed it by testing with and without the setting. `C2/build_network.py` now sets a primary only for `active-backup`, and the next run returns to about 180 Mbit/s after every repair.
 
