@@ -35,3 +35,7 @@ only when the validator explicitly rejects it. A missing tool fails the test.
 
 See the [historical results](evidence/test-results.txt) and the
 [schema decision](../docs/adr/C1-01-intent-schema.md).
+
+### AI use
+Google gemini is used to draft the intent.yang and making the page for C1.
+I reviewed the generated code and verified the results myself.

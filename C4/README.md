@@ -145,3 +145,12 @@ The improved network used both uplinks and nearly doubled
 upload speed. However, packet loss during eight simultaneous
 uploads increased from 0.86% to 1.33%, although jitter decreased.
 Although uploads became faster, reducing packet loss during video calls remains an area for improvement.
+
+### AI use
+I used ChatGPT to explain gNMI concepts, assist in designing
+and implementing the gNMI server and safe change pipeline,
+draft testing code, troubleshoot errors and generate the
+C4 webpage.
+
+I reviewed the generated code, conducted the live network
+experiments and verified the results in the Docker environment.

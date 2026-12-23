@@ -26,8 +26,8 @@ parts:
   - id: c4
     name: Safe change pipeline
     owner: JakeJakeeee
-    summary: ""
-    ready: false
+    summary: "pipeline automation"
+    ready: true
   - id: c5
     name: Monitoring and one automatic fix
     owner: TBD
