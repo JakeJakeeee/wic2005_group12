@@ -27,12 +27,12 @@ a.card:hover{border-color:#1f2328}
 pre.mermaid{background:none;border:none;text-align:center}
 .diagram{border:1px solid #d0d7de;padding:.5rem;background:#fff} .diagram svg{width:100%;height:auto}
 </style></head><body>
-<nav><a href='../index.html'>Home</a><span class='here'>C1</span><a href='../c2/index.html'>C2</a><span class='off' title='coming soon'>C3</span><span class='off' title='coming soon'>C4</span><span class='off' title='coming soon'>C5</span><span class='off' title='coming soon'>C6</span></nav>
+<nav><a href='../index.html'>Home</a><span class='here'>C1</span><a href='../c2/index.html'>C2</a><a href='../c3/index.html'>C3</a><a href='../c4/index.html'>C4</a><span class='off' title='coming soon'>C5</span><span class='off' title='coming soon'>C6</span></nav>
 <h1>C1 · Intent with a schema</h1>
-<p class="meta">Owner JakeJakeeee · generated 2026-12-16 03:56 MYT from <code>C1/teras.yaml</code> + <code>C1/intent.yang</code>
+<p class="meta">Owner JakeJakeeee · generated 2026-12-23 18:33 MYT from <code>C1/teras.yaml</code> + <code>C1/intent.yang</code>
 after the gate passed · <a href="https://github.com/JakeJakeeee/wic2005_group12/tree/main/C1">C1 folder</a></p>
 <p>Desired network state for Teras Hub declared in YAML and validated against a YANG 1.1 schema before any change can reach the network.</p>
-<div class='cards'><div class='card'><div class='id'>Tenants</div><div class='big'>3</div><div class='who'>2 overlapping tenants + building</div></div><div class='card'><div class='id'>Policies</div><div class='big'>5</div><div class='who'>cross-tenant permits blocked</div></div><div class='card'><div class='id'>Schema</div><div class='big'>YANG 1.1</div><div class='who'>intent.yang + ietf-inet-types</div></div><div class='card'><div class='id'>Validation tests</div><div class='big'>9 / 9 passed</div><div class='who'>good accepted, bad rejected</div></div></div>
+<div class='cards'><div class='card'><div class='id'>Tenants</div><div class='big'>3</div><div class='who'>2 overlapping tenants + building</div></div><div class='card'><div class='id'>Policies</div><div class='big'>6</div><div class='who'>cross-tenant permits blocked</div></div><div class='card'><div class='id'>Schema</div><div class='big'>YANG 1.1</div><div class='who'>intent.yang + ietf-inet-types</div></div><div class='card'><div class='id'>Validation tests</div><div class='big'>9 / 9 passed</div><div class='who'>good accepted, bad rejected</div></div></div>
 
 <h2>What the brief asks, and where it is shown</h2>
 <table><tr><th>What the brief asks for C1</th><th>Where it is shown</th></tr><tr><td>Desired network state stored as intent files in the repository</td><td><a href='#intent'>Site, tenants &amp; policies</a> (<code>C1/teras.yaml</code>)</td></tr><tr><td>A YANG model checks the intent files</td><td><a href='#rules'>YANG schema rules</a> (<code>C1/intent.yang</code>)</td></tr><tr><td>Wrong intent is rejected before reaching the network</td><td><a href='#evidence'>Validation evidence</a> (<code>C1/validate.py</code>)</td></tr></table>
@@ -54,14 +54,16 @@ after the gate passed · <a href="https://github.com/JakeJakeeee/wic2005_group12
   subgraph policies[&quot;policy list (leafref to tenant, cross-tenant permit blocked)&quot;]
     p_0[&quot;allow-startup-https&lt;br&gt;startup -&gt; startup&lt;br&gt;tcp:443 · permit&quot;]
     style p_0 fill:#dcfce7,stroke:#15803d
-    p_1[&quot;allow-research-ssh&lt;br&gt;research -&gt; research&lt;br&gt;tcp:22 · permit&quot;]
+    p_1[&quot;allow-startup-video-call&lt;br&gt;startup -&gt; startup&lt;br&gt;udp:5004 · permit&quot;]
     style p_1 fill:#dcfce7,stroke:#15803d
-    p_2[&quot;allow-building-sensors&lt;br&gt;building-systems -&gt; building-systems&lt;br&gt;udp:514 · permit&quot;]
+    p_2[&quot;allow-research-ssh&lt;br&gt;research -&gt; research&lt;br&gt;tcp:22 · permit&quot;]
     style p_2 fill:#dcfce7,stroke:#15803d
-    p_3[&quot;deny-startup-to-building&lt;br&gt;startup -&gt; building-systems&lt;br&gt;any · deny&quot;]
-    style p_3 fill:#fef3c7,stroke:#b45309
-    p_4[&quot;deny-research-to-building&lt;br&gt;research -&gt; building-systems&lt;br&gt;any · deny&quot;]
+    p_3[&quot;allow-building-sensors&lt;br&gt;building-systems -&gt; building-systems&lt;br&gt;udp:514 · permit&quot;]
+    style p_3 fill:#dcfce7,stroke:#15803d
+    p_4[&quot;deny-startup-to-building&lt;br&gt;startup -&gt; building-systems&lt;br&gt;any · deny&quot;]
     style p_4 fill:#fef3c7,stroke:#b45309
+    p_5[&quot;deny-research-to-building&lt;br&gt;research -&gt; building-systems&lt;br&gt;any · deny&quot;]
+    style p_5 fill:#fef3c7,stroke:#b45309
   end
   root --&gt; tenants
   root --&gt; policies</pre>
@@ -73,7 +75,7 @@ after the gate passed · <a href="https://github.com/JakeJakeeee/wic2005_group12
 <p><code>startup</code> and <code>research</code> intentionally share <code>10.83.10.0/24</code> while kept separate by unique VNIs (<code>100</code> vs <code>200</code>). <code>building-systems</code> is tagged with <code>role: building</code>.</p><table><tr><th>Tenant</th><th>Role</th><th>VNI</th><th>IPv4 Subnet</th><th>IPv6 Subnet</th></tr><tr><td><b>startup</b></td><td>tenant</td><td><code>100</code></td><td><code>10.83.10.0/24</code></td><td><code>fd00:4883:10::/64</code></td></tr><tr><td><b>research</b></td><td>tenant</td><td><code>200</code></td><td><code>10.83.10.0/24</code></td><td><code>fd00:4883:10::/64</code></td></tr><tr><td><b>building-systems</b></td><td>building</td><td><code>999</code></td><td><code>10.83.99.0/24</code></td><td><code>fd00:4883:99::/64</code></td></tr></table>
 
 <h2>Policies</h2>
-<table><tr><th>Policy</th><th>Source</th><th>Destination</th><th>Protocol</th><th>Port</th><th>Action</th></tr><tr><td><code>allow-startup-https</code></td><td>startup</td><td>startup</td><td><code>tcp</code></td><td><code>443</code></td><td><span class='res'>permit</span></td></tr><tr><td><code>allow-research-ssh</code></td><td>research</td><td>research</td><td><code>tcp</code></td><td><code>22</code></td><td><span class='res'>permit</span></td></tr><tr><td><code>allow-building-sensors</code></td><td>building-systems</td><td>building-systems</td><td><code>udp</code></td><td><code>514</code></td><td><span class='res'>permit</span></td></tr><tr><td><code>deny-startup-to-building</code></td><td>startup</td><td>building-systems</td><td><code>any</code></td><td><code>-</code></td><td><span class='bad'>deny</span></td></tr><tr><td><code>deny-research-to-building</code></td><td>research</td><td>building-systems</td><td><code>any</code></td><td><code>-</code></td><td><span class='bad'>deny</span></td></tr></table>
+<table><tr><th>Policy</th><th>Source</th><th>Destination</th><th>Protocol</th><th>Port</th><th>Action</th></tr><tr><td><code>allow-startup-https</code></td><td>startup</td><td>startup</td><td><code>tcp</code></td><td><code>443</code></td><td><span class='res'>permit</span></td></tr><tr><td><code>allow-startup-video-call</code></td><td>startup</td><td>startup</td><td><code>udp</code></td><td><code>5004</code></td><td><span class='res'>permit</span></td></tr><tr><td><code>allow-research-ssh</code></td><td>research</td><td>research</td><td><code>tcp</code></td><td><code>22</code></td><td><span class='res'>permit</span></td></tr><tr><td><code>allow-building-sensors</code></td><td>building-systems</td><td>building-systems</td><td><code>udp</code></td><td><code>514</code></td><td><span class='res'>permit</span></td></tr><tr><td><code>deny-startup-to-building</code></td><td>startup</td><td>building-systems</td><td><code>any</code></td><td><code>-</code></td><td><span class='bad'>deny</span></td></tr><tr><td><code>deny-research-to-building</code></td><td>research</td><td>building-systems</td><td><code>any</code></td><td><code>-</code></td><td><span class='bad'>deny</span></td></tr></table>
 
 <h2 id="rules">YANG validation rules</h2>
 <table><tr><th>Constraint</th><th>YANG Statement</th><th>What bad intent it blocks</th></tr><tr><td>Address block</td><td><code>pattern '10\.83\..../(1[6-9]|2[0-9]|3[0-2])'</code></td><td>Subnets outside <code>10.83.0.0/16</code> or broader than /16</td></tr><tr><td>IPv6 block</td><td><code>pattern 'fd00:4883:.*/(3[2-9]|...|12[0-8])'</code></td><td>IPv6 prefixes outside <code>fd00:4883::/32</code></td></tr><tr><td>Minimum roles</td><td><code>must "count(tenant[role = 'building']) &gt;= 1"</code> &amp; <code>&gt;= 2</code> tenants</td><td>Missing building systems or fewer than two tenants</td></tr><tr><td>Unique overlays</td><td><code>unique "vni"</code>, <code>range "1..16777215"</code></td><td>Two tenants colliding on the same VNI</td></tr><tr><td>Valid references</td><td><code>leafref</code> to <code>../../tenant/name</code></td><td>Policy referencing a nonexistent tenant name</td></tr><tr><td>Building &amp; tenant isolation</td><td><code>must "not(action = 'permit' and source-tenant != dest-tenant ...)"</code></td><td>Any rule permitting cross-tenant traffic or access to building systems</td></tr><tr><td>Port protocol guard</td><td><code>when "../protocol = 'tcp' or ../protocol = 'udp'"</code> + <code>range "1..65535"</code></td><td>Port numbers set on <code>icmp</code>/<code>any</code>, or port 0</td></tr></table>
@@ -109,6 +111,13 @@ policy:
     dest-tenant: startup
     protocol: tcp
     port: 443
+    action: permit
+
+  - name: allow-startup-video-call
+    source-tenant: startup
+    dest-tenant: startup
+    protocol: udp
+    port: 5004
     action: permit
 
   - name: allow-research-ssh

@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C4 · Safe change pipeline · Teras Hub network</title><style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:1100px;margin:0 auto;padding:0 1rem 3rem;color:#1f2328;line-height:1.55}
+nav{display:flex;flex-wrap:wrap;gap:.4rem;padding:1rem 0;border-bottom:1px solid #d0d7de;margin-bottom:1.5rem}
+nav a,nav span{padding:.35rem .8rem;border:1px solid #d0d7de;border-radius:6px;text-decoration:none;color:#1f2328;font-size:.92rem}
+nav a:hover{background:#f6f8fa}
+nav .here{background:#1f2328;color:#fff;border-color:#1f2328}
+nav .off{color:#8c959f;background:#f6f8fa}
+h1{margin:.2rem 0} h2{margin-top:2.2rem;border-bottom:1px solid #d0d7de;padding-bottom:.3rem}
+.meta{color:#59636e;font-size:.9rem}
+table{border-collapse:collapse;margin:.6rem 0 1rem}
+th,td{border:1px solid #d0d7de;padding:.35rem .7rem;text-align:left;font-size:.92rem}
+th{background:#f6f8fa}
+code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.85rem}
+pre{background:#f6f8fa;border:1px solid #d0d7de;padding:.8rem;overflow-x:auto;white-space:pre}
+details{margin:.4rem 0} summary{cursor:pointer}
+.res{color:#1a7f37;font-family:ui-monospace,Consolas,monospace;font-size:.85rem}
+.bad{color:#cf222e}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.8rem;margin:1rem 0}
+.card{display:block;border:1px solid #d0d7de;border-radius:8px;padding:.9rem 1rem;text-decoration:none;color:#1f2328}
+a.card:hover{border-color:#1f2328}
+.card .id{font-size:.8rem;color:#59636e} .card .name{font-weight:600;margin:.15rem 0}
+.card .who{font-size:.85rem;color:#59636e} .card .sum{font-size:.85rem;margin-top:.4rem;color:#1a7f37}
+.card.off{background:#f6f8fa;color:#8c959f} .card.off .sum{color:#8c959f}
+.big{font-size:1.4rem;font-weight:600}
+pre.mermaid{background:none;border:none;text-align:center}
+.diagram{border:1px solid #d0d7de;padding:.5rem;background:#fff} .diagram svg{width:100%;height:auto}
+
+.steps{grid-template-columns:repeat(4,1fr)}
+.steps .card{border-top:3px solid #14766c}
+.steps .name{color:#115e56}
+.flow{display:flex;align-items:center;gap:.6rem;margin:1rem 0}
+.flow div{flex:1;text-align:center;background:#eff8f6;padding:.8rem;border-radius:8px}
+.flow strong{display:block;color:#115e56}
+.flow span{color:#14766c;font-size:1.5rem}
+.flow span::before{content:"↔"}
+.jump{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem}
+.scroll{overflow-x:auto}
+.scroll table{width:100%}
+td{vertical-align:top}
+summary{color:#155a95}
+td pre{max-width:min(50vw,580px);max-height:18rem}
+.traffic td{white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{padding:.75rem 1rem;border-left:4px solid #14766c;background:#eff8f6}
+.measurements{border-left:3px solid #d0d7de;padding-left:1rem;margin:1rem 0}
+.measurements h4,.measurements p{margin:.4rem 0}
+section{margin:2rem 0}
+.bad{font-weight:600}
+@media(max-width:800px){
+  .steps{grid-template-columns:repeat(2,1fr)}
+  .flow{flex-direction:column;align-items:stretch;gap:.2rem}
+  .flow span{text-align:center;line-height:1}
+  .flow span::before{content:"↕"}
+}
+@media(max-width:460px){.steps{grid-template-columns:1fr}}
+</style></head>
+<body><nav><a href='../index.html'>Home</a><a href='../c1/index.html'>C1</a><a href='../c2/index.html'>C2</a><a href='../c3/index.html'>C3</a><span class='here'>C4</span><span class='off' title='coming soon'>C5</span><span class='off' title='coming soon'>C6</span></nav><main>
+<h1>C4 · Safe change pipeline</h1>
+<p class="meta">Owner JakeJakeeee · <a href="https://github.com/JakeJakeeee/wic2005_group12/tree/main/C4">C4 source</a> ·
+<a href="#evidence">4 saved sessions</a> · <a href="#run">Run the demos</a></p>
+<p>C4 automates network changes. Type <code>apply</code> once to start the four steps below.
+You review the plan and approve any changes before C4 updates the network.</p>
+<div class="cards steps"><div class="card"><div class="id">Step 1</div><div class="name">CHECK</div>Check both configuration files against their YANG rules. Stop if either file is invalid.</div><div class="card"><div class="id">Step 2</div><div class="name">PLAN</div>Read the running network with gNMI Get. Show what would change.</div><div class="card"><div class="id">Step 3</div><div class="name">APPLY</div>Ask for approval and send the changes in one gNMI Set. Skip this write if nothing changed.</div><div class="card"><div class="id">Step 4</div><div class="name">VERIFY</div>Read the settings again. Test IPv4, IPv6 and whether tenants can reach only the allowed services.</div></div>
+<h2>How C4 reaches the running network</h2>
+<p>The pipeline reads the desired settings from <code>C1/teras.yaml</code> and
+<code>C2/topology.yaml</code>. Requests travel toward Mininet and results come back the same way.</p>
+<div class="flow" role="group" aria-label="C4 requests and replies">
+<div><strong>pipeline.py</strong>Compares settings and requests changes</div>
+<span aria-hidden="true"></span>
+<div><strong>gnmi_server.py</strong>Handles Get and Set requests</div>
+<span aria-hidden="true"></span>
+<div><strong>network.py</strong>Reads and updates live settings</div>
+<span aria-hidden="true"></span>
+<div><strong>Mininet</strong>Linux uplinks and OpenFlow rules</div>
+</div>
+<h2>What can I change with C4?</h2>
+<ul>
+<li><strong>Access policies.</strong> Add, modify or remove an extra TCP or UDP rule within one tenant.
+For example, <code>policy add startup tcp 8080</code> proposes a new rule. After approval,
+C4 saves it in C1 and uses C3’s OpenFlow rules to allow that traffic.</li>
+<li><strong>Bandwidth.</strong> Change <code>uplink-mbps</code> in <code>C2/topology.yaml</code>
+and run <code>apply</code>. C4 can raise the limit from 100 to 200 Mbps per uplink or restore it to 100 Mbps.</li>
+<li><strong>Load balancing and call priority.</strong> Deploy the curveball fix with <code>apply</code>.
+The improved network shares simultaneous uploads across two uplinks using <code>balance-tlb</code>
+and gives start-up calls on UDP port 5004 priority.</li>
+</ul>
+<p>If a change fails during a gNMI Set, C4 tries to restore and verify the settings it saved before the change.
+This is called <strong>rollback</strong>.</p>
+
+<h2 id="evidence">Recorded evidence</h2>
+<div class="jump"><a href="#run-20261222-101617-919698Z">Deploying the Curveball Solution Through C4</a><a href="#run-20261222-103507-709598Z">Detecting and Restoring a Missing Video-Call Access Rule</a><a href="#run-20261222-105906-991439Z">Detecting and Restoring Missing Video-Call Priority</a><a href="#run-20261223-082129-852728Z">Testing Access Policy and Bandwidth Changes</a></div>
+<p>Each session shows which network we started with and what C4 did.</p>
+<p>The purpose of the curveball traffic tests is to verify
+that the network continues to function correctly after C4
+applies configuration changes. We measure upload speed,
+uplink traffic distribution, packet loss, jitter and packet
+arrival gaps to evaluate whether the improved network supports
+simultaneous uploads and video calls, including during a
+link failure.</p>
+<p>First we simulated a call from <code>st1</code> to <code>st2</code> with no uploads, then with
+one and eight uploads. In a separate test with eight uploads, we disconnected the link carrying
+the call at 10 seconds and restored it at 20 seconds. Packet loss counts
+missing packets, and jitter measures how much the delay varies between packets. Upload speed
+combines all uploads. A 50% / 50% split means each uplink carried half the outgoing data.
+A dash means a value was unavailable or did not apply. These tests cannot guarantee
+uninterrupted real video calls.</p>
+
+<section id="run-20261222-101617-919698Z"><h3>Deploying the Curveball Solution Through C4</h3>
+<p class="meta">20261222-101617-919698Z · <a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-101617-919698Z/session.txt">Full session.txt</a></p>
+<p class="note">We started with the old network, where only one uplink could send uploads at a time. C4 enabled load balancing through gNMI and verified the new settings, IPv4 and IPv6 services, and tenant isolation.</p><div class="scroll"><table><thead><tr><th>Command</th>
+<th>Settings to change</th><th>gNMI Set requests</th><th>Recorded result</th></tr></thead>
+<tbody><tr><td><details><summary>plan · active-backup → balance-tlb</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 9 changed settings
+  Uplinks with call priority changes - 6
+  hv1/bond mode active-backup -&gt; balance-tlb
+    primary hv1-sw1 -&gt; none
+    hash layer2 -&gt; layer3+4
+    dynamic 1 -&gt; 0
+  hv1/hv1-sw1/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+  hv1/hv1-sw2/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+  hv2/bond mode active-backup -&gt; balance-tlb
+    primary hv2-sw1 -&gt; none
+    hash layer2 -&gt; layer3+4
+    dynamic 1 -&gt; 0
+  hv2/hv2-sw1/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+  hv2/hv2-sw2/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+  hv3/bond mode active-backup -&gt; balance-tlb
+    primary hv3-sw1 -&gt; none
+    hash layer2 -&gt; layer3+4
+    dynamic 1 -&gt; 0
+  hv3/hv3-sw1/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+  hv3/hv3-sw2/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src</pre></details></td>
+<td>9</td><td>—</td><td>Preview only</td></tr><tr><td><details><summary>apply · active-backup → balance-tlb</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 9 changed settings
+  Uplinks with call priority changes - 6
+  hv1/bond mode active-backup -&gt; balance-tlb
+    primary hv1-sw1 -&gt; none
+    hash layer2 -&gt; layer3+4
+    dynamic 1 -&gt; 0
+  hv1/hv1-sw1/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+  hv1/hv1-sw2/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+  hv2/bond mode active-backup -&gt; balance-tlb
+    primary hv2-sw1 -&gt; none
+    hash layer2 -&gt; layer3+4
+    dynamic 1 -&gt; 0
+  hv2/hv2-sw1/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+  hv2/hv2-sw2/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+  hv3/bond mode active-backup -&gt; balance-tlb
+    primary hv3-sw1 -&gt; none
+    hash layer2 -&gt; layer3+4
+    dynamic 1 -&gt; 0
+  hv3/hv3-sw1/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+  hv3/hv3-sw2/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+Type apply to approve this exact plan &gt; APPLY - sending approved changes through gNMI
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 1 -&gt; 2
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 2 -&gt; 4
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 6 -&gt; 7
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 7 -&gt; 9
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+APPLY - one gNMI Set
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 2 -&gt; 3
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 4 -&gt; 6
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 7 -&gt; 8
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 9 -&gt; 11
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>9</td><td>1</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>apply</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+APPLY - zero Set requests
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 3 -&gt; 4
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 6 -&gt; 8
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 8 -&gt; 9
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 11 -&gt; 13
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>0</td><td>0</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>test-curveball</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 4 -&gt; 5
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 8 -&gt; 10
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 10 -&gt; 11
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 13 -&gt; 15
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+Uploads 0, cut call uplink False
+Call only, hv1-sw1 TX +1092792 bytes (99.97%), hv1-sw2 TX +356 bytes (0.03%), UDP lost 0/1050 (0.00%), mean jitter 0.24 ms, max arrival gap 21.38 ms at 14.201s, max sender gap 20.54 ms
+    cgroup CPU (100% per core) 12.15%, hv1-sw1 1: sent 1058 dropped 0, hv1-sw1 1:10 sent 1050 dropped 0, hv1-sw1 1:20 sent 8 dropped 0, hv1-sw2 1: sent 4 dropped 0, hv1-sw2 1:10 sent 0 dropped 0, hv1-sw2 1:20 sent 4 dropped 0
+Uploads 1, cut call uplink False
+Receiver 88.85 Mbps, TCP retransmissions 2272, hv1-sw1 TX +2176 bytes (0.00%), hv1-sw2 TX +244697433 bytes (100.00%), UDP lost 0/1050 (0.00%), mean jitter 0.30 ms, max arrival gap 30.21 ms at 4.941s, max sender gap 23.79 ms
+    cgroup CPU (100% per core) 212.05%, hv1-sw1 1: sent 15 dropped 0, hv1-sw1 1:10 sent 0 dropped 0, hv1-sw1 1:20 sent 15 dropped 0, hv1-sw2 1: sent 156810 dropped 0, hv1-sw2 1:10 sent 1050 dropped 0, hv1-sw2 1:20 sent 155760 dropped 0
+Uploads 8, cut call uplink False
+Receiver 179.60 Mbps, TCP retransmissions 7870, hv1-sw1 TX +248933034 bytes (50.01%), hv1-sw2 TX +248830844 bytes (49.99%), UDP lost 12/1050 (1.14%), mean jitter 0.47 ms, max arrival gap 41.55 ms at 13.821s, max sender gap 27.76 ms
+    cgroup CPU (100% per core) 231.07%, hv1-sw1 1: sent 159538 dropped 0, hv1-sw1 1:10 sent 1044 dropped 0, hv1-sw1 1:20 sent 158494 dropped 0, hv1-sw2 1: sent 159110 dropped 0, hv1-sw2 1:10 sent 0 dropped 0, hv1-sw2 1:20 sent 159110 dropped 0
+Uploads 8, cut call uplink True
+Receiver 143.82 Mbps, TCP retransmissions 9732, hv1-sw1 TX +247938325 bytes (41.45%), hv1-sw2 TX +350272456 bytes (58.55%), 8/8 uploads progressed after repair, both uplinks sent TCP uploads after repair, approximate sender Mbps before 172.47, during 88.81, after 171.30, UDP lost 14/1550 (0.90%), mean jitter 0.43 ms, max arrival gap 59.38 ms at 22.242s, max sender gap 26.48 ms, cut hv1-sw1, arrivals before/during/after 494/498/494, gap across cut 19.86 ms, gap across repair 20.23 ms
+    cgroup CPU (100% per core) 224.90%, hv1-sw1 1: sent 158916 dropped 0, hv1-sw1 1:10 sent 1049 dropped 0, hv1-sw1 1:20 sent 157867 dropped 0, hv1-sw2 1: sent 224118 dropped 0, hv1-sw2 1:10 sent 501 dropped 0, hv1-sw2 1:20 sent 223617 dropped 0
+CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 5 -&gt; 6
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 10 -&gt; 12
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 11 -&gt; 12
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 16 -&gt; 18
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[PASS] Curveball traffic checks completed. Review the measured call quality.</pre></details></td>
+<td>0</td><td>—</td><td>Traffic test completed</td></tr></tbody></table></div><div class="measurements"><h4>Did both links carry uploads? Did call packets still arrive?</h4>
+<div class="scroll"><table><thead><tr>
+<th scope="col">Eight simultaneous uploads with a call</th><th scope='col'>Run 1<br>After the upgrade</th>
+</tr></thead><tbody><tr><th scope='row'>Upload speed with both links (Mbps)</th><td>179.60</td></tr><tr><th scope='row'>Outgoing traffic on each link (sw1 / sw2)</th><td>50.01% / 49.99%</td></tr><tr><th scope='row'>Call packets lost with both links</th><td>12/1050 (1.14%)</td></tr><tr><th scope='row'>Total packet loss throughout the test</th><td>14/1550 (0.90%)</td></tr><tr><th scope='row'>Gap when the link failed (ms)</th><td>19.86</td></tr><tr><th scope='row'>Longest gap anywhere in the failure test (ms)</th><td>59.38</td></tr><tr><th scope='row'>Packets received during link failure</th><td>498/500 (99.60%)</td></tr><tr><th scope='row'>Packets lost during link failure</th><td>2/500 (0.40%)</td></tr></tbody></table></div><details><summary>Run 1 · All four scenarios and raw logs</summary>
+<div class="scroll"><table class="traffic"><thead><tr>
+<th>Scenario</th><th>Total upload speed (Mbps)</th><th>Outgoing traffic<br>sw1 / sw2</th>
+<th>Call packets lost / sent</th><th>Average jitter (ms)</th>
+<th>Longest gap (ms)</th><th>Gap at link failure (ms)</th>
+</tr></thead><tbody><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-101617-919698Z/uploads-0-cut-False.txt#L88">Call only</a></td><td>—</td><td>99.97% / 0.03%</td>
+<td>0/1050 (0.00%)</td><td>0.24</td><td>21.38</td><td>—</td></tr><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-101617-919698Z/uploads-1-cut-False.txt#L728">Call + 1 upload</a></td><td>88.85</td><td>0.00% / 100.00%</td>
+<td>0/1050 (0.00%)</td><td>0.30</td><td>30.21</td><td>—</td></tr><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-101617-919698Z/uploads-8-cut-False.txt#L3045">Call + 8 uploads</a></td><td>179.60</td><td>50.01% / 49.99%</td>
+<td>12/1050 (1.14%)</td><td>0.47</td><td>41.55</td><td>—</td></tr><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-101617-919698Z/uploads-8-cut-True.txt#L4397">Call + 8 uploads, one link cut</a></td><td>143.82</td><td>41.45% / 58.55%</td>
+<td>14/1550 (0.90%)</td><td>0.43</td><td>59.38</td><td>19.86</td></tr></tbody></table></div></details></div></section><section id="run-20261222-103507-709598Z"><h3>Detecting and Restoring a Missing Video-Call Access Rule</h3>
+<p class="meta">20261222-103507-709598Z · <a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-103507-709598Z/session.txt">Full session.txt</a></p>
+<p class="note">This test started on the improved network with load balancing already enabled. We removed the rule that allows start-up calls on UDP port 5004 to test whether C4 could detect and repair it. We forced the first repair to fail. After rollback, the fault should still appear until we run <code>apply</code> again.</p><div class="scroll"><table><thead><tr><th>Command</th>
+<th>Settings to change</th><th>gNMI Set requests</th><th>Recorded result</th></tr></thead>
+<tbody><tr><td><details><summary>plan</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings</pre></details></td>
+<td>0</td><td>—</td><td>Preview only</td></tr><tr><td><details><summary>apply</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+APPLY - zero Set requests
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 1 -&gt; 2
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 2 -&gt; 4
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 7 -&gt; 8
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 8 -&gt; 10
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>0</td><td>0</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>drift</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+[PASS] No drift</pre></details></td>
+<td>0</td><td>—</td><td>No drift</td></tr><tr><td><details><summary>test-curveball</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 2 -&gt; 3
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 4 -&gt; 6
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 8 -&gt; 9
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 10 -&gt; 12
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+Uploads 0, cut call uplink False
+Call only, hv1-sw1 TX +834 bytes (0.08%), hv1-sw2 TX +1092356 bytes (99.92%), UDP lost 0/1050 (0.00%), mean jitter 0.27 ms, max arrival gap 21.59 ms at 12.601s, max sender gap 20.52 ms
+    cgroup CPU (100% per core) 12.16%, hv1-sw1 1: sent 8 dropped 0, hv1-sw1 1:10 sent 0 dropped 0, hv1-sw1 1:20 sent 8 dropped 0, hv1-sw2 1: sent 1054 dropped 0, hv1-sw2 1:10 sent 1050 dropped 0, hv1-sw2 1:20 sent 4 dropped 0
+Uploads 1, cut call uplink False
+Receiver 91.89 Mbps, TCP retransmissions 727, hv1-sw1 TX +249359903 bytes (99.56%), hv1-sw2 TX +1095457 bytes (0.44%), UDP lost 1/1050 (0.10%), mean jitter 0.27 ms, max arrival gap 39.92 ms at 16.181s, max sender gap 20.45 ms
+    cgroup CPU (100% per core) 213.53%, hv1-sw1 1: sent 159442 dropped 0, hv1-sw1 1:10 sent 0 dropped 0, hv1-sw1 1:20 sent 159442 dropped 0, hv1-sw2 1: sent 1066 dropped 0, hv1-sw2 1:10 sent 1050 dropped 0, hv1-sw2 1:20 sent 16 dropped 0
+Uploads 8, cut call uplink False
+Receiver 172.01 Mbps, TCP retransmissions 7961, hv1-sw1 TX +235535238 bytes (49.31%), hv1-sw2 TX +242100845 bytes (50.69%), UDP lost 25/1050 (2.38%), mean jitter 0.67 ms, max arrival gap 80.42 ms at 17.428s, max sender gap 21.57 ms
+    cgroup CPU (100% per core) 230.84%, hv1-sw1 1: sent 150621 dropped 0, hv1-sw1 1:10 sent 0 dropped 0, hv1-sw1 1:20 sent 150621 dropped 0, hv1-sw2 1: sent 155163 dropped 0, hv1-sw2 1:10 sent 1049 dropped 0, hv1-sw2 1:20 sent 154114 dropped 0
+Uploads 8, cut call uplink True
+Receiver 148.66 Mbps, TCP retransmissions 9114, hv1-sw1 TX +368941006 bytes (59.83%), hv1-sw2 TX +247721449 bytes (40.17%), 8/8 uploads progressed after repair, both uplinks sent TCP uploads after repair, approximate sender Mbps before 178.45, during 90.60, after 178.43, UDP lost 10/1550 (0.65%), mean jitter 0.39 ms, max arrival gap 41.20 ms at 0.201s, max sender gap 20.27 ms, cut hv1-sw2, arrivals before/during/after 498/500/492, gap across cut 18.91 ms, gap across repair 19.39 ms
+    cgroup CPU (100% per core) 227.55%, hv1-sw1 1: sent 236071 dropped 0, hv1-sw1 1:10 sent 504 dropped 0, hv1-sw1 1:20 sent 235567 dropped 0, hv1-sw2 1: sent 158763 dropped 0, hv1-sw2 1:10 sent 1044 dropped 0, hv1-sw2 1:20 sent 157719 dropped 0
+CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 3 -&gt; 4
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 6 -&gt; 8
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 9 -&gt; 10
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 12 -&gt; 14
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[PASS] Curveball traffic checks completed. Review the measured call quality.</pre></details></td>
+<td>0</td><td>—</td><td>Traffic test completed</td></tr><tr><td><details><summary>fault remove-call-acl</summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[TEST FAULT] Removed hv1/hv1-br100/call</pre></details></td>
+<td>—</td><td>—</td><td>Removed hv1/hv1-br100/call</td></tr><tr><td><details><summary>drift</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 1 changed setting
+  hv1/hv1-br100/call
+    + priority=200,udp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=5004,actions=normal
+    + priority=200,udp,nw_src=10.83.10.1,nw_dst=10.83.10.2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp,nw_src=10.83.10.2,nw_dst=10.83.10.1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=5004,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::1,ipv6_dst=fd00:4883:10::2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::2,ipv6_dst=fd00:4883:10::1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+[DRIFT] Desired and running settings differ</pre></details></td>
+<td>1</td><td>—</td><td>Drift detected</td></tr><tr><td><details><summary>test-rollback</summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 1 changed setting
+  hv1/hv1-br100/call
+    + priority=200,udp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=5004,actions=normal
+    + priority=200,udp,nw_src=10.83.10.1,nw_dst=10.83.10.2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp,nw_src=10.83.10.2,nw_dst=10.83.10.1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=5004,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::1,ipv6_dst=fd00:4883:10::2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::2,ipv6_dst=fd00:4883:10::1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+Type test to apply the plan and force VERIFY to fail &gt; [PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 previous call block
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 4 -&gt; 5
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 9 -&gt; 11
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 previous call block
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 11 -&gt; 12
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 16 -&gt; 18
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[ROLLBACK] Injected VERIFY failure
+[ROLLBACK] Restored hv1/hv1-br100/call to previous settings
+[ROLLBACK] Previous settings restored and verified.
+Injected VERIFY failure. Previous settings restored and verified.
+[PASS] Rollback confirmed by a fresh Get</pre></details></td>
+<td>1</td><td>—</td><td>Rollback verified by Get</td></tr><tr><td><details><summary>drift</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 1 changed setting
+  hv1/hv1-br100/call
+    + priority=200,udp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=5004,actions=normal
+    + priority=200,udp,nw_src=10.83.10.1,nw_dst=10.83.10.2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp,nw_src=10.83.10.2,nw_dst=10.83.10.1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=5004,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::1,ipv6_dst=fd00:4883:10::2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::2,ipv6_dst=fd00:4883:10::1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+[DRIFT] Desired and running settings differ</pre></details></td>
+<td>1</td><td>—</td><td>Drift detected</td></tr><tr><td><details><summary>apply</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 1 changed setting
+  hv1/hv1-br100/call
+    + priority=200,udp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=5004,actions=normal
+    + priority=200,udp,nw_src=10.83.10.1,nw_dst=10.83.10.2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp,nw_src=10.83.10.2,nw_dst=10.83.10.1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=5004,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::1,ipv6_dst=fd00:4883:10::2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::2,ipv6_dst=fd00:4883:10::1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+Type apply to approve this exact plan &gt; APPLY - sending approved changes through gNMI
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 5 -&gt; 6
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 11 -&gt; 13
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 12 -&gt; 13
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 18 -&gt; 20
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+APPLY - one gNMI Set
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 6 -&gt; 7
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 13 -&gt; 15
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 13 -&gt; 14
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 20 -&gt; 22
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>1</td><td>1</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>drift</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+[PASS] No drift</pre></details></td>
+<td>0</td><td>—</td><td>No drift</td></tr><tr><td><details><summary>apply</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+APPLY - zero Set requests
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 7 -&gt; 8
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 15 -&gt; 17
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 14 -&gt; 15
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 22 -&gt; 24
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>0</td><td>0</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>verify</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 8 -&gt; 9
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 17 -&gt; 19
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 15 -&gt; 16
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 24 -&gt; 26
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>0</td><td>—</td><td><span class="res">Verified</span></td></tr></tbody></table></div><div class="measurements"><h4>Did both links carry uploads? Did call packets still arrive?</h4>
+<div class="scroll"><table><thead><tr>
+<th scope="col">Eight simultaneous uploads with a call</th><th scope='col'>Run 1<br>Before removing the rule</th>
+</tr></thead><tbody><tr><th scope='row'>Upload speed with both links (Mbps)</th><td>172.01</td></tr><tr><th scope='row'>Outgoing traffic on each link (sw1 / sw2)</th><td>49.31% / 50.69%</td></tr><tr><th scope='row'>Call packets lost with both links</th><td>25/1050 (2.38%)</td></tr><tr><th scope='row'>Total packet loss throughout the test</th><td>10/1550 (0.65%)</td></tr><tr><th scope='row'>Gap when the link failed (ms)</th><td>18.91</td></tr><tr><th scope='row'>Longest gap anywhere in the failure test (ms)</th><td>41.20</td></tr><tr><th scope='row'>Packets received during link failure</th><td>500/500 (100.00%)</td></tr><tr><th scope='row'>Packets lost during link failure</th><td>0/500 (0.00%)</td></tr></tbody></table></div><details><summary>Run 1 · All four scenarios and raw logs</summary>
+<div class="scroll"><table class="traffic"><thead><tr>
+<th>Scenario</th><th>Total upload speed (Mbps)</th><th>Outgoing traffic<br>sw1 / sw2</th>
+<th>Call packets lost / sent</th><th>Average jitter (ms)</th>
+<th>Longest gap (ms)</th><th>Gap at link failure (ms)</th>
+</tr></thead><tbody><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-103507-709598Z/uploads-0-cut-False.txt#L88">Call only</a></td><td>—</td><td>0.08% / 99.92%</td>
+<td>0/1050 (0.00%)</td><td>0.27</td><td>21.59</td><td>—</td></tr><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-103507-709598Z/uploads-1-cut-False.txt#L728">Call + 1 upload</a></td><td>91.89</td><td>99.56% / 0.44%</td>
+<td>1/1050 (0.10%)</td><td>0.27</td><td>39.92</td><td>—</td></tr><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-103507-709598Z/uploads-8-cut-False.txt#L3045">Call + 8 uploads</a></td><td>172.01</td><td>49.31% / 50.69%</td>
+<td>25/1050 (2.38%)</td><td>0.67</td><td>80.42</td><td>—</td></tr><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-103507-709598Z/uploads-8-cut-True.txt#L4397">Call + 8 uploads, one link cut</a></td><td>148.66</td><td>59.83% / 40.17%</td>
+<td>10/1550 (0.65%)</td><td>0.39</td><td>41.20</td><td>18.91</td></tr></tbody></table></div></details></div></section><section id="run-20261222-105906-991439Z"><h3>Detecting and Restoring Missing Video-Call Priority</h3>
+<p class="meta">20261222-105906-991439Z · <a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-105906-991439Z/session.txt">Full session.txt</a></p>
+<p class="note">This test started on the improved network with load balancing already enabled. We switched off call priority on one uplink to test whether C4 could detect and repair it. We forced the first repair to fail. After rollback, the fault should still appear until we run <code>apply</code> again.</p><div class="scroll"><table><thead><tr><th>Command</th>
+<th>Settings to change</th><th>gNMI Set requests</th><th>Recorded result</th></tr></thead>
+<tbody><tr><td><details><summary>plan</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings</pre></details></td>
+<td>0</td><td>—</td><td>Preview only</td></tr><tr><td><details><summary>fault remove-call-priority</summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[TEST FAULT] Removed hv1/hv1-sw1/priority</pre></details></td>
+<td>—</td><td>—</td><td>Removed hv1/hv1-sw1/priority</td></tr><tr><td><details><summary>drift</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 1 changed setting
+  Uplinks with call priority changes - 1
+  hv1/hv1-sw1/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+[DRIFT] Desired and running settings differ</pre></details></td>
+<td>1</td><td>—</td><td>Drift detected</td></tr><tr><td><details><summary>test-rollback</summary><pre>[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 1 changed setting
+  Uplinks with call priority changes - 1
+  hv1/hv1-sw1/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+Type test to apply the plan and force VERIFY to fail &gt; [PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 1 -&gt; 2
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 2 -&gt; 4
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 4 -&gt; 5
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 5 -&gt; 7
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[ROLLBACK] Injected VERIFY failure
+[ROLLBACK] Restored hv1/hv1-sw1/priority to off
+[ROLLBACK] Previous settings restored and verified.
+Injected VERIFY failure. Previous settings restored and verified.
+[PASS] Rollback confirmed by a fresh Get</pre></details></td>
+<td>1</td><td>—</td><td>Rollback verified by Get</td></tr><tr><td><details><summary>drift</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 1 changed setting
+  Uplinks with call priority changes - 1
+  hv1/hv1-sw1/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+[DRIFT] Desired and running settings differ</pre></details></td>
+<td>1</td><td>—</td><td>Drift detected</td></tr><tr><td><details><summary>apply</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 1 changed setting
+  Uplinks with call priority changes - 1
+  hv1/hv1-sw1/priority off -&gt; ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+Type apply to approve this exact plan &gt; APPLY - sending approved changes through gNMI
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 2 -&gt; 3
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 4 -&gt; 6
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 6 -&gt; 7
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 8 -&gt; 10
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+APPLY - one gNMI Set
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 3 -&gt; 4
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 6 -&gt; 8
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 7 -&gt; 8
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 11 -&gt; 13
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>1</td><td>1</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>drift</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+[PASS] No drift</pre></details></td>
+<td>0</td><td>—</td><td>No drift</td></tr><tr><td><details><summary>apply</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+APPLY - zero Set requests
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 4 -&gt; 5
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 8 -&gt; 10
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 9 -&gt; 10
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 13 -&gt; 15
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>0</td><td>0</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>verify</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 5 -&gt; 6
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 10 -&gt; 12
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 10 -&gt; 11
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 15 -&gt; 17
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>0</td><td>—</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>test-curveball</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 6 -&gt; 7
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 12 -&gt; 14
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 11 -&gt; 12
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 17 -&gt; 19
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+Uploads 0, cut call uplink False
+Call only, hv1-sw1 TX +1092484 bytes (100.00%), hv1-sw2 TX +0 bytes (0.00%), UDP lost 0/1050 (0.00%), mean jitter 0.25 ms, max arrival gap 21.57 ms at 7.901s, max sender gap 20.50 ms
+    cgroup CPU (100% per core) 11.77%, hv1-sw1 1: sent 1055 dropped 0, hv1-sw1 1:10 sent 1050 dropped 0, hv1-sw1 1:20 sent 5 dropped 0, hv1-sw2 1: sent 0 dropped 0, hv1-sw2 1:10 sent 0 dropped 0, hv1-sw2 1:20 sent 0 dropped 0
+Uploads 1, cut call uplink False
+Receiver 91.73 Mbps, TCP retransmissions 917, hv1-sw1 TX +249370851 bytes (99.56%), hv1-sw2 TX +1095296 bytes (0.44%), UDP lost 2/1050 (0.19%), mean jitter 0.25 ms, max arrival gap 40.20 ms at 13.401s, max sender gap 20.42 ms
+    cgroup CPU (100% per core) 210.43%, hv1-sw1 1: sent 159449 dropped 0, hv1-sw1 1:10 sent 0 dropped 0, hv1-sw1 1:20 sent 159449 dropped 0, hv1-sw2 1: sent 1065 dropped 0, hv1-sw2 1:10 sent 1050 dropped 0, hv1-sw2 1:20 sent 15 dropped 0
+Uploads 8, cut call uplink False
+Receiver 180.72 Mbps, TCP retransmissions 7219, hv1-sw1 TX +249664562 bytes (50.01%), hv1-sw2 TX +249556540 bytes (49.99%), UDP lost 14/1050 (1.33%), mean jitter 0.42 ms, max arrival gap 40.57 ms at 3.321s, max sender gap 20.18 ms
+    cgroup CPU (100% per core) 230.48%, hv1-sw1 1: sent 160003 dropped 0, hv1-sw1 1:10 sent 1042 dropped 0, hv1-sw1 1:20 sent 158961 dropped 0, hv1-sw2 1: sent 159574 dropped 0, hv1-sw2 1:10 sent 0 dropped 0, hv1-sw2 1:20 sent 159574 dropped 0
+Uploads 8, cut call uplink True
+Receiver 149.67 Mbps, TCP retransmissions 8875, hv1-sw1 TX +372960136 bytes (60.17%), hv1-sw2 TX +246931731 bytes (39.83%), 8/8 uploads progressed after repair, both uplinks sent TCP uploads after repair, approximate sender Mbps before 181.91, during 90.60, after 177.80, UDP lost 21/1550 (1.35%), mean jitter 0.37 ms, max arrival gap 42.06 ms at 25.362s, max sender gap 20.67 ms, cut hv1-sw2, arrivals before/during/after 493/498/488, gap across cut 19.76 ms, gap across repair 20.15 ms
+    cgroup CPU (100% per core) 226.58%, hv1-sw1 1: sent 238630 dropped 0, hv1-sw1 1:10 sent 502 dropped 0, hv1-sw1 1:20 sent 238128 dropped 0, hv1-sw2 1: sent 158266 dropped 0, hv1-sw2 1:10 sent 1040 dropped 0, hv1-sw2 1:20 sent 157226 dropped 0
+CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 7 -&gt; 8
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 14 -&gt; 16
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 13 -&gt; 14
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 20 -&gt; 22
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[PASS] Curveball traffic checks completed. Review the measured call quality.</pre></details></td>
+<td>0</td><td>—</td><td>Traffic test completed</td></tr><tr><td><details><summary>test-curveball</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 8 -&gt; 9
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 16 -&gt; 18
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 14 -&gt; 15
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 22 -&gt; 24
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+Uploads 0, cut call uplink False
+Call only, hv1-sw1 TX +42 bytes (0.00%), hv1-sw2 TX +1092000 bytes (100.00%), UDP lost 0/1050 (0.00%), mean jitter 0.24 ms, max arrival gap 21.22 ms at 1.661s, max sender gap 20.75 ms
+    cgroup CPU (100% per core) 12.63%, hv1-sw1 1: sent 1 dropped 0, hv1-sw1 1:10 sent 0 dropped 0, hv1-sw1 1:20 sent 1 dropped 0, hv1-sw2 1: sent 1050 dropped 0, hv1-sw2 1:10 sent 1050 dropped 0, hv1-sw2 1:20 sent 0 dropped 0
+Uploads 1, cut call uplink False
+Receiver 91.73 Mbps, TCP retransmissions 1032, hv1-sw1 TX +1095270 bytes (0.44%), hv1-sw2 TX +249508533 bytes (99.56%), UDP lost 2/1050 (0.19%), mean jitter 0.27 ms, max arrival gap 40.36 ms at 14.941s, max sender gap 20.47 ms
+    cgroup CPU (100% per core) 210.47%, hv1-sw1 1: sent 1065 dropped 0, hv1-sw1 1:10 sent 1050 dropped 0, hv1-sw1 1:20 sent 15 dropped 0, hv1-sw2 1: sent 159536 dropped 0, hv1-sw2 1:10 sent 0 dropped 0, hv1-sw2 1:20 sent 159536 dropped 0
+Uploads 8, cut call uplink False
+Receiver 179.91 Mbps, TCP retransmissions 7385, hv1-sw1 TX +249818567 bytes (50.17%), hv1-sw2 TX +248098499 bytes (49.83%), UDP lost 10/1050 (0.95%), mean jitter 0.44 ms, max arrival gap 40.52 ms at 3.061s, max sender gap 20.42 ms
+    cgroup CPU (100% per core) 230.39%, hv1-sw1 1: sent 160107 dropped 0, hv1-sw1 1:10 sent 1048 dropped 0, hv1-sw1 1:20 sent 159059 dropped 0, hv1-sw2 1: sent 158639 dropped 0, hv1-sw2 1:10 sent 0 dropped 0, hv1-sw2 1:20 sent 158639 dropped 0
+Uploads 8, cut call uplink True
+Receiver 148.78 Mbps, TCP retransmissions 8499, hv1-sw1 TX +375000057 bytes (60.96%), hv1-sw2 TX +240180170 bytes (39.04%), 8/8 uploads progressed after repair, both uplinks sent TCP uploads after repair, approximate sender Mbps before 180.76, during 90.49, after 176.54, UDP lost 20/1550 (1.29%), mean jitter 0.42 ms, max arrival gap 42.54 ms at 28.642s, max sender gap 21.89 ms, cut hv1-sw2, arrivals before/during/after 495/495/490, gap across cut 20.42 ms, gap across repair 20.37 ms
+    cgroup CPU (100% per core) 226.01%, hv1-sw1 1: sent 239956 dropped 0, hv1-sw1 1:10 sent 503 dropped 0, hv1-sw1 1:20 sent 239453 dropped 0, hv1-sw2 1: sent 153928 dropped 0, hv1-sw2 1:10 sent 1041 dropped 0, hv1-sw2 1:20 sent 152887 dropped 0
+CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 9 -&gt; 10
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 18 -&gt; 20
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 15 -&gt; 16
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 24 -&gt; 26
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[PASS] Curveball traffic checks completed. Review the measured call quality.</pre></details></td>
+<td>0</td><td>—</td><td>Traffic test completed</td></tr></tbody></table></div><div class="measurements"><h4>Did both links carry uploads? Did call packets still arrive?</h4>
+<p>We ran <code>test-curveball</code> 2 times after repairing the fault.
+Each column shows a repeat of the same test on the repaired network.</p><div class="scroll"><table><thead><tr>
+<th scope="col">Eight simultaneous uploads with a call</th><th scope='col'>Run 1<br>After repair</th><th scope='col'>Run 2<br>After repair</th>
+</tr></thead><tbody><tr><th scope='row'>Upload speed with both links (Mbps)</th><td>180.72</td><td>179.91</td></tr><tr><th scope='row'>Outgoing traffic on each link (sw1 / sw2)</th><td>50.01% / 49.99%</td><td>50.17% / 49.83%</td></tr><tr><th scope='row'>Call packets lost with both links</th><td>14/1050 (1.33%)</td><td>10/1050 (0.95%)</td></tr><tr><th scope='row'>Total packet loss throughout the test</th><td>21/1550 (1.35%)</td><td>20/1550 (1.29%)</td></tr><tr><th scope='row'>Gap when the link failed (ms)</th><td>19.76</td><td>20.42</td></tr><tr><th scope='row'>Longest gap anywhere in the failure test (ms)</th><td>42.06</td><td>42.54</td></tr><tr><th scope='row'>Packets received during link failure</th><td>498/500 (99.60%)</td><td>495/500 (99.00%)</td></tr><tr><th scope='row'>Packets lost during link failure</th><td>2/500 (0.40%)</td><td>5/500 (1.00%)</td></tr></tbody></table></div><details><summary>Run 1 · All four scenarios and raw logs</summary>
+<div class="scroll"><table class="traffic"><thead><tr>
+<th>Scenario</th><th>Total upload speed (Mbps)</th><th>Outgoing traffic<br>sw1 / sw2</th>
+<th>Call packets lost / sent</th><th>Average jitter (ms)</th>
+<th>Longest gap (ms)</th><th>Gap at link failure (ms)</th>
+</tr></thead><tbody><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-105906-991439Z/uploads-0-cut-False.txt#L88">Call only</a></td><td>—</td><td>100.00% / 0.00%</td>
+<td>0/1050 (0.00%)</td><td>0.25</td><td>21.57</td><td>—</td></tr><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-105906-991439Z/uploads-1-cut-False.txt#L728">Call + 1 upload</a></td><td>91.73</td><td>99.56% / 0.44%</td>
+<td>2/1050 (0.19%)</td><td>0.25</td><td>40.20</td><td>—</td></tr><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-105906-991439Z/uploads-8-cut-False.txt#L3045">Call + 8 uploads</a></td><td>180.72</td><td>50.01% / 49.99%</td>
+<td>14/1050 (1.33%)</td><td>0.42</td><td>40.57</td><td>—</td></tr><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-105906-991439Z/uploads-8-cut-True.txt#L4397">Call + 8 uploads, one link cut</a></td><td>149.67</td><td>60.17% / 39.83%</td>
+<td>21/1550 (1.35%)</td><td>0.37</td><td>42.06</td><td>19.76</td></tr></tbody></table></div></details><details><summary>Run 2 · All four scenarios and raw logs</summary>
+<div class="scroll"><table class="traffic"><thead><tr>
+<th>Scenario</th><th>Total upload speed (Mbps)</th><th>Outgoing traffic<br>sw1 / sw2</th>
+<th>Call packets lost / sent</th><th>Average jitter (ms)</th>
+<th>Longest gap (ms)</th><th>Gap at link failure (ms)</th>
+</tr></thead><tbody><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-105906-991439Z/uploads-0-cut-False.txt#L177">Call only</a></td><td>—</td><td>0.00% / 100.00%</td>
+<td>0/1050 (0.00%)</td><td>0.24</td><td>21.22</td><td>—</td></tr><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-105906-991439Z/uploads-1-cut-False.txt#L1457">Call + 1 upload</a></td><td>91.73</td><td>0.44% / 99.56%</td>
+<td>2/1050 (0.19%)</td><td>0.27</td><td>40.36</td><td>—</td></tr><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-105906-991439Z/uploads-8-cut-False.txt#L6091">Call + 8 uploads</a></td><td>179.91</td><td>50.17% / 49.83%</td>
+<td>10/1050 (0.95%)</td><td>0.44</td><td>40.52</td><td>—</td></tr><tr><td><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261222-105906-991439Z/uploads-8-cut-True.txt#L8795">Call + 8 uploads, one link cut</a></td><td>148.78</td><td>60.96% / 39.04%</td>
+<td>20/1550 (1.29%)</td><td>0.42</td><td>42.54</td><td>20.42</td></tr></tbody></table></div></details></div></section><section id="run-20261223-082129-852728Z"><h3>Testing Access Policy and Bandwidth Changes</h3>
+<p class="meta">20261223-082129-852728Z · <a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/evidence/20261223-082129-852728Z/session.txt">Full session.txt</a></p>
+<p class="note">This test started on the improved network with load balancing already enabled. We tested adding, changing and removing a start-up access rule. The Mbps values in the plan show how we changed the speed limit on each uplink. Actual upload speeds can be lower.</p><div class="scroll"><table><thead><tr><th>Command</th>
+<th>Settings to change</th><th>gNMI Set requests</th><th>Recorded result</th></tr></thead>
+<tbody><tr><td><details><summary>plan</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings</pre></details></td>
+<td>0</td><td>—</td><td>Preview only</td></tr><tr><td><details><summary>drift</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+[PASS] No drift</pre></details></td>
+<td>0</td><td>—</td><td>No drift</td></tr><tr><td><details><summary>policy add startup tcp 8080</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] /tmp/tmpe9aqr3kb/candidate.yaml is valid.
+PLAN - 2 changed settings
+  hv1/hv1-br100/acl
+    + priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=8080,actions=normal
+    + priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=8080,tcp_flags=+ack,actions=normal
+    + priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=8080,actions=normal
+    + priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=8080,tcp_flags=+ack,actions=normal
+  hv2/hv2-br100/acl
+    + priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=8080,actions=normal
+    + priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=8080,tcp_flags=+ack,actions=normal
+    + priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=8080,actions=normal
+    + priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=8080,tcp_flags=+ack,actions=normal
+Proposed edit to C1/teras.yaml
+--- current
++++ proposed
+@@ -25,2 +25,8 @@
+ policy:
++  - name: allow-startup-tcp-8080
++    source-tenant: startup
++    dest-tenant: startup
++    protocol: tcp
++    port: 8080
++    action: permit
+   - name: allow-startup-https
+Type apply to approve this exact plan &gt; [PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+APPLY - sending approved policy through gNMI
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 st1 to st2 tcp/8080 allowed
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 1 -&gt; 2
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 2 -&gt; 4
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 st1 to st2 tcp/8080 allowed
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 5 -&gt; 6
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 6 -&gt; 8
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+APPLY - one gNMI Set
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 st1 to st2 tcp/8080 allowed
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 2 -&gt; 3
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 4 -&gt; 6
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 st1 to st2 tcp/8080 allowed
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 6 -&gt; 7
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 8 -&gt; 10
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[PASS] Saved and verified C1/teras.yaml</pre></details></td>
+<td>2</td><td>1</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>policy add startup tcp 8080</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+Policy already in requested state. No YAML write. APPLY - zero Set requests
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 st1 to st2 tcp/8080 allowed
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 3 -&gt; 4
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 6 -&gt; 8
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 st1 to st2 tcp/8080 allowed
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 8 -&gt; 9
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 11 -&gt; 13
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>0</td><td>0</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>drift</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+[PASS] No drift</pre></details></td>
+<td>0</td><td>—</td><td>No drift</td></tr><tr><td><details><summary>policy modify startup tcp 8080 8081</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] /tmp/tmp4az7szzd/candidate.yaml is valid.
+PLAN - 2 changed settings
+  hv1/hv1-br100/acl
+    - priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=8080,actions=normal
+    - priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=8080,tcp_flags=+ack,actions=normal
+    - priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=8080,actions=normal
+    - priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=8080,tcp_flags=+ack,actions=normal
+    + priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=8081,actions=normal
+    + priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=8081,tcp_flags=+ack,actions=normal
+    + priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=8081,actions=normal
+    + priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=8081,tcp_flags=+ack,actions=normal
+  hv2/hv2-br100/acl
+    - priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=8080,actions=normal
+    - priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=8080,tcp_flags=+ack,actions=normal
+    - priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=8080,actions=normal
+    - priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=8080,tcp_flags=+ack,actions=normal
+    + priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=8081,actions=normal
+    + priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=8081,tcp_flags=+ack,actions=normal
+    + priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=8081,actions=normal
+    + priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=8081,tcp_flags=+ack,actions=normal
+Proposed edit to C1/teras.yaml
+--- current
++++ proposed
+@@ -25,3 +25,3 @@
+ policy:
+-  - name: allow-startup-tcp-8080
++  - name: allow-startup-tcp-8081
+     source-tenant: startup
+@@ -29,3 +29,3 @@
+     protocol: tcp
+-    port: 8080
++    port: 8081
+     action: permit
+Type apply to approve this exact plan &gt; [PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+APPLY - sending approved policy through gNMI
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 st1 to st2 tcp/8080 blocked
+       Client result TIMEOUT, drop counter 8 -&gt; 10
+[PASS] IPv4 st1 to st2 tcp/8081 allowed
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 4 -&gt; 5
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 10 -&gt; 12
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 st1 to st2 tcp/8080 blocked
+       Client result TIMEOUT, drop counter 13 -&gt; 15
+[PASS] IPv6 st1 to st2 tcp/8081 allowed
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 9 -&gt; 10
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 15 -&gt; 17
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+APPLY - one gNMI Set
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 st1 to st2 tcp/8081 allowed
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 5 -&gt; 6
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 12 -&gt; 14
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 st1 to st2 tcp/8081 allowed
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 10 -&gt; 11
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 17 -&gt; 19
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[PASS] Saved and verified C1/teras.yaml</pre></details></td>
+<td>2</td><td>1</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>apply</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+APPLY - zero Set requests
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 st1 to st2 tcp/8081 allowed
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 6 -&gt; 7
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 14 -&gt; 16
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 st1 to st2 tcp/8081 allowed
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 11 -&gt; 12
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 19 -&gt; 21
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>0</td><td>0</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>policy remove startup tcp 8081</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] /tmp/tmpfn9bx4og/candidate.yaml is valid.
+PLAN - 2 changed settings
+  hv1/hv1-br100/acl
+    - priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=8081,actions=normal
+    - priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=8081,tcp_flags=+ack,actions=normal
+    - priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=8081,actions=normal
+    - priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=8081,tcp_flags=+ack,actions=normal
+  hv2/hv2-br100/acl
+    - priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=8081,actions=normal
+    - priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=8081,tcp_flags=+ack,actions=normal
+    - priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=8081,actions=normal
+    - priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=8081,tcp_flags=+ack,actions=normal
+Proposed edit to C1/teras.yaml
+--- current
++++ proposed
+@@ -25,8 +25,2 @@
+ policy:
+-  - name: allow-startup-tcp-8081
+-    source-tenant: startup
+-    dest-tenant: startup
+-    protocol: tcp
+-    port: 8081
+-    action: permit
+   - name: allow-startup-https
+Type apply to approve this exact plan &gt; [PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+APPLY - sending approved policy through gNMI
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 st1 to st2 tcp/8081 blocked
+       Client result TIMEOUT, drop counter 16 -&gt; 18
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 7 -&gt; 8
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 18 -&gt; 20
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 st1 to st2 tcp/8081 blocked
+       Client result TIMEOUT, drop counter 22 -&gt; 24
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 13 -&gt; 14
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 24 -&gt; 26
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+APPLY - one gNMI Set
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 8 -&gt; 9
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 20 -&gt; 22
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 14 -&gt; 15
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 26 -&gt; 28
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[PASS] Saved and verified C1/teras.yaml</pre></details></td>
+<td>2</td><td>1</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>drift</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+[PASS] No drift</pre></details></td>
+<td>0</td><td>—</td><td>No drift</td></tr><tr><td><details><summary>apply</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+APPLY - zero Set requests
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 9 -&gt; 10
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 22 -&gt; 24
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 15 -&gt; 16
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 28 -&gt; 30
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>0</td><td>0</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>plan · 100 → 200 Mbps</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 6 changed settings
+  hv1/hv1-sw1/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv1/hv1-sw2/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv2/hv2-sw1/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv2/hv2-sw2/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv3/hv3-sw1/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv3/hv3-sw2/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}</pre></details></td>
+<td>6</td><td>—</td><td>Preview only</td></tr><tr><td><details><summary>drift · 100 → 200 Mbps</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 6 changed settings
+  hv1/hv1-sw1/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv1/hv1-sw2/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv2/hv2-sw1/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv2/hv2-sw2/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv3/hv3-sw1/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv3/hv3-sw2/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+[DRIFT] Desired and running settings differ</pre></details></td>
+<td>6</td><td>—</td><td>Drift detected</td></tr><tr><td><details><summary>apply · 100 → 200 Mbps</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 6 changed settings
+  hv1/hv1-sw1/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv1/hv1-sw2/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv2/hv2-sw1/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv2/hv2-sw2/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv3/hv3-sw1/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+  hv3/hv3-sw2/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000} -&gt; {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000}
+    1:10 {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1}
+Type apply to approve this exact plan &gt; APPLY - sending approved changes through gNMI
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 10 -&gt; 11
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 24 -&gt; 26
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 17 -&gt; 18
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 31 -&gt; 33
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+APPLY - one gNMI Set
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 11 -&gt; 12
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 26 -&gt; 28
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 18 -&gt; 19
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 33 -&gt; 35
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>6</td><td>1</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>DRIFT</summary><pre>Unknown command</pre></details></td>
+<td>—</td><td>—</td><td>Command not recognised</td></tr><tr><td><details><summary>drift</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+[PASS] No drift</pre></details></td>
+<td>0</td><td>—</td><td>No drift</td></tr><tr><td><details><summary>apply</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+APPLY - zero Set requests
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 12 -&gt; 13
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 28 -&gt; 30
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 19 -&gt; 20
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 35 -&gt; 37
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>0</td><td>0</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>apply · 200 → 100 Mbps</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 6 changed settings
+  hv1/hv1-sw1/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000} -&gt; {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000}
+    1:10 {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1}
+  hv1/hv1-sw2/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000} -&gt; {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000}
+    1:10 {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1}
+  hv2/hv2-sw1/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000} -&gt; {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000}
+    1:10 {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1}
+  hv2/hv2-sw2/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000} -&gt; {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000}
+    1:10 {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1}
+  hv3/hv3-sw1/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000} -&gt; {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000}
+    1:10 {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1}
+  hv3/hv3-sw2/queues (rates in kbit/s)
+    1:1 {&#x27;rate&#x27;: 200000, &#x27;ceil&#x27;: 200000} -&gt; {&#x27;rate&#x27;: 100000, &#x27;ceil&#x27;: 100000}
+    1:10 {&#x27;rate&#x27;: 20000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 0} -&gt; {&#x27;rate&#x27;: 10000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 0}
+    1:20 {&#x27;rate&#x27;: 180000, &#x27;ceil&#x27;: 200000, &#x27;prio&#x27;: 1} -&gt; {&#x27;rate&#x27;: 90000, &#x27;ceil&#x27;: 100000, &#x27;prio&#x27;: 1}
+Type apply to approve this exact plan &gt; APPLY - sending approved changes through gNMI
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 13 -&gt; 14
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 30 -&gt; 32
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 20 -&gt; 21
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 37 -&gt; 39
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+APPLY - one gNMI Set
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 14 -&gt; 15
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 32 -&gt; 34
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 21 -&gt; 22
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 39 -&gt; 41
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>6</td><td>1</td><td><span class="res">Verified</span></td></tr><tr><td><details><summary>drift</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+[PASS] No drift</pre></details></td>
+<td>0</td><td>—</td><td>No drift</td></tr><tr><td><details><summary>apply</summary><pre>CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+APPLY - zero Set requests
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 15 -&gt; 16
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 34 -&gt; 36
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 6, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {&#x27;st2&#x27;: 1, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs2&#x27;: 6, &#x27;cam1&#x27;: 0, &#x27;cctv1&#x27;: 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {&#x27;st1&#x27;: 0, &#x27;st2&#x27;: 0, &#x27;rs1&#x27;: 0, &#x27;rs2&#x27;: 0, &#x27;cctv1&#x27;: 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 22 -&gt; 23
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 41 -&gt; 43
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation</pre></details></td>
+<td>0</td><td>0</td><td><span class="res">Verified</span></td></tr></tbody></table></div></section>
+<h2 id="run">Run the demos</h2>
+<p>Start each demo from the repository root in the course container. At <code>C4&gt;</code>,
+enter one command at a time. When prompted, review the plan and type <code>apply</code> to approve it.
+Finish with <code>exit</code> before starting another demo.</p>
+<h3>1. Upgrade the old network</h3>
+<pre>python3 -B -m C4.tests.lab --baseline C4/teras-c4-baseline.zip</pre>
+<p>With the supplied files, expect the first <code>apply</code> to update three bonds and give calls
+priority on six uplinks. The second should send zero Set requests. Then test uploads and a link failure.</p>
+<pre>plan
+apply
+apply
+test-curveball
+exit</pre>
+<h3>2. Test the improved network</h3>
+<pre>python3 -B -m C4.tests.lab</pre>
+<p>The network starts with the fix already in place. Expect zero changes at first.
+Remove call priority on one uplink, then check that C4 detects it.
+When <code>test-rollback</code> asks for confirmation, type <code>test</code> to force the repair to fail.</p>
+<pre>plan
+apply
+fault remove-call-priority
+drift
+test-rollback
+drift
+apply
+drift
+apply
+test-curveball
+exit</pre>
+<p>After rollback, <code>drift</code> should still show one missing setting.
+After the approved repair, it should show no differences.</p>
+<p>Rebuild this page from saved logs with <code>python3 -B C4/make_page.py</code>.
+See the <a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C4/README.md">C4 README</a> for setup and test instructions.</p>
+<h2>Decision records</h2>
+<ul><li><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C4-01-gnmi-safe-change-pipeline.md">C4-01-gnmi-safe-change-pipeline</a></li></ul>
+</main></body></html>
