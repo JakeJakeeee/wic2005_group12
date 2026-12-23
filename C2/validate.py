@@ -95,7 +95,7 @@ def check_python(intent, topology):
     return problems
 
 
-def validate(topology_path):
+def validate(topology_path, *, quiet=False):
     ok, out = check_c1()
     if not ok:
         print(f"[REJECTED] C1 intent {INTENT_FILE} is invalid, fix C1 first:")
@@ -122,7 +122,8 @@ def validate(topology_path):
             print(f"  - {p}")
         return False
 
-    print(f"[PASS] {topology_path} is valid (with {INTENT_FILE}).")
+    if not quiet:
+        print(f"[PASS] {topology_path} is valid (with {INTENT_FILE}).")
     return True
 
 

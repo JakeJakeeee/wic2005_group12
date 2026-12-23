@@ -1,0 +1,18 @@
+test_background_poll_repair_and_stop (C5.test_monitor.ExportTests.test_background_poll_repair_and_stop) ... ok
+test_dashboard_provisioning (C5.test_monitor.ExportTests.test_dashboard_provisioning) ... ok
+test_export_fields_and_failure (C5.test_monitor.ExportTests.test_export_fields_and_failure) ... ok
+test_read_only_http_endpoint (C5.test_monitor.ExportTests.test_read_only_http_endpoint) ... ok
+test_real_linux_loopback_counter (C5.test_monitor.ExportTests.test_real_linux_loopback_counter) ... ok
+test_attempts_age_out (C5.test_monitor.GuardTests.test_attempts_age_out) ... ok
+test_cooldown_and_latched_limit (C5.test_monitor.GuardTests.test_cooldown_and_latched_limit) ... ok
+test_failed_traffic_check_rolls_back_and_latches (C5.test_monitor.GuardTests.test_failed_traffic_check_rolls_back_and_latches) ... ok
+test_invalid_intent_resets_confirmation (C5.test_monitor.GuardTests.test_invalid_intent_resets_confirmation) ... ok
+test_observation_must_be_consecutive_and_identical (C5.test_monitor.GuardTests.test_observation_must_be_consecutive_and_identical) ... ok
+test_single_missing_priority_auto_repair_and_idempotency (C5.test_monitor.GuardTests.test_single_missing_priority_auto_repair_and_idempotency) ... ok
+test_stale_review_cancelled_before_write (C5.test_monitor.GuardTests.test_stale_review_cancelled_before_write) ... ok
+test_unrelated_partial_and_multiple_changes_need_operator (C5.test_monitor.GuardTests.test_unrelated_partial_and_multiple_changes_need_operator) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.042s
+
+OK

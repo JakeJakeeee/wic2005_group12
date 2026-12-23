@@ -1,0 +1,31 @@
+groups:
+  - name: teras
+    rules:
+      - alert: TerasMetricsUnavailable
+        expr: up{job="teras"} == 0 or teras_collector_ok == 0
+        for: 10s
+        labels: {severity: critical}
+        annotations:
+          summary: "Check the lab exporter and hypervisor namespace counters."
+      - alert: TerasConfigurationDrift
+        expr: teras_guard_state{state=~"pending|manual|error|cooldown|disabled"} == 1
+        for: 4s
+        labels: {severity: warning}
+        annotations:
+          summary: "Inspect monitor-status and drift at the C4 prompt."
+      - alert: TerasRepairDisabled
+        expr: teras_repair_disabled == 1
+        labels: {severity: critical}
+        annotations:
+          summary: "Automatic changes stopped. Inspect the C4 session and rollback result."
+      - alert: TerasChecksStale
+        expr: time() - teras_last_check_seconds > 180
+        for: 10s
+        labels: {severity: warning}
+        annotations:
+          summary: "Check for a long-running lab command or a stopped repair loop."
+      - alert: TerasUplinkDrops
+        expr: increase(teras_uplink_tx_dropped_total[30s]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Transmit drops on {{ $labels.port }}. Check congestion."

@@ -1,0 +1,408 @@
+{
+  "title": "Teras Hub · Network operations",
+  "uid": "teras-hub",
+  "schemaVersion": 40,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "editable": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Lab and collectors · 1 healthy",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teras-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "min(up{job=\"teras\"} or teras_collector_ok)",
+          "legendFormat": "Health",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "teras-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 2,
+      "title": "Configuration check",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teras-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "teras_guard_state",
+          "legendFormat": "{{state}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "teras-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "textMode": "name"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Verified repairs",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teras-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "teras_repairs_total",
+          "legendFormat": "Repairs",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "teras-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "title": "Automatic repair · 1 disabled",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teras-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "teras_repair_disabled",
+          "legendFormat": "Disabled",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "teras-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 1,
+                "color": "red"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 5,
+      "title": "Startup floor · transmit per uplink",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teras-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(teras_uplink_tx_bytes_total{hv=\"hv1\"}[10s]) * 8",
+          "legendFormat": "{{port}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "teras-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "title": "All floors · received traffic",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teras-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(teras_uplink_rx_bytes_total[10s]) * 8",
+          "legendFormat": "{{port}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "teras-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 7,
+      "title": "Transmit drops per second",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teras-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(teras_uplink_tx_dropped_total[10s])",
+          "legendFormat": "{{port}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "teras-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "pps",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 8,
+      "title": "Consecutive observations of missing priority",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teras-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "teras_drift_confirmations",
+          "legendFormat": "Observations",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "teras-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 9,
+      "title": "All floors · transmit per uplink",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teras-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(teras_uplink_tx_bytes_total[10s]) * 8",
+          "legendFormat": "{{port}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "teras-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 10,
+      "title": "Firing Prometheus alerts",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teras-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count by (alertname) (ALERTS{alertstate=\"firing\"}) or vector(0)",
+          "legendFormat": "{{alertname}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "teras-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {}
+    }
+  ]
+}

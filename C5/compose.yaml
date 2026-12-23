@@ -1,0 +1,37 @@
+name: teras-c5
+services:
+  lab:
+    image: firdaussahran/netlab-mininet:1.0
+    privileged: true
+    working_dir: /lab
+    stdin_open: true
+    tty: true
+    volumes:
+      - ..:/lab
+    command: ["python3", "-u", "-B", "-m", "C4.tests.lab", "--monitor"]
+    networks: [metrics]
+  prometheus:
+    image: ${PROMETHEUS_IMAGE:-prom/prometheus:v3.5.0}
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks: [metrics, display]
+  grafana:
+    image: ${GRAFANA_IMAGE:-grafana/grafana:12.1.0}
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${TERAS_GRAFANA_PASSWORD:?Run bash C5/start.sh}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/teras/overview.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/teras:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks: [display]
+networks:
+  metrics:
+    internal: true
+  display: {}

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uplink monitoring and automatic repair · Teras Hub</title><style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:1100px;margin:0 auto;padding:0 1rem 3rem;color:#1f2328;line-height:1.55}
+nav{display:flex;flex-wrap:wrap;gap:.4rem;padding:1rem 0;border-bottom:1px solid #d0d7de;margin-bottom:1.5rem}
+nav a,nav span{padding:.35rem .8rem;border:1px solid #d0d7de;border-radius:6px;text-decoration:none;color:#1f2328;font-size:.92rem}
+nav a:hover{background:#f6f8fa}
+nav .here{background:#1f2328;color:#fff;border-color:#1f2328}
+nav .off{color:#8c959f;background:#f6f8fa}
+h1{margin:.2rem 0} h2{margin-top:2.2rem;border-bottom:1px solid #d0d7de;padding-bottom:.3rem}
+.meta{color:#59636e;font-size:.9rem}
+table{border-collapse:collapse;margin:.6rem 0 1rem}
+th,td{border:1px solid #d0d7de;padding:.35rem .7rem;text-align:left;font-size:.92rem}
+th{background:#f6f8fa}
+code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.85rem}
+pre{background:#f6f8fa;border:1px solid #d0d7de;padding:.8rem;overflow-x:auto;white-space:pre}
+details{margin:.4rem 0} summary{cursor:pointer}
+.res{color:#1a7f37;font-family:ui-monospace,Consolas,monospace;font-size:.85rem}
+.bad{color:#cf222e}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.8rem;margin:1rem 0}
+.card{display:block;border:1px solid #d0d7de;border-radius:8px;padding:.9rem 1rem;text-decoration:none;color:#1f2328}
+a.card:hover{border-color:#1f2328}
+.card .id{font-size:.8rem;color:#59636e} .card .name{font-weight:600;margin:.15rem 0}
+.card .who{font-size:.85rem;color:#59636e} .card .sum{font-size:.85rem;margin-top:.4rem;color:#1a7f37}
+.card.off{background:#f6f8fa;color:#8c959f} .card.off .sum{color:#8c959f}
+.big{font-size:1.4rem;font-weight:600}
+pre.mermaid{background:none;border:none;text-align:center}
+.diagram{border:1px solid #d0d7de;padding:.5rem;background:#fff} .diagram svg{width:100%;height:auto}
+</style></head>
+<body><nav><a href='../index.html'>Home</a><a href='../c1/index.html'>C1</a><a href='../c2/index.html'>C2</a><a href='../c3/index.html'>C3</a><a href='../c4/index.html'>C4</a><span class='here'>C5</span><a href='../c6/index.html'>C6</a><a href='../curveball/index.html'>CURVEBALL</a></nav><p class="meta">TERAS HUB / C5 · GROUP 12</p>
+<h1>Uplink monitoring and automatic repair</h1>
+<p>Prometheus reads the six Mininet uplinks every two seconds. Grafana shows transmit and receive
+rates, packet drops, configuration drift and verified repairs.</p>
+<div class="cards"><div class="card"><b>Observe</b><p>Three identical checks must find one missing set of call filters.</p></div>
+<div class="card"><b>Repair</b><p>C4 reviews the difference, applies one gNMI Set and verifies traffic and isolation.</p></div>
+<div class="card"><b>Stop safely</b><p>Wait 60 seconds between attempts. Stop after a failure or when a fourth attempt is requested in ten minutes.</p></div></div>
+<h2>Local demonstration</h2><pre>sudo bash C5/start.sh</pre>
+<p>Open Grafana on localhost port 3000. Use the temporary login printed by the launcher.
+At the C4 prompt, remove one uplink's priority rules and wait for the repair.</p>
+<pre>fault remove-call-priority
+monitor-status
+drift
+test-curveball</pre>
+<p>While the lab runs, save the live measurements from another host terminal.</p>
+<pre>python3 C5/verify_stack.py --require-repair
+python3 -m docs.make_operations</pre>
+<h2>Uplink measurements</h2><p>No live Prometheus snapshot has been saved. Run the host check while the lab is active.</p>
+<p>Interface rates include tunnel traffic. Use the curveball receiver logs for application throughput and call gaps.</p>
+
+<h2>Offline verification</h2>
+<p>These are local tests. Use the lab procedure to collect live results.</p>
+<details><summary>View test output</summary><pre>test_background_poll_repair_and_stop (C5.test_monitor.ExportTests.test_background_poll_repair_and_stop) ... ok
+test_dashboard_provisioning (C5.test_monitor.ExportTests.test_dashboard_provisioning) ... ok
+test_export_fields_and_failure (C5.test_monitor.ExportTests.test_export_fields_and_failure) ... ok
+test_read_only_http_endpoint (C5.test_monitor.ExportTests.test_read_only_http_endpoint) ... ok
+test_real_linux_loopback_counter (C5.test_monitor.ExportTests.test_real_linux_loopback_counter) ... ok
+test_attempts_age_out (C5.test_monitor.GuardTests.test_attempts_age_out) ... ok
+test_cooldown_and_latched_limit (C5.test_monitor.GuardTests.test_cooldown_and_latched_limit) ... ok
+test_failed_traffic_check_rolls_back_and_latches (C5.test_monitor.GuardTests.test_failed_traffic_check_rolls_back_and_latches) ... ok
+test_invalid_intent_resets_confirmation (C5.test_monitor.GuardTests.test_invalid_intent_resets_confirmation) ... ok
+test_observation_must_be_consecutive_and_identical (C5.test_monitor.GuardTests.test_observation_must_be_consecutive_and_identical) ... ok
+test_single_missing_priority_auto_repair_and_idempotency (C5.test_monitor.GuardTests.test_single_missing_priority_auto_repair_and_idempotency) ... ok
+test_stale_review_cancelled_before_write (C5.test_monitor.GuardTests.test_stale_review_cancelled_before_write) ... ok
+test_unrelated_partial_and_multiple_changes_need_operator (C5.test_monitor.GuardTests.test_unrelated_partial_and_multiple_changes_need_operator) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.042s
+
+OK
+</pre></details>
+<p><a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/C5/README.md">Lab procedure</a> ·
+<a href="https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C5-01-monitoring.md">Decision record</a></p></body></html>

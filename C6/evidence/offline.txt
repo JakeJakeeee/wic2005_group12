@@ -1,0 +1,11 @@
+test_certificate_free_get_against_c4 (C6.test_security.SecurityTests.test_certificate_free_get_against_c4) ... skipped 'gRPC, pygnmi and openssl required'
+test_certificate_required_real_tls_in_memory (C6.test_security.SecurityTests.test_certificate_required_real_tls_in_memory) ... ok
+test_cross_tenant_permit_rejected (C6.test_security.SecurityTests.test_cross_tenant_permit_rejected) ... ok
+test_extra_tenant_allowed (C6.test_security.SecurityTests.test_extra_tenant_allowed) ... ok
+test_missing_or_duplicate_role_rejected (C6.test_security.SecurityTests.test_missing_or_duplicate_role_rejected) ... ok
+test_role_swap_rejected_without_editing_file (C6.test_security.SecurityTests.test_role_swap_rejected_without_editing_file) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.230s
+
+OK (skipped=1)

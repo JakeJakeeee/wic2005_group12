@@ -30,14 +30,14 @@ parts:
     ready: true
   - id: c5
     name: Monitoring and one automatic fix
-    owner: TBD
-    summary: ""
-    ready: false
+    owner: Group 12
+    summary: "Prometheus and Grafana · uplink rates, drops and bounded call priority repair"
+    ready: true
   - id: c6
     name: Security
-    owner: TBD
-    summary: ""
-    ready: false
+    owner: Group 12
+    summary: "Threat model · tenant role checks and mutual TLS demonstration"
+    ready: true
   - id: curveball
     name: "Curveball: two uplinks, one busy"
     owner: Group 12

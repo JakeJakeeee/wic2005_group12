@@ -1,6 +1,6 @@
 """Start a new C4 Mininet lab with the current C1 intent and C2 topology by default."""
 import argparse
-from contextlib import redirect_stdout
+from contextlib import ExitStack, redirect_stdout
 from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import threading
 from unittest.mock import patch
 import zipfile
 
@@ -199,7 +200,7 @@ def session(args, directory):
 
         # Start the server and client together so one terminal can run the whole demo.
         target = Target(network, lambda: render(*pipeline.check()))
-        with connect(target) as client:
+        with connect(target) as client, ExitStack() as stack:
             actual = client.get()
             expected = network.desired({**plan, "uplink_mbps": start["underlay"]["uplink-mbps"]})
             if args.baseline is not None:
@@ -233,6 +234,15 @@ def session(args, directory):
             print("check | plan | apply | verify | drift | test-rollback | test-curveball")
             print("policy add/remove TENANT tcp|udp PORT | policy modify TENANT tcp|udp OLD NEW")
             print("fault remove-call-priority | fault remove-call-acl | fault remove-extra-acl | exit")
+            print("test-security | monitor-status (with --monitor)")
+            commands = threading.Lock()
+            status = None
+            if args.monitor:
+                from C5.monitor import running
+                def monitor_goal():
+                    return render(*pipeline.check(quiet=True))
+
+                status = stack.enter_context(running(network, client, monitor_goal, commands, directory))
             had_error = False
             while True:
                 command = input("C4> ").strip()
@@ -243,36 +253,43 @@ def session(args, directory):
                     if had_error:
                         raise RuntimeError("One or more lab commands failed. See session.txt")
                     return
-                try:
-                    if command == "check":
-                        render(*pipeline.check())
-                    elif command in ("fault remove-call-priority", "fault remove-call-acl",
-                                     "fault remove-extra-acl"):
-                        with target.lock:
-                            if target.blocked:
-                                raise RuntimeError("Writes blocked")
-                            if pipeline.differences(network.read(), target.desired()):
-                                raise RuntimeError("Only inject a fault after a successful deployment")
-                            fault(network, command)
-                    elif command == "test-rollback":
-                        rollback_test(client, network, render)
-                    elif command == "test-curveball":
-                        pipeline.run("verify", client, render)
-                        try:
+                # Release this lock while waiting for input so C5 can poll an idle lab.
+                with commands:
+                    try:
+                        if command == "monitor-status":
+                            print(status() if status else "Start the lab with --monitor to enable C5")
+                        elif command == "test-security":
+                            from C6.security import demonstrate
+                            demonstrate(client, render)
+                        elif command == "check":
+                            render(*pipeline.check())
+                        elif command in ("fault remove-call-priority", "fault remove-call-acl",
+                                         "fault remove-extra-acl"):
                             with target.lock:
-                                curveball(network, directory)
-                        finally:
+                                if target.blocked:
+                                    raise RuntimeError("Writes blocked")
+                                if pipeline.differences(network.read(), target.desired()):
+                                    raise RuntimeError("Only inject a fault after a successful deployment")
+                                fault(network, command)
+                        elif command == "test-rollback":
+                            rollback_test(client, network, render)
+                        elif command == "test-curveball":
                             pipeline.run("verify", client, render)
-                        print("[PASS] Curveball traffic checks completed. Review the measured call quality.")
-                    elif command in ("plan", "apply", "verify", "drift") or command.split()[0] == "policy":
-                        pipeline.run(command, client, render)
-                    else:
-                        print("Unknown command")
-                except Exception as exc:
-                    had_error = True
-                    print(f"[ERROR] {exc}")
-                    if target.blocked:
-                        raise
+                            try:
+                                with target.lock:
+                                    curveball(network, directory)
+                            finally:
+                                pipeline.run("verify", client, render)
+                            print("[PASS] Curveball traffic checks completed. Review the measured call quality.")
+                        elif command in ("plan", "apply", "verify", "drift") or command.split()[0] == "policy":
+                            pipeline.run(command, client, render)
+                        else:
+                            print("Unknown command")
+                    except Exception as exc:
+                        had_error = True
+                        print(f"[ERROR] {exc}")
+                        if target.blocked:
+                            raise
     finally:
         try:
             nb.cleanup_ovs(initial)
@@ -299,6 +316,8 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", metavar="ZIP", help="Start the active-backup demo from the c7d03ea ZIP")
     parser.add_argument("--original", action="store_true", help="Recreate no rate limit and blocked calls")
+    parser.add_argument("--monitor", action="store_true",
+                        help="Serve C5 metrics on port 9108 and repair missing call filters")
     args = parser.parse_args(argv)
     if args.original and args.baseline is None:
         parser.error("--original requires --baseline ZIP")

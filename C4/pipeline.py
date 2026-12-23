@@ -13,6 +13,7 @@ import yaml
 from C1.validate import validate_intent
 from C2 import validate
 from C4.network import unsupported_bonds
+from C6.security import check_roles
 
 
 class Rejected(ValueError):
@@ -31,6 +32,10 @@ PROTECTED = {
 
 def check_policies(intent):
     """Keep the six C3 services and guardrails intact, including at lab startup."""
+    try:
+        check_roles(intent)
+    except ValueError as exc:
+        raise Rejected(str(exc)) from exc
     required = PROTECTED.copy()
     tenants = {t["name"] for t in intent["tenant"]}
     seen = set()
@@ -165,13 +170,13 @@ def replace_intent(path, expected, data):
         draft.unlink(missing_ok=True)
 
 
-def check():
+def check(*, quiet=False):
     """CHECK validates and returns the C1 intent and C2 topology."""
     files = [Path(validate.INTENT_FILE), Path(validate.DEFAULT_TOPOLOGY),
              Path(validate.INTENT_YANG), Path(validate.TOPOLOGY_YANG)]
     # Remember the input files so we can detect edits made while validation runs.
     before = [f.read_bytes() for f in files]
-    if not validate.validate(validate.DEFAULT_TOPOLOGY):
+    if not validate.validate(validate.DEFAULT_TOPOLOGY, quiet=quiet):
         raise Rejected("C1 or C2 rejected the configuration")
     if before != [f.read_bytes() for f in files]:
         raise RuntimeError("Configuration changed during CHECK. Retry.")

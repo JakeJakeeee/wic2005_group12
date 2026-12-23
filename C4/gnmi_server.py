@@ -104,6 +104,7 @@ def certificates(directory):
 
     openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
             "-subj", "/CN=C4-lab", "-addext", "basicConstraints=critical,CA:TRUE",
+            "-addext", "keyUsage=critical,keyCertSign,cRLSign",
             "-keyout", "ca.key", "-out", "ca.crt")
     for role in ("server", "client"):
         openssl("req", "-new", "-newkey", "rsa:2048", "-nodes", "-subj", f"/CN={role}",
@@ -184,8 +185,9 @@ class Service:
 
 
 class Client:
-    def __init__(self, stub, pb):
+    def __init__(self, stub, pb, address=None, ca=None):
         self.stub, self.pb = stub, pb
+        self.address, self.ca = address, ca  # public trust anchor for C6 negative control
 
     def get(self, health=False):
         pb = self.pb
@@ -230,6 +232,6 @@ def connect(target, port=9339):
             with grpc.secure_channel(f"127.0.0.1:{bound}", identity) as channel:
                 stub = rpc.gNMIStub(channel)
                 stub.Capabilities(pb.CapabilityRequest(), timeout=10)
-                yield Client(stub, pb)
+                yield Client(stub, pb, f"127.0.0.1:{bound}", read("ca.crt"))
         finally:
             server.stop(5).wait()
