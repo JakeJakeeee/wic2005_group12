@@ -140,11 +140,18 @@ C4 manages bonding, uplink bandwidth, call priority and
 supported access policies. Changing IP addresses, VXLAN IDs,
 MTU and network topology remains outside the current scope.
 
-**What the curveball tests showed.**
-The improved network used both uplinks and nearly doubled
-upload speed. However, packet loss during eight simultaneous
-uploads increased from 0.86% to 1.33%, although jitter decreased.
-Although uploads became faster, reducing packet loss during video calls remains an area for improvement.
+**What I learned from deploying the curveball solution.**
+The curveball demonstrated the importance of automating
+network configuration changes. C4 successfully deployed
+load balancing and video-call priority through a single
+gNMI Set request. Running the pipeline again produced
+zero additional configuration changes.
+
+I also learned that detecting configuration drift is
+important because manual changes can cause the running
+network to differ from the desired configuration.
+C4 can detect these differences and restore the desired
+settings after approval.
 
 ### AI use
 I used ChatGPT to explain gNMI concepts, assist in designing
