@@ -38,3 +38,8 @@ parts:
     owner: TBD
     summary: ""
     ready: false
+  - id: curveball
+    name: "Curveball: two uplinks, one busy"
+    owner: Group 12
+    summary: "Both uplinks used: 8 uploads 91 → 178 Mbit/s · call jitter halved · call's uplink cut: ~20 ms gap"
+    ready: true
