@@ -35,7 +35,7 @@ All commands run from the repo root, inside the course container.
 
 ## Evidence (in C2/evidence)
 
-- `validation-tests.txt`: the good topology passes and 19 bad ones are each rejected for their own reason, 3 of them for IPv6 and 5 for the curveball (21 passed) and 1 for an uplink speed below 2.
+- `validation-tests.txt`: the good topology passes and 19 bad ones are each rejected for their own reason, 3 of them for IPv6, 5 for the curveball and 1 for an uplink speed below 2 (21 passed).
 - `gate.txt`: two wrong topologies are stopped by the gate and nothing is built.
 - `isolation-bond.txt`: 16 isolation tests pass: T1-T9 over IPv4, and T10-T16 the same checks over IPv6. The same IPv4 10.83.10.2 and the same IPv6 fd00:4883:10::2 reach st2 only, never rs2; a tenant with a faked building IPv4 or IPv6 still cannot reach cam1 or cctv1.
 - `vxlan-demo.txt`: switching hv1's VTEP off cuts st1 from st2, while research keeps working.
