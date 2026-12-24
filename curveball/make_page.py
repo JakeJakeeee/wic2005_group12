@@ -206,7 +206,7 @@ def bottom_sections(before, after):
     return f"""
 <h2>5. Nothing else broke</h2>
 <ul>
-<li>All underlay and tenant tests still pass: 20/20 topology rules, 16/16 isolation tests, and at most 1 of 80 pings lost on a cable cut ({gh('C2/evidence/validation-tests.txt', 'validation-tests.txt')}, {gh('C2/evidence/isolation-bond.txt', 'isolation-bond.txt')}, {gh('C2/evidence/failover-bond.txt', 'failover-bond.txt')}). The one lost ping is expected: the bond checks each link every 100 ms (<code>miimon 100</code>) and pings are also sent every 100 ms, so at most one ping can be sent into the cut cable before the bond notices and moves its traffic. The same happened before the change.</li>
+<li>All underlay and tenant tests still pass: 21/21 topology rules, 16/16 isolation tests, and at most 1 of 80 pings lost on a cable cut ({gh('C2/evidence/validation-tests.txt', 'validation-tests.txt')}, {gh('C2/evidence/isolation-bond.txt', 'isolation-bond.txt')}, {gh('C2/evidence/failover-bond.txt', 'failover-bond.txt')}). The one lost ping is expected: the bond checks each link every 100 ms (<code>miimon 100</code>) and pings are also sent every 100 ms, so at most one ping can be sent into the cut cable before the bond notices and moves its traffic. The same happened before the change.</li>
 <li>Tenant access rules are unchanged: the start-up's UDP 5004 passes and the research tenant's is blocked ({gh(str(AFTER / '03-udp-access.txt'), '03-udp-access.txt')}).</li>
 <li>Snapshots of every test before and after the change: {gh('C2/evidence/history/before-curveball')} and {gh('C2/evidence/history/after-curveball')}.</li>
 </ul>

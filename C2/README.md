@@ -35,7 +35,7 @@ All commands run from the repo root, inside the course container.
 
 ## Evidence (in C2/evidence)
 
-- `validation-tests.txt`: the good topology passes and 18 bad ones are each rejected for their own reason, 3 of them for IPv6 and 5 for the curveball (20 passed).
+- `validation-tests.txt`: the good topology passes and 19 bad ones are each rejected for their own reason, 3 of them for IPv6 and 5 for the curveball (21 passed) and 1 for an uplink speed below 2.
 - `gate.txt`: two wrong topologies are stopped by the gate and nothing is built.
 - `isolation-bond.txt`: 16 isolation tests pass: T1-T9 over IPv4, and T10-T16 the same checks over IPv6. The same IPv4 10.83.10.2 and the same IPv6 fd00:4883:10::2 reach st2 only, never rs2; a tenant with a faked building IPv4 or IPv6 still cannot reach cam1 or cctv1.
 - `vxlan-demo.txt`: switching hv1's VTEP off cuts st1 from st2, while research keeps working.
@@ -60,7 +60,7 @@ The start-up wanted faster uploads without choppy calls, even when a link fails.
 1. **Cause, with evidence:** with eight uploads the backup uplink sent 0% of the bytes, and eight uploads were no faster than one (`curveball/evidence/baseline/`).
 2. **Options compared:** LACP, balance-xor, balance-tlb only, balance-tlb with call priority ([ADR C2-03](../docs/adr/C2-03-two-uplinks-share-load.md)).
 3. **Fix, written in the intent:** `bond-mode: balance-tlb` and `priority-traffic` for the start-up's UDP 5004 in `topology.yaml`. C3 and the experiment use the same plan, so nothing was copied by hand.
-4. **Nothing else broke:** 20/20 rules, 16/16 isolation, at most 1/80 pings lost on a cable cut (`evidence/`). Eight uploads went from 91 to 178 Mbit/s, call jitter roughly halved, and cutting the call's own uplink now interrupts it for about 20 ms instead of 53 to 111 ms (`curveball/evidence/improved/20261220-200137-118708Z/`).
+4. **Nothing else broke:** 21/21 rules, 16/16 isolation, at most 1/80 pings lost on a cable cut (`evidence/`). Eight uploads went from 91 to 178 Mbit/s, call jitter roughly halved, and cutting the call's own uplink now interrupts it for about 20 ms instead of 53 to 111 ms (`curveball/evidence/improved/20261220-200137-118708Z/`).
 5. **Automatic check:** YANG rejects `active-backup` or a missing `bond-mode`, and nothing is built (`evidence/curveball-check-catches-active-backup.txt`).
 
 ### Reflection

@@ -32,7 +32,7 @@ We did not consider fixes the brief rules out: leaving the bond as it is, a one-
 We chose **Option 4: `balance-tlb` with priority for the start-up's calls**. Options 1 and 2 do not fit two separate switches. Option 3 makes uploads faster but leaves calls to compete with them, and calls are half of what the start-up asked for.
 
 Everything is written in `C2/topology.yaml` and checked by `C2/c2-topology.yang` before anything is built:
-- `uplink-mbps`: the speed of each uplink (1 to 100000; 0 is rejected).
+- `uplink-mbps`: the speed of each uplink (2 to 100000; 0 and 1 are rejected, because the priority class keeps 1 Mbit/s).
 - `bond-mode: balance-tlb`. The model now **rejects** `active-backup`, and a missing `bond-mode` too, because its default is `active-backup`.
 - `priority-traffic`: the start-up's UDP 5004 must be listed, the tenant must exist in C1, and it needs `uplink-mbps`.
 

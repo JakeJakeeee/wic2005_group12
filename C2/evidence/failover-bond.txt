@@ -148,10 +148,10 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1
     before: hv1 uses hv1-sw1, hv2 uses hv2-sw1
     cable hv1 <-> sw1 is DOWN
     after:  hv1 uses hv1-sw2, hv2 uses hv2-sw1
-    80 sent, 79 received, 1 lost
+    80 sent, 80 received, 0 lost
     st1 -> st2 with the cable still down: WORKS
     cable back up, st1 -> st2: WORKS
-    after repair, hv1 hv1-sw1 sent 141, hv1-sw2 sent 185 of 326 packets, 64/64 flows answered
+    after repair, hv1 hv1-sw1 sent 160, hv1-sw2 sent 166 of 326 packets, 64/64 flows answered
 
 --- F2 remote cable: cut hv2 <-> sw1 while st1 pings st2 every 0.1 s ---
     before: hv1 uses hv1-sw2, hv2 uses hv2-sw1
@@ -160,10 +160,10 @@ Tenant building-systems (VNI 999): cam1 10.83.99.1 fd00:4883:99::1 on hv1, cctv1
     80 sent, 80 received, 0 lost
     st1 -> st2 with the cable still down: WORKS
     cable back up, st1 -> st2: WORKS
-    after repair, hv2 hv2-sw1 sent 141, hv2-sw2 sent 185 of 326 packets, 64/64 flows answered
+    after repair, hv2 hv2-sw1 sent 160, hv2-sw2 sent 166 of 326 packets, 64/64 flows answered
 
 === Failover summary (backup: bond) ===
-F1 local cable: lost 1/80 pings (100 ms interval), survives cable cut: YES, after repair: OK
+F1 local cable: lost 0/80 pings (100 ms interval), survives cable cut: YES, after repair: OK
 F2 remote cable: lost 0/80 pings (100 ms interval), survives cable cut: YES, after repair: OK
-Load sharing after the F1 local cable repair: OK, hv1-sw1 sent 141, hv1-sw2 sent 185 of 326 packets, 64/64 flows answered
-Load sharing after the F2 remote cable repair: OK, hv2-sw1 sent 141, hv2-sw2 sent 185 of 326 packets, 64/64 flows answered
+Load sharing after the F1 local cable repair: OK, hv1-sw1 sent 160, hv1-sw2 sent 166 of 326 packets, 64/64 flows answered
+Load sharing after the F2 remote cable repair: OK, hv2-sw1 sent 160, hv2-sw2 sent 166 of 326 packets, 64/64 flows answered
