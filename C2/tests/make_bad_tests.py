@@ -30,7 +30,9 @@ MISTAKES = [
      "ipv6: fd00:4883:99::2", "ipv6: fd00:1234::2"),
     ("bad-uplink-speed-zero.yaml",        # an uplink of 0 Mbit/s cannot carry anything
      "uplink-mbps: 100", "uplink-mbps: 0"),
-
+    ("bad-uplink-speed-one.yaml",         # at 1 Mbit/s the ordinary traffic class would get 0 Mbit/s
+     "uplink-mbps: 100", "uplink-mbps: 1"),
+     
     # curveball (ADR C2-03): the automatic check that the idle uplink stays fixed
     ("bad-active-backup.yaml",            # back to active-backup: the second uplink is idle again
      "bond-mode: balance-tlb", "bond-mode: active-backup"),
