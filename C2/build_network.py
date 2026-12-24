@@ -262,7 +262,7 @@ def build(plan):
 
 
     # bond mode: one cable between the switches, so hv1 on sw1 can still reach
-    # hv2 after hv2 has moved to sw2. (No loop: a bond uses one uplink at a time.)
+    # hv2 after hv2 has moved to sw2. (No loop: a bond never forwards from one uplink to the other.)
     if plan["backup"] == "bond":
         first, second = plan["switches"][0], plan["switches"][1]
         net.addLink(sws[first], sws[second])
