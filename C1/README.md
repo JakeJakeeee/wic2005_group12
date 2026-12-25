@@ -1,12 +1,21 @@
 # C1 - Intent and schema validation
 
 `teras.yaml` describes the tenants, addresses, overlay IDs (VNIs) and access
-policies. Startup and research share address ranges but use different VNIs.
+policies. The address block for our group is `10.83.0.0/16` and `fd00:4883::/32`.Startup and research share address ranges but use different VNIs.
 `intent.yang` defines the rules, including unique VNIs and no cross-tenant
 permits. `validate.py` converts the YAML to temporary JSON and asks
 `yanglint` to check it before the network is built.
 
-## curveball - Two uplinks, one busy
+| Network | VNI | IPv4 subnet | IPv6 subnet | Services allowed within the network |
+|---|---|---|---|---|
+| Start-up | 100 | `10.83.10.0/24` | `fd00:4883:10::/64` | TCP 443, UDP 5004 |
+| Research | 200 | `10.83.10.0/24` | `fd00:4883:10::/64` | TCP 22 |
+| Building systems | 999 | `10.83.99.0/24` | `fd00:4883:99::/64` | UDP 514 |
+
+Four permit rules allow the services above. Two deny rules block all
+protocols from the start-up and research networks to building systems.
+
+## Curveball - Two uplinks, one busy
 
 The original network blocked the simulated video call. We added
 `allow-startup-video-call` to [teras.yaml](teras.yaml) to permit UDP

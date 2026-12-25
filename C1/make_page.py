@@ -62,20 +62,23 @@ def mermaid_schema(intent):
     site = intent["site"]
     lines = [
         "graph TB",
-        f'  root["intent:teras-hub<br>Site: {site["name"]}<br>{site["ipv4-block"]} · {site["ipv6-block"]}"]',
-        '  gate{{"C1/validate.py + yanglint<br>intent.yang (RFC 7950)"}}',
+        f'  root["Teras Hub Network Intent<br>IPv4: {site["ipv4-block"]}<br>IPv6: {site["ipv6-block"]}"]',
+        '  gate{{"C1/validate.py + yanglint<br>intent.yang"}}',
         "  gate -->|validates| root",
         '  subgraph tenants["tenant list (min 3, unique VNI, overlapping subnets allowed)"]',
     ]
     for t in intent["tenant"]:
         nid = re.sub(r"[^a-zA-Z0-9_]", "_", t["name"])
-        lines.append(f'    t_{nid}["{t["name"]}<br>role: {t["role"]} · VNI {t["vni"]}<br>{t["subnet"]}"]')
+        lines.append(
+            f'    t_{nid}["{t["name"]}<br>role: {t["role"]} · VNI {t["vni"]}'
+            f'<br>IPv4: {t["subnet"]}<br>IPv6: {t["ipv6-subnet"]}"]'
+        )
         if t["role"] == "building":
             lines.append(f"    style t_{nid} fill:#fee2e2,stroke:#b91c1c")
         else:
             lines.append(f"    style t_{nid} fill:#dbeafe,stroke:#1d4ed8")
     lines.append("  end")
-    lines.append('  subgraph policies["policy list (leafref to tenant, cross-tenant permit blocked)"]')
+    lines.append('  subgraph policies["policy list (Permitted and Denied Traffic)"]')
     for idx, p in enumerate(intent.get("policy", [])):
         port = f":{p['port']}" if "port" in p else ""
         lines.append(
@@ -113,7 +116,7 @@ def cards_section(intent):
 
 
 def requirements_section():
-    return table(["What the brief asks for C1", "Where it is shown"], [
+    return table(["Component", "Implementation"], [
         ["Desired network state stored as intent files in the repository",
          "<a href='#intent'>Site, tenants &amp; policies</a> (<code>C1/teras.yaml</code>)"],
         ["A YANG model checks the intent files",
@@ -143,8 +146,8 @@ def tenants_section(intent):
             f"<code>{esc(t.get('ipv6-subnet', '-'))}</code>",
         ])
     return (
-        "<p><code>startup</code> and <code>research</code> intentionally share <code>10.83.10.0/24</code> "
-        "while kept separate by unique VNIs (<code>100</code> vs <code>200</code>). "
+        "<p><code>startup</code> and <code>research</code> share the same IPv4 and IPv6 subnets. "
+        "Different VNIs keep their traffic separate. "
         "<code>building-systems</code> is tagged with <code>role: building</code>.</p>"
         + table(["Tenant", "Role", "VNI", "IPv4 Subnet", "IPv6 Subnet"], rows)
     )
@@ -231,11 +234,10 @@ after the gate passed · <a href="{esc(site['repository'])}/tree/main/C1">C1 fol
 <p>Desired network state for Teras Hub declared in YAML and validated against a YANG 1.1 schema before any change can reach the network.</p>
 {cards_section(intent)}
 
-<h2>What the brief asks, and where it is shown</h2>
+<h2>Design and Implementation</h2>
 {requirements_section()}
 
 <h2>Intent model overview</h2>
-<p>Generated from <code>{esc(INTENT_FILE)}</code> every time this page is built.</p>
 <pre class="mermaid">{esc(mermaid_schema(intent))}</pre>
 
 <h2 id="intent">Site allocation</h2>
@@ -263,7 +265,7 @@ python3 docs/make_site.py               # rebuild docs/index.html</pre>
 <p>Raw validation output saved from the container. Click to open.</p>
 {evidence_section()}
 
-<h2 id="decisions">Decisions</h2>
+<h2 id="decisions">Decision Records</h2>
 {adr_section(site['repository'])}
 <script type="module">
 import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";

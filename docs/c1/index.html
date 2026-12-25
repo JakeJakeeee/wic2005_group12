@@ -27,31 +27,30 @@ a.card:hover{border-color:#1f2328}
 pre.mermaid{background:none;border:none;text-align:center}
 .diagram{border:1px solid #d0d7de;padding:.5rem;background:#fff} .diagram svg{width:100%;height:auto}
 </style></head><body>
-<nav><a href='../index.html'>Home</a><span class='here'>C1</span><a href='../c2/index.html'>C2</a><a href='../c3/index.html'>C3</a><a href='../c4/index.html'>C4</a><span class='off' title='coming soon'>C5</span><span class='off' title='coming soon'>C6</span></nav>
+<nav><a href='../index.html'>Home</a><span class='here'>C1</span><a href='../c2/index.html'>C2</a><a href='../c3/index.html'>C3</a><a href='../c4/index.html'>C4</a><span class='off' title='coming soon'>C5</span><span class='off' title='coming soon'>C6</span><a href='../curveball/index.html'>CURVEBALL</a></nav>
 <h1>C1 · Intent with a schema</h1>
-<p class="meta">Owner JakeJakeeee · generated 2026-12-23 18:33 MYT from <code>C1/teras.yaml</code> + <code>C1/intent.yang</code>
+<p class="meta">Owner JakeJakeeee · generated 2026-12-25 21:23 MYT from <code>C1/teras.yaml</code> + <code>C1/intent.yang</code>
 after the gate passed · <a href="https://github.com/JakeJakeeee/wic2005_group12/tree/main/C1">C1 folder</a></p>
 <p>Desired network state for Teras Hub declared in YAML and validated against a YANG 1.1 schema before any change can reach the network.</p>
 <div class='cards'><div class='card'><div class='id'>Tenants</div><div class='big'>3</div><div class='who'>2 overlapping tenants + building</div></div><div class='card'><div class='id'>Policies</div><div class='big'>6</div><div class='who'>cross-tenant permits blocked</div></div><div class='card'><div class='id'>Schema</div><div class='big'>YANG 1.1</div><div class='who'>intent.yang + ietf-inet-types</div></div><div class='card'><div class='id'>Validation tests</div><div class='big'>9 / 9 passed</div><div class='who'>good accepted, bad rejected</div></div></div>
 
-<h2>What the brief asks, and where it is shown</h2>
-<table><tr><th>What the brief asks for C1</th><th>Where it is shown</th></tr><tr><td>Desired network state stored as intent files in the repository</td><td><a href='#intent'>Site, tenants &amp; policies</a> (<code>C1/teras.yaml</code>)</td></tr><tr><td>A YANG model checks the intent files</td><td><a href='#rules'>YANG schema rules</a> (<code>C1/intent.yang</code>)</td></tr><tr><td>Wrong intent is rejected before reaching the network</td><td><a href='#evidence'>Validation evidence</a> (<code>C1/validate.py</code>)</td></tr></table>
+<h2>Design and Implementation</h2>
+<table><tr><th>Component</th><th>Implementation</th></tr><tr><td>Desired network state stored as intent files in the repository</td><td><a href='#intent'>Site, tenants &amp; policies</a> (<code>C1/teras.yaml</code>)</td></tr><tr><td>A YANG model checks the intent files</td><td><a href='#rules'>YANG schema rules</a> (<code>C1/intent.yang</code>)</td></tr><tr><td>Wrong intent is rejected before reaching the network</td><td><a href='#evidence'>Validation evidence</a> (<code>C1/validate.py</code>)</td></tr></table>
 
 <h2>Intent model overview</h2>
-<p>Generated from <code>C1/teras.yaml</code> every time this page is built.</p>
 <pre class="mermaid">graph TB
-  root[&quot;intent:teras-hub&lt;br&gt;Site: Teras-Hub&lt;br&gt;10.83.0.0/16 · fd00:4883::/32&quot;]
-  gate{{&quot;C1/validate.py + yanglint&lt;br&gt;intent.yang (RFC 7950)&quot;}}
+  root[&quot;Teras Hub Network Intent&lt;br&gt;IPv4: 10.83.0.0/16&lt;br&gt;IPv6: fd00:4883::/32&quot;]
+  gate{{&quot;C1/validate.py + yanglint&lt;br&gt;intent.yang&quot;}}
   gate --&gt;|validates| root
   subgraph tenants[&quot;tenant list (min 3, unique VNI, overlapping subnets allowed)&quot;]
-    t_startup[&quot;startup&lt;br&gt;role: tenant · VNI 100&lt;br&gt;10.83.10.0/24&quot;]
+    t_startup[&quot;startup&lt;br&gt;role: tenant · VNI 100&lt;br&gt;IPv4: 10.83.10.0/24&lt;br&gt;IPv6: fd00:4883:10::/64&quot;]
     style t_startup fill:#dbeafe,stroke:#1d4ed8
-    t_research[&quot;research&lt;br&gt;role: tenant · VNI 200&lt;br&gt;10.83.10.0/24&quot;]
+    t_research[&quot;research&lt;br&gt;role: tenant · VNI 200&lt;br&gt;IPv4: 10.83.10.0/24&lt;br&gt;IPv6: fd00:4883:10::/64&quot;]
     style t_research fill:#dbeafe,stroke:#1d4ed8
-    t_building_systems[&quot;building-systems&lt;br&gt;role: building · VNI 999&lt;br&gt;10.83.99.0/24&quot;]
+    t_building_systems[&quot;building-systems&lt;br&gt;role: building · VNI 999&lt;br&gt;IPv4: 10.83.99.0/24&lt;br&gt;IPv6: fd00:4883:99::/64&quot;]
     style t_building_systems fill:#fee2e2,stroke:#b91c1c
   end
-  subgraph policies[&quot;policy list (leafref to tenant, cross-tenant permit blocked)&quot;]
+  subgraph policies[&quot;policy list (Permitted and Denied Traffic)&quot;]
     p_0[&quot;allow-startup-https&lt;br&gt;startup -&gt; startup&lt;br&gt;tcp:443 · permit&quot;]
     style p_0 fill:#dcfce7,stroke:#15803d
     p_1[&quot;allow-startup-video-call&lt;br&gt;startup -&gt; startup&lt;br&gt;udp:5004 · permit&quot;]
@@ -72,7 +71,7 @@ after the gate passed · <a href="https://github.com/JakeJakeeee/wic2005_group12
 <table><tr><th>Field</th><th>Value</th><th>YANG Rule</th></tr><tr><td>Site name</td><td>Teras-Hub</td><td><code>string</code> (1..64 chars), mandatory</td></tr><tr><td>IPv4 block</td><td><code>10.83.0.0/16</code></td><td><code>group-ipv4-prefix</code> inside <code>10.83.0.0/16</code> (/16–/32)</td></tr><tr><td>IPv6 block</td><td><code>fd00:4883::/32</code></td><td><code>group-ipv6-prefix</code> inside <code>fd00:4883::/32</code> (/32–/128)</td></tr></table>
 
 <h2>Tenants</h2>
-<p><code>startup</code> and <code>research</code> intentionally share <code>10.83.10.0/24</code> while kept separate by unique VNIs (<code>100</code> vs <code>200</code>). <code>building-systems</code> is tagged with <code>role: building</code>.</p><table><tr><th>Tenant</th><th>Role</th><th>VNI</th><th>IPv4 Subnet</th><th>IPv6 Subnet</th></tr><tr><td><b>startup</b></td><td>tenant</td><td><code>100</code></td><td><code>10.83.10.0/24</code></td><td><code>fd00:4883:10::/64</code></td></tr><tr><td><b>research</b></td><td>tenant</td><td><code>200</code></td><td><code>10.83.10.0/24</code></td><td><code>fd00:4883:10::/64</code></td></tr><tr><td><b>building-systems</b></td><td>building</td><td><code>999</code></td><td><code>10.83.99.0/24</code></td><td><code>fd00:4883:99::/64</code></td></tr></table>
+<p><code>startup</code> and <code>research</code> share the same IPv4 and IPv6 subnets. Different VNIs keep their traffic separate. <code>building-systems</code> is tagged with <code>role: building</code>.</p><table><tr><th>Tenant</th><th>Role</th><th>VNI</th><th>IPv4 Subnet</th><th>IPv6 Subnet</th></tr><tr><td><b>startup</b></td><td>tenant</td><td><code>100</code></td><td><code>10.83.10.0/24</code></td><td><code>fd00:4883:10::/64</code></td></tr><tr><td><b>research</b></td><td>tenant</td><td><code>200</code></td><td><code>10.83.10.0/24</code></td><td><code>fd00:4883:10::/64</code></td></tr><tr><td><b>building-systems</b></td><td>building</td><td><code>999</code></td><td><code>10.83.99.0/24</code></td><td><code>fd00:4883:99::/64</code></td></tr></table>
 
 <h2>Policies</h2>
 <table><tr><th>Policy</th><th>Source</th><th>Destination</th><th>Protocol</th><th>Port</th><th>Action</th></tr><tr><td><code>allow-startup-https</code></td><td>startup</td><td>startup</td><td><code>tcp</code></td><td><code>443</code></td><td><span class='res'>permit</span></td></tr><tr><td><code>allow-startup-video-call</code></td><td>startup</td><td>startup</td><td><code>udp</code></td><td><code>5004</code></td><td><span class='res'>permit</span></td></tr><tr><td><code>allow-research-ssh</code></td><td>research</td><td>research</td><td><code>tcp</code></td><td><code>22</code></td><td><span class='res'>permit</span></td></tr><tr><td><code>allow-building-sensors</code></td><td>building-systems</td><td>building-systems</td><td><code>udp</code></td><td><code>514</code></td><td><span class='res'>permit</span></td></tr><tr><td><code>deny-startup-to-building</code></td><td>startup</td><td>building-systems</td><td><code>any</code></td><td><code>-</code></td><td><span class='bad'>deny</span></td></tr><tr><td><code>deny-research-to-building</code></td><td>research</td><td>building-systems</td><td><code>any</code></td><td><code>-</code></td><td><span class='bad'>deny</span></td></tr></table>
@@ -414,8 +413,8 @@ YANGLINT[E]: Failed to parse input data file &quot;/tmp/tmpcjkp7a10/intent.json&
 === Summary: 9 passed, 0 failed ===
 </pre></details>
 
-<h2 id="decisions">Decisions</h2>
-<ul><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C1-01-intent-schema.md'>ADR 1: Network Intent Format and YANG 1.1 Validation Schema (C1)</a></li></ul>
+<h2 id="decisions">Decision Records</h2>
+<ul><li><a href='https://github.com/JakeJakeeee/wic2005_group12/blob/main/docs/adr/C1-01-intent-schema.md'>ADR C1-01: intent-schema (C1)</a></li></ul>
 <script type="module">
 import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
 mermaid.initialize({ startOnLoad: true });

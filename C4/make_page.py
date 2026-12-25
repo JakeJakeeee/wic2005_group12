@@ -359,8 +359,7 @@ and run <code>apply</code>. C4 can raise the limit from 100 to 200 Mbps per upli
 The improved network shares simultaneous uploads across two uplinks using <code>balance-tlb</code>
 and gives start-up calls on UDP port 5004 priority.</li>
 </ul>
-<p>If a change fails during a gNMI Set, C4 tries to restore and verify the settings it saved before the change.
-This is called <strong>rollback</strong>.</p>
+<p>If a change fails during a gNMI Set, C4 tries to restore and verify the settings it saved before the change (<strong>rollback</strong>).</p>
 
 <h2 id="evidence">Recorded evidence</h2>
 <div class="jump">{''.join(links)}</div>
