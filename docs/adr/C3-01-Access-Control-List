@@ -1,4 +1,4 @@
-# ADR C3-01: Tenant ACL Enforcement — OpenFlow (OVS) vs. Static (`iptables`/`ip6tables`)
+# ADR C3-01: Tenant ACL Enforcement — OpenFlow 1.3 (OVS) vs. Static (`nftables`)
 
 - **Status:** Accepted
 - **Date:** 2026-12-27
@@ -6,22 +6,30 @@
 
 ## 1. What did we have to decide, and why does it matter to Teras Hub?
 
-Teras Hub hosts multiple tenants (`startup`, `research`, and `building-systems`) on shared hypervisors, with overlapping IPv4/IPv6 address spaces (`10.83.10.0/24` and `fd00:4883:10::/64`) isolated by VXLAN overlays. We had to decide how to enforce the C1 intent policies—permitting only explicitly declared services (HTTPS/443, SSH/22, UDP/514, and UDP/5004 video calls) while blocking unauthorized ports and cross-tenant traffic—without breaking VXLAN isolation, dual-stack support, or C2's `balance-tlb` failover and HTB QoS prioritization.
+Teras Hub hosts three isolated tenants (`startup`, `research`, and `building-systems`) on shared hypervisors, with `startup` and `research` sharing overlapping dual-stack subnets (`10.83.10.0/24` and `fd00:4883:10::/64`) over VXLAN. We had to decide how to enforce the C1 intent policies—permitting only declared services (TCP/443, TCP/22, UDP/514, and `startup` UDP/5004 video calls) while strictly blocking unauthorized ports and cross-tenant access to `building-systems`—in a way that is safe to maintain and hand over when Teras Hub's sole engineer leaves.
 
 ## 2. Which options did we consider?
 
-1. **Static host-level ACLs (`iptables` / `ip6tables`):** Apply default-deny firewall rules directly inside each tenant endpoint's network namespace, generated from `C1/teras.yaml`.
-2. **OpenFlow ACLs (Open vSwitch flow tables):** Attach tenant ports to an OVS bridge and enforce L3/L4 match-and-action flow rules at the hypervisor data plane, separated by tenant VNI/port.
+1. **Static ACLs (`nftables`):** Per-interface Linux kernel ingress chains (`in_st1`, `in_rs1`, etc.) evaluated top-to-bottom on each endpoint interface.
+2. **OpenFlow 1.3 ACLs (Open vSwitch):** Per-tenant virtual OVS bridges (`br100`, `br200`, `br999`) enforcing dual-stack L3/L4 flow rules with numeric priority tiers (`400 > 300 > 200 > 10`) and built-in per-flow counters.
 
 ## 3. What did we choose, and what's our evidence?
 
-We chose **OpenFlow (Open vSwitch flow tables)** as our primary ACL enforcement model, while keeping static `iptables`/`ip6tables` as a benchmark baseline.
+We chose **OpenFlow 1.3 (OVS)** as our primary enforcement model, while keeping static `nftables` as our benchmark baseline.
 
-- **100% policy correctness:** Across 5 benchmark rounds, OpenFlow passed **100% of ACL checks** (`[X]/[X]` passed), permitting all declared IPv4/IPv6 services (HTTPS/443, SSH/22, UDP/514, and `startup` UDP/5004 video calls) while dropping unauthorized ports and cross-tenant probes.
-- **Security over micro-latency:** While static rules had a small setup/probe difference (`[X.XX ms]` vs. OpenFlow's `[X.XX ms]` across 5 rounds), speed is not the primary constraint for Teras Hub. Enforcing ACLs at the hypervisor OVS data plane prevents a compromised tenant endpoint from flushing or bypassing its own firewall rules.
-- **Failover & QoS compatibility:** Cutting `hv1-sw1` under C2's `balance-tlb` bond kept permitted IPv4/IPv6 services reachable over `sw2` with both uplinks recovering to `LOWER_UP` after repair, without interfering with HTB QoS prioritization for UDP/5004.
+| Metric (Median of 5 Rounds) | Static (`nftables`) | OpenFlow 1.3 (OVS) |
+|---|---|---|
+| Dual-Stack Security Tests | **26 / 26** | **26 / 26** |
+| ACL Install Time | 622.70 ms | 3627.76 ms (~3.63 s) |
+| IPv4 TCP Response / Throughput | 1.39 ms / 56.85 Mbps | 4.49 ms / 21.19 Mbps |
+| IPv6 TCP Response / Throughput | 1.39 ms / 57.24 Mbps | 4.57 ms / 22.21 Mbps |
+| UDP 5004 Under Load (Loss / Jitter) | 0.00% / 0.53 ms | 3.00% / 1.11 ms |
+
+- **100% policy correctness:** Both modes passed **26/26** IPv4 and IPv6 ACL verification checks, including `startup` UDP/5004 video calls and cross-tenant isolation.
+- **Safer handover and guardrails:** OpenFlow's numeric priority ladder keeps `DROP -> Building Systems` at **Priority 300** above tenant allow rules at **Priority 200**, so a misconfigured tenant rule cannot accidentally expose CCTV or door access. Policies apply per tenant bridge rather than per interface, and built-in flow counters (`ovs-ofctl dump-flows`) enable direct alerting on blocked attempts.
+- **Speed is not the bottleneck:** Static `nftables` measured faster only because it ran in the Linux kernel while Docker/Mininet ran OVS in userspace (`netdev`). Even in userspace, 21.19 Mbps (IPv4) / 22.21 Mbps (IPv6) with a one-time 3.63 s setup comfortably supports Teras Hub's workloads.
 
 ## 4. What does it cost?
 
-- **What this makes harder:** Requires managing OVS flow priorities, explicit ARP/NDP (ICMPv6) handling, and stateless L4 return-traffic rules; troubleshooting dropped packets requires `ovs-ofctl dump-flows` rather than standard Linux firewall tools.
-- **What would make us change it:** If Teras Hub introduces complex dynamic protocols that strictly require stateful connection tracking (`conntrack`) and cannot be cleanly expressed with stateless OpenFlow rules without excessive flow-table complexity.
+- **What this makes harder:** Requires managing OVS flow priorities, explicit ARP and ICMPv6 NDP (Types 135/136) rules, and stateless return-traffic rules; troubleshooting drops requires `ovs-ofctl dump-flows` instead of standard Linux `nft` commands.
+- **What would make us change it:** If Teras Hub requires line-rate kernel forwarding on hardware without OVS kernel/DPDK offload, or introduces complex dynamic protocols that strictly require stateful connection tracking (`conntrack`) beyond what stateless OpenFlow rules can cleanly express.
