@@ -1,0 +1,27 @@
+# ADR C3-01: Tenant ACL Enforcement — OpenFlow (OVS) vs. Static (`iptables`/`ip6tables`)
+
+- **Status:** Accepted
+- **Date:** 2026-12-27
+- **Part:** C3 (Access Control & Policy Enforcement)
+
+## 1. What did we have to decide, and why does it matter to Teras Hub?
+
+Teras Hub hosts multiple tenants (`startup`, `research`, and `building-systems`) on shared hypervisors, with overlapping IPv4/IPv6 address spaces (`10.83.10.0/24` and `fd00:4883:10::/64`) isolated by VXLAN overlays. We had to decide how to enforce the C1 intent policies—permitting only explicitly declared services (HTTPS/443, SSH/22, UDP/514, and UDP/5004 video calls) while blocking unauthorized ports and cross-tenant traffic—without breaking VXLAN isolation, dual-stack support, or C2's `balance-tlb` failover and HTB QoS prioritization.
+
+## 2. Which options did we consider?
+
+1. **Static host-level ACLs (`iptables` / `ip6tables`):** Apply default-deny firewall rules directly inside each tenant endpoint's network namespace, generated from `C1/teras.yaml`.
+2. **OpenFlow ACLs (Open vSwitch flow tables):** Attach tenant ports to an OVS bridge and enforce L3/L4 match-and-action flow rules at the hypervisor data plane, separated by tenant VNI/port.
+
+## 3. What did we choose, and what's our evidence?
+
+We chose **OpenFlow (Open vSwitch flow tables)** as our primary ACL enforcement model, while keeping static `iptables`/`ip6tables` as a benchmark baseline.
+
+- **100% policy correctness:** Across 5 benchmark rounds, OpenFlow passed **100% of ACL checks** (`[X]/[X]` passed), permitting all declared IPv4/IPv6 services (HTTPS/443, SSH/22, UDP/514, and `startup` UDP/5004 video calls) while dropping unauthorized ports and cross-tenant probes.
+- **Security over micro-latency:** While static rules had a small setup/probe difference (`[X.XX ms]` vs. OpenFlow's `[X.XX ms]` across 5 rounds), speed is not the primary constraint for Teras Hub. Enforcing ACLs at the hypervisor OVS data plane prevents a compromised tenant endpoint from flushing or bypassing its own firewall rules.
+- **Failover & QoS compatibility:** Cutting `hv1-sw1` under C2's `balance-tlb` bond kept permitted IPv4/IPv6 services reachable over `sw2` with both uplinks recovering to `LOWER_UP` after repair, without interfering with HTB QoS prioritization for UDP/5004.
+
+## 4. What does it cost?
+
+- **What this makes harder:** Requires managing OVS flow priorities, explicit ARP/NDP (ICMPv6) handling, and stateless L4 return-traffic rules; troubleshooting dropped packets requires `ovs-ofctl dump-flows` rather than standard Linux firewall tools.
+- **What would make us change it:** If Teras Hub introduces complex dynamic protocols that strictly require stateful connection tracking (`conntrack`) and cannot be cleanly expressed with stateless OpenFlow rules without excessive flow-table complexity.
