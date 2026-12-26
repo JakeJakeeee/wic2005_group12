@@ -4,19 +4,25 @@
     "validation": "PASS",
     "timing": "client",
     "backup_mode": "bond",
-    "bond_mode": "unknown",
-    "uplink_cap": "unknown",
     "hypervisors": 3,
     "endpoints": 6,
     "policies": 6,
-    "install_ms": 608.06,
-    "rtt_ms": 1.3592,
-    "throughput_mbps": 6.01,
-    "rtt_v6_ms": 1.5991,
-    "throughput_v6_mbps": 6.22,
+    "install_ms": 622.7,
+    "rtt_ms": 1.3933,
+    "throughput_mbps": 56.85,
+    "rtt_v6_ms": 1.3947,
+    "throughput_v6_mbps": 57.24,
+    "vc_upload_mbps": 123.85,
+    "vc_uplink_names": [
+      "hv1-sw1",
+      "hv1-sw2"
+    ],
+    "vc_uplink1_mb": 44.82,
+    "vc_uplink2_mb": 43.15,
+    "vc_loss_pct": 0.0,
+    "vc_max_gap_ms": 23.16,
+    "vc_avg_jitter_ms": 0.53,
     "passed": 26,
-    "failed": 0,
-    "errored": 0,
     "total": 26,
     "tests": [
       {
@@ -124,7 +130,6 @@
         "name": "Building IPv6 unsolicited UDP to low port blocked"
       }
     ],
-    "order": "static->openflow",
     "rounds": 5,
     "runs": [
       {
@@ -132,19 +137,25 @@
         "validation": "PASS",
         "timing": "client",
         "backup_mode": "bond",
-        "bond_mode": "unknown",
-        "uplink_cap": "unknown",
         "hypervisors": 3,
         "endpoints": 6,
         "policies": 6,
-        "install_ms": 702.35,
-        "rtt_ms": 1.5736,
-        "throughput_mbps": 5.9,
-        "rtt_v6_ms": 1.286,
-        "throughput_v6_mbps": 5.91,
+        "install_ms": 622.7,
+        "rtt_ms": 1.6516,
+        "throughput_mbps": 54.07,
+        "rtt_v6_ms": 2.0621,
+        "throughput_v6_mbps": 57.24,
+        "vc_upload_mbps": 123.85,
+        "vc_uplink_names": [
+          "hv1-sw1",
+          "hv1-sw2"
+        ],
+        "vc_uplink1_mb": 44.88,
+        "vc_uplink2_mb": 43.15,
+        "vc_loss_pct": 0.0,
+        "vc_max_gap_ms": 23.16,
+        "vc_avg_jitter_ms": 0.53,
         "passed": 26,
-        "failed": 0,
-        "errored": 0,
         "total": 26,
         "tests": [
           {
@@ -251,27 +262,32 @@
             "status": "PASS",
             "name": "Building IPv6 unsolicited UDP to low port blocked"
           }
-        ],
-        "order": "static->openflow"
+        ]
       },
       {
         "mode": "static",
         "validation": "PASS",
         "timing": "client",
         "backup_mode": "bond",
-        "bond_mode": "unknown",
-        "uplink_cap": "unknown",
         "hypervisors": 3,
         "endpoints": 6,
         "policies": 6,
-        "install_ms": 608.06,
-        "rtt_ms": 1.1276,
-        "throughput_mbps": 6.5,
-        "rtt_v6_ms": 1.3486,
-        "throughput_v6_mbps": 6.58,
+        "install_ms": 650.5,
+        "rtt_ms": 1.3933,
+        "throughput_mbps": 63.51,
+        "rtt_v6_ms": 1.2889,
+        "throughput_v6_mbps": 64.75,
+        "vc_upload_mbps": 125.72,
+        "vc_uplink_names": [
+          "hv1-sw1",
+          "hv1-sw2"
+        ],
+        "vc_uplink1_mb": 46.32,
+        "vc_uplink2_mb": 43.73,
+        "vc_loss_pct": 0.0,
+        "vc_max_gap_ms": 21.55,
+        "vc_avg_jitter_ms": 0.37,
         "passed": 26,
-        "failed": 0,
-        "errored": 0,
         "total": 26,
         "tests": [
           {
@@ -378,27 +394,32 @@
             "status": "PASS",
             "name": "Building IPv6 unsolicited UDP to low port blocked"
           }
-        ],
-        "order": "openflow->static"
+        ]
       },
       {
         "mode": "static",
         "validation": "PASS",
         "timing": "client",
         "backup_mode": "bond",
-        "bond_mode": "unknown",
-        "uplink_cap": "unknown",
         "hypervisors": 3,
         "endpoints": 6,
         "policies": 6,
-        "install_ms": 638.92,
-        "rtt_ms": 1.4925,
-        "throughput_mbps": 5.69,
-        "rtt_v6_ms": 1.7337,
-        "throughput_v6_mbps": 5.73,
+        "install_ms": 613.82,
+        "rtt_ms": 1.3388,
+        "throughput_mbps": 56.85,
+        "rtt_v6_ms": 1.3947,
+        "throughput_v6_mbps": 56.42,
+        "vc_upload_mbps": 129.59,
+        "vc_uplink_names": [
+          "hv1-sw1",
+          "hv1-sw2"
+        ],
+        "vc_uplink1_mb": 44.82,
+        "vc_uplink2_mb": 46.48,
+        "vc_loss_pct": 0.0,
+        "vc_max_gap_ms": 21.65,
+        "vc_avg_jitter_ms": 0.36,
         "passed": 26,
-        "failed": 0,
-        "errored": 0,
         "total": 26,
         "tests": [
           {
@@ -505,27 +526,32 @@
             "status": "PASS",
             "name": "Building IPv6 unsolicited UDP to low port blocked"
           }
-        ],
-        "order": "static->openflow"
+        ]
       },
       {
         "mode": "static",
         "validation": "PASS",
         "timing": "client",
         "backup_mode": "bond",
-        "bond_mode": "unknown",
-        "uplink_cap": "unknown",
         "hypervisors": 3,
         "endpoints": 6,
         "policies": 6,
-        "install_ms": 597.88,
-        "rtt_ms": 1.3592,
-        "throughput_mbps": 6.01,
-        "rtt_v6_ms": 1.5991,
-        "throughput_v6_mbps": 6.22,
+        "install_ms": 599.53,
+        "rtt_ms": 1.3852,
+        "throughput_mbps": 56.01,
+        "rtt_v6_ms": 1.6381,
+        "throughput_v6_mbps": 51.87,
+        "vc_upload_mbps": 116.25,
+        "vc_uplink_names": [
+          "hv1-sw1",
+          "hv1-sw2"
+        ],
+        "vc_uplink1_mb": 43.69,
+        "vc_uplink2_mb": 42.21,
+        "vc_loss_pct": 0.0,
+        "vc_max_gap_ms": 26.0,
+        "vc_avg_jitter_ms": 0.7,
         "passed": 26,
-        "failed": 0,
-        "errored": 0,
         "total": 26,
         "tests": [
           {
@@ -632,27 +658,32 @@
             "status": "PASS",
             "name": "Building IPv6 unsolicited UDP to low port blocked"
           }
-        ],
-        "order": "openflow->static"
+        ]
       },
       {
         "mode": "static",
         "validation": "PASS",
         "timing": "client",
         "backup_mode": "bond",
-        "bond_mode": "unknown",
-        "uplink_cap": "unknown",
         "hypervisors": 3,
         "endpoints": 6,
         "policies": 6,
-        "install_ms": 584.57,
-        "rtt_ms": 1.3164,
-        "throughput_mbps": 9.69,
-        "rtt_v6_ms": 3.0217,
-        "throughput_v6_mbps": 9.87,
+        "install_ms": 626.35,
+        "rtt_ms": 1.684,
+        "throughput_mbps": 59.06,
+        "rtt_v6_ms": 1.3508,
+        "throughput_v6_mbps": 60.32,
+        "vc_upload_mbps": 112.91,
+        "vc_uplink_names": [
+          "hv1-sw1",
+          "hv1-sw2"
+        ],
+        "vc_uplink1_mb": 37.66,
+        "vc_uplink2_mb": 42.96,
+        "vc_loss_pct": 0.0,
+        "vc_max_gap_ms": 36.95,
+        "vc_avg_jitter_ms": 0.89,
         "passed": 26,
-        "failed": 0,
-        "errored": 0,
         "total": 26,
         "tests": [
           {
@@ -759,8 +790,7 @@
             "status": "PASS",
             "name": "Building IPv6 unsolicited UDP to low port blocked"
           }
-        ],
-        "order": "static->openflow"
+        ]
       }
     ]
   },
@@ -769,19 +799,25 @@
     "validation": "PASS",
     "timing": "client",
     "backup_mode": "bond",
-    "bond_mode": "unknown",
-    "uplink_cap": "unknown",
     "hypervisors": 3,
     "endpoints": 6,
     "policies": 6,
-    "install_ms": 3586.26,
-    "rtt_ms": 4.7283,
-    "throughput_mbps": 20.75,
-    "rtt_v6_ms": 5.1805,
-    "throughput_v6_mbps": 20.33,
+    "install_ms": 3627.76,
+    "rtt_ms": 4.494,
+    "throughput_mbps": 21.19,
+    "rtt_v6_ms": 4.569,
+    "throughput_v6_mbps": 22.21,
+    "vc_upload_mbps": 32.01,
+    "vc_uplink_names": [
+      "hv1-sw1",
+      "hv1-sw2"
+    ],
+    "vc_uplink1_mb": 11.56,
+    "vc_uplink2_mb": 12.34,
+    "vc_loss_pct": 3.0,
+    "vc_max_gap_ms": 41.18,
+    "vc_avg_jitter_ms": 1.11,
     "passed": 26,
-    "failed": 0,
-    "errored": 0,
     "total": 26,
     "tests": [
       {
@@ -889,7 +925,6 @@
         "name": "Building IPv6 unsolicited UDP to low port blocked"
       }
     ],
-    "order": "static->openflow",
     "rounds": 5,
     "runs": [
       {
@@ -897,19 +932,25 @@
         "validation": "PASS",
         "timing": "client",
         "backup_mode": "bond",
-        "bond_mode": "unknown",
-        "uplink_cap": "unknown",
         "hypervisors": 3,
         "endpoints": 6,
         "policies": 6,
-        "install_ms": 3593.61,
-        "rtt_ms": 4.9734,
-        "throughput_mbps": 20.75,
-        "rtt_v6_ms": 5.1805,
-        "throughput_v6_mbps": 19.22,
+        "install_ms": 4047.08,
+        "rtt_ms": 12.6637,
+        "throughput_mbps": 19.24,
+        "rtt_v6_ms": 4.4337,
+        "throughput_v6_mbps": 23.95,
+        "vc_upload_mbps": 32.01,
+        "vc_uplink_names": [
+          "hv1-sw1",
+          "hv1-sw2"
+        ],
+        "vc_uplink1_mb": 7.76,
+        "vc_uplink2_mb": 14.74,
+        "vc_loss_pct": 2.0,
+        "vc_max_gap_ms": 41.18,
+        "vc_avg_jitter_ms": 1.05,
         "passed": 26,
-        "failed": 0,
-        "errored": 0,
         "total": 26,
         "tests": [
           {
@@ -1016,27 +1057,32 @@
             "status": "PASS",
             "name": "Building IPv6 unsolicited UDP to low port blocked"
           }
-        ],
-        "order": "static->openflow"
+        ]
       },
       {
         "mode": "openflow",
         "validation": "PASS",
         "timing": "client",
         "backup_mode": "bond",
-        "bond_mode": "unknown",
-        "uplink_cap": "unknown",
         "hypervisors": 3,
         "endpoints": 6,
         "policies": 6,
-        "install_ms": 3542.57,
-        "rtt_ms": 5.9309,
-        "throughput_mbps": 19.04,
-        "rtt_v6_ms": 4.7834,
-        "throughput_v6_mbps": 20.33,
+        "install_ms": 3479.0,
+        "rtt_ms": 4.494,
+        "throughput_mbps": 24.04,
+        "rtt_v6_ms": 4.569,
+        "throughput_v6_mbps": 20.41,
+        "vc_upload_mbps": 33.54,
+        "vc_uplink_names": [
+          "hv1-sw1",
+          "hv1-sw2"
+        ],
+        "vc_uplink1_mb": 11.91,
+        "vc_uplink2_mb": 12.34,
+        "vc_loss_pct": 3.0,
+        "vc_max_gap_ms": 41.2,
+        "vc_avg_jitter_ms": 1.09,
         "passed": 26,
-        "failed": 0,
-        "errored": 0,
         "total": 26,
         "tests": [
           {
@@ -1143,27 +1189,32 @@
             "status": "PASS",
             "name": "Building IPv6 unsolicited UDP to low port blocked"
           }
-        ],
-        "order": "openflow->static"
+        ]
       },
       {
         "mode": "openflow",
         "validation": "PASS",
         "timing": "client",
         "backup_mode": "bond",
-        "bond_mode": "unknown",
-        "uplink_cap": "unknown",
         "hypervisors": 3,
         "endpoints": 6,
         "policies": 6,
-        "install_ms": 3598.45,
-        "rtt_ms": 4.6669,
-        "throughput_mbps": 21.03,
-        "rtt_v6_ms": 5.5063,
-        "throughput_v6_mbps": 20.9,
+        "install_ms": 3553.67,
+        "rtt_ms": 4.566,
+        "throughput_mbps": 21.19,
+        "rtt_v6_ms": 4.5518,
+        "throughput_v6_mbps": 22.21,
+        "vc_upload_mbps": 29.96,
+        "vc_uplink_names": [
+          "hv1-sw1",
+          "hv1-sw2"
+        ],
+        "vc_uplink1_mb": 11.56,
+        "vc_uplink2_mb": 10.08,
+        "vc_loss_pct": 2.5,
+        "vc_max_gap_ms": 41.18,
+        "vc_avg_jitter_ms": 1.61,
         "passed": 26,
-        "failed": 0,
-        "errored": 0,
         "total": 26,
         "tests": [
           {
@@ -1270,27 +1321,32 @@
             "status": "PASS",
             "name": "Building IPv6 unsolicited UDP to low port blocked"
           }
-        ],
-        "order": "static->openflow"
+        ]
       },
       {
         "mode": "openflow",
         "validation": "PASS",
         "timing": "client",
         "backup_mode": "bond",
-        "bond_mode": "unknown",
-        "uplink_cap": "unknown",
         "hypervisors": 3,
         "endpoints": 6,
         "policies": 6,
-        "install_ms": 3511.21,
-        "rtt_ms": 4.7283,
-        "throughput_mbps": 20.72,
-        "rtt_v6_ms": 4.069,
-        "throughput_v6_mbps": 20.1,
+        "install_ms": 3627.76,
+        "rtt_ms": 4.2924,
+        "throughput_mbps": 22.02,
+        "rtt_v6_ms": 4.7007,
+        "throughput_v6_mbps": 22.48,
+        "vc_upload_mbps": 33.47,
+        "vc_uplink_names": [
+          "hv1-sw1",
+          "hv1-sw2"
+        ],
+        "vc_uplink1_mb": 13.08,
+        "vc_uplink2_mb": 10.77,
+        "vc_loss_pct": 3.0,
+        "vc_max_gap_ms": 60.88,
+        "vc_avg_jitter_ms": 1.11,
         "passed": 26,
-        "failed": 0,
-        "errored": 0,
         "total": 26,
         "tests": [
           {
@@ -1397,27 +1453,32 @@
             "status": "PASS",
             "name": "Building IPv6 unsolicited UDP to low port blocked"
           }
-        ],
-        "order": "openflow->static"
+        ]
       },
       {
         "mode": "openflow",
         "validation": "PASS",
         "timing": "client",
         "backup_mode": "bond",
-        "bond_mode": "unknown",
-        "uplink_cap": "unknown",
         "hypervisors": 3,
         "endpoints": 6,
         "policies": 6,
-        "install_ms": 3586.26,
-        "rtt_ms": 4.6284,
-        "throughput_mbps": 22.33,
-        "rtt_v6_ms": 5.9209,
-        "throughput_v6_mbps": 22.15,
+        "install_ms": 3635.38,
+        "rtt_ms": 4.4187,
+        "throughput_mbps": 19.34,
+        "rtt_v6_ms": 5.5219,
+        "throughput_v6_mbps": 14.56,
+        "vc_upload_mbps": 27.97,
+        "vc_uplink_names": [
+          "hv1-sw1",
+          "hv1-sw2"
+        ],
+        "vc_uplink1_mb": 7.7,
+        "vc_uplink2_mb": 12.37,
+        "vc_loss_pct": 5.0,
+        "vc_max_gap_ms": 40.37,
+        "vc_avg_jitter_ms": 2.06,
         "passed": 26,
-        "failed": 0,
-        "errored": 0,
         "total": 26,
         "tests": [
           {
@@ -1524,8 +1585,7 @@
             "status": "PASS",
             "name": "Building IPv6 unsolicited UDP to low port blocked"
           }
-        ],
-        "order": "static->openflow"
+        ]
       }
     ]
   }
