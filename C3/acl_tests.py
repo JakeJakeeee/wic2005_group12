@@ -467,21 +467,29 @@ def test_backup(results, net, plan, services):
     from C2 import build_network as c2
 
     hv = plan["eps"][services[0][0]]["hv"]
-    primary, backup = plan["hvs"][hv]["uplinks"][:2]
+    hv_node = net.get(hv)
+    sw1, sw2 = plan["hvs"][hv]["uplinks"][:2]
+    port1, port2 = c2.uplink_port(hv, sw1), c2.uplink_port(hv, sw2)
 
-    def wait_for(switch):
-        expected = c2.uplink_port(hv, switch)
+    def wait_for_state(expected_up):
         for _ in range(30):
-            if c2.active_uplink(net, hv, plan) == expected:
+            state = {}
+            for port in (port1, port2):
+                out, err, status = hv_node.pexec(["ip", "-j", "link", "show", "dev", port])
+                if status:
+                    raise RuntimeError(f"{hv} ip link show {port} failed: {err or out}")
+                flags = json.loads(out)[0].get("flags", [])
+                state[port] = "LOWER_UP" in flags
+            if state == expected_up:
                 return True
             time.sleep(0.1)
         return False
 
-    if not wait_for(primary):
-        raise RuntimeError(f"Primary uplink unavailable on {hv}")
+    if not wait_for_state({port1: True, port2: True}):
+        raise RuntimeError(f"Both uplinks unavailable on {hv}")
     try:
-        c2.set_cable(net, hv, primary, "down")
-        check(results, f"{hv} switched to {backup}", wait_for(backup))
+        c2.set_cable(net, hv, sw1, "down")
+        check(results, f"{hv} failed over to {sw2}", wait_for_state({port1: False, port2: True}))
         for src, dst, protocol, port in services:
             for key, family in FAMILIES:
                 ip = plan["eps"][dst][key]
@@ -489,9 +497,9 @@ def test_backup(results, net, plan, services):
                 check(results, f"Backup {src} to {dst} {family} {protocol}/{port}",
                       isinstance(result, float))
     finally:
-        c2.set_cable(net, hv, primary, "up")
-        check(results, f"{hv} restored to {primary}", wait_for(primary))
-
+        c2.set_cable(net, hv, sw1, "up")
+        check(results, f"{hv} both uplinks restored ({sw1}, {sw2})",
+              wait_for_state({port1: True, port2: True}))
 
 FAMILIES = (("ip", "IPv4"), ("ipv6", "IPv6"))
 

@@ -1,4 +1,4 @@
-# ADR 1: Network Intent Format and YANG 1.1 Validation Schema (C1)
+# ADR C1-01: intent-schema (C1)
 
 - **Date:** 2026-12-05
 - **Status:** Accepted

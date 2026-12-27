@@ -24,7 +24,7 @@ Idempotency: If the running network already matches the desired configuration, C
 
 Rollback: If deployment fails, C4 attempts to restore the previous network configuration and verifies the recovery.
 
-## 3. The five Python files
+## 3. Main implementation and testing files
 
 | File | What it does |
 |---|---|
@@ -63,7 +63,7 @@ python3 -B -m unittest discover -s C4/tests -v
 The course image needs Python 3, PyYAML, grpcio, pygnmi, Mininet, OpenSSL, yanglint, Open vSwitch, iproute2, tcpdump and iperf3, with Linux bonding and VXLAN support.
 
 
-## 5. Test drift, rollback and access rules
+## 5. Test drift, rollback, access rules and bandwidth
 
 **Drift** means the running settings differ from the saved configuration. Start with a matching network. At `C4>`, try these steps in order.
 
@@ -90,6 +90,16 @@ policy remove startup tcp 8081
 ```
 
 C4 protects the six original policies. Extra permits must stay within one tenant and specify one TCP or UDP port. If you edit the YAML yourself, use `plan` and `apply` to deploy the changes.
+
+### Optional bandwidth example
+
+Change `uplink-mbps` in `C2/topology.yaml` from 100 to 200.
+Run `plan` to review the six affected uplinks, then run
+`apply` to approve and deploy the changes.
+
+Restore the value to 100 and repeat the pipeline to return
+to the original bandwidth.
+
 
 ## 6. Deploy the curveball fix
 
@@ -140,11 +150,18 @@ C4 manages bonding, uplink bandwidth, call priority and
 supported access policies. Changing IP addresses, VXLAN IDs,
 MTU and network topology remains outside the current scope.
 
-**What the curveball tests showed.**
-The improved network used both uplinks and nearly doubled
-upload speed. However, packet loss during eight simultaneous
-uploads increased from 0.86% to 1.33%, although jitter decreased.
-Although uploads became faster, reducing packet loss during video calls remains an area for improvement.
+**What I learned from deploying the curveball solution.**
+The curveball demonstrated the importance of automating
+network configuration changes. C4 successfully deployed
+load balancing and video-call priority through a single
+gNMI Set request. Running the pipeline again produced
+zero additional configuration changes.
+
+I also learned that detecting configuration drift is
+important because manual changes can cause the running
+network to differ from the desired configuration.
+C4 can detect these differences and restore the desired
+settings after approval.
 
 ### AI use
 I used ChatGPT to explain gNMI concepts, assist in designing

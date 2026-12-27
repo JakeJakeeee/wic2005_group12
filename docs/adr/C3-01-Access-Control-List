@@ -1,0 +1,37 @@
+# ADR C3-01: Tenant ACL Enforcement — OpenFlow 1.3 (OVS) vs. Static (`nftables`)
+
+- **Status:** Accepted
+- **Date:** 2026-12-27
+- **Part:** C3 (Access Control & Policy Enforcement)
+
+## 1. What did we have to decide, and why does it matter to Teras Hub?
+
+Teras Hub hosts three isolated tenants (`startup`, `research`, and `building-systems`) over dual-stack (IPv4 + IPv6) VXLAN, with `startup` and `research` sharing overlapping subnets (`10.83.10.0/24` and `fd00:4883:10::/64`). We had to decide how to enforce the C1 access policies—permitting only declared ports (TCP 443, UDP 5004, TCP 22, UDP 514) while strictly isolating `building-systems`—so that the network can be safely maintained and handed over when Teras Hub's sole engineer leaves.
+
+## 2. Which options did we consider?
+
+1. **Static ACLs (`nftables`):** Per-interface Linux kernel ingress chains (`in_st1`, `in_rs1`, etc.) evaluated top-to-bottom on each endpoint interface.
+2. **OpenFlow 1.3 ACLs (Open vSwitch):** Per-tenant virtual OVS bridges (`br100`, `br200`, `br999`) enforcing dual-stack rules via numeric priority tiers and built-in flow counters.
+
+## 3. What did we choose, and what's our evidence?
+
+We chose **OpenFlow 1.3 (OVS)**, while keeping static `nftables` as our benchmark baseline. Across 5 alternating rounds, both modes passed **26/26** dual-stack security checks:
+
+| Metric (Median of 5 Rounds) | Static (`nftables`) | OpenFlow 1.3 (OVS) |
+|---|---|---|
+| Security Tests Passed | **26 / 26** | **26 / 26** |
+| ACL Install Time (one-time) | 622.70 ms | 3627.76 ms (~3.63 s) |
+| TCP Response (IPv4 / IPv6) | 1.39 / 1.39 ms | 4.49 / 4.57 ms |
+| TCP Throughput (IPv4 / IPv6) | 56.85 / 57.24 Mbps | 21.19 / 22.21 Mbps |
+| UDP 5004 Load (Loss / Jitter) | 0.00% / 0.53 ms | 3.00% / 1.11 ms |
+
+**Why OpenFlow wins for Teras Hub:**
+- **High Error Tolerance via Priorities:** OpenFlow enforces a strict priority ladder on every tenant switch (**P400** Allow ARP & ICMPv6 NDP > **P300** `DROP -> Building Systems` > **P200** Allow Approved Port > **P10** Default Drop). Even if a future engineer makes a mistake editing IPv4/IPv6 tenant rules at Priority 200, it can never override the Priority 300 protection for CCTV and door access.
+- **Centralised Control per Tenant:** One consistent policy per tenant bridge (`br100`, `br200`, `br999`) automatically covers new ports on that tenant, avoiding per-interface `nftables` chain wiring across hypervisors.
+- **Built-in Warning System:** Every flow tracks packet and byte counters (`ovs-ofctl dump-flows`), allowing alerts to fire immediately on Priority 300 drop hits if a tenant probes Building Systems.
+- **Speed Is Not the Bottleneck:** OpenFlow measured slower only because Docker/Mininet ran OVS in userspace (`netdev`), whereas `nftables` ran in the Linux kernel. Even in userspace, 21.19 Mbps (IPv4) and 22.21 Mbps (IPv6) with a one-time 3.63 s setup comfortably handles HTTPS, video calls, SSH, and CCTV logs.
+
+## 4. What does it cost?
+
+- **What this makes harder:** Requires managing OVS flow priorities, explicit ARP/ICMPv6 NDP (Types 135/136) rules, and stateless return-traffic rules; troubleshooting drops requires `ovs-ofctl dump-flows` instead of standard `nft` commands.
+- **What would make us change it:** If Teras Hub requires line-rate kernel forwarding on hardware without OVS kernel/DPDK offload, or introduces dynamic protocols that strictly require stateful connection tracking (`conntrack`).

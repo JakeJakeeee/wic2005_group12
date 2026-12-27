@@ -7,10 +7,13 @@ sh echo "=== 1. Small ping (100 bytes) st1 -> st2: works ==="
 st1 ping -c 2 -s 100 10.83.10.2
 sh echo "=== 2. Full-size ping (1472 + 28 = 1500 bytes, do not fragment) st1 -> st2: works, because 1500 + 50 VXLAN = 1550 fits in 9000 ==="
 st1 ping -c 2 -M do -s 1472 10.83.10.2
-sh echo "=== 3. Misconfigure: lower ONLY the switch ports to 1500 (hv ports stay 9000) ==="
+sh echo "=== 3. Misconfigure: lower ONLY the switch ports to 1500 (hv ports stay 9000), on both switches because balance-tlb uses both ==="
 sw1 ip link set sw1-eth1 mtu 1500
 sw1 ip link set sw1-eth2 mtu 1500
 sw1 ip link set sw1-eth3 mtu 1500
+sw2 ip link set sw2-eth1 mtu 1500
+sw2 ip link set sw2-eth2 mtu 1500
+sw2 ip link set sw2-eth3 mtu 1500
 sw1 ip link show sw1-eth1
 hv1 ip link show hv1-sw1
 sh echo "=== 4. Small ping still works -> the network LOOKS fine ==="
@@ -21,4 +24,7 @@ sh echo "=== 6. Fix: put the switch ports back to 9000 -> full-size ping works a
 sw1 ip link set sw1-eth1 mtu 9000
 sw1 ip link set sw1-eth2 mtu 9000
 sw1 ip link set sw1-eth3 mtu 9000
+sw2 ip link set sw2-eth1 mtu 9000
+sw2 ip link set sw2-eth2 mtu 9000
+sw2 ip link set sw2-eth3 mtu 9000
 st1 ping -c 2 -M do -s 1472 10.83.10.2

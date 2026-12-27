@@ -1,12 +1,34 @@
 # C1 - Intent and schema validation
 
 `teras.yaml` describes the tenants, addresses, overlay IDs (VNIs) and access
-policies. Startup and research share address ranges but use different VNIs.
+policies. The address block for our group is `10.83.0.0/16` and `fd00:4883::/32`.Startup and research share address ranges but use different VNIs.
 `intent.yang` defines the rules, including unique VNIs and no cross-tenant
 permits. `validate.py` converts the YAML to temporary JSON and asks
 `yanglint` to check it before the network is built.
 
-## curveball - Two uplinks, one busy
+## Tenant Networks
+
+| Network | VNI | IPv4 subnet | IPv6 subnet |
+|---|---:|---|---|
+| Start-up | 100 | `10.83.10.0/24` | `fd00:4883:10::/64` |
+| Research | 200 | `10.83.10.0/24` | `fd00:4883:10::/64` |
+| Building systems | 999 | `10.83.99.0/24` | `fd00:4883:99::/64` |
+
+## Access-Control Policies
+
+| Source | Destination | Protocol | Port | Action |
+|---|---|---|---|---|
+| Start-up | Start-up | TCP | 443 | Permit |
+| Start-up | Start-up | UDP | 5004 | Permit |
+| Research | Research | TCP | 22 | Permit |
+| Building systems | Building systems | UDP | 514 | Permit |
+| Start-up | Building systems | Any | Any | Deny |
+| Research | Building systems | Any | Any | Deny |
+
+The four permit rules allow services within each network. The two deny rules
+block all traffic from the start-up and research networks to building systems.
+
+## Curveball - Two uplinks, one busy
 
 The original network blocked the simulated video call. We added
 `allow-startup-video-call` to [teras.yaml](teras.yaml) to permit UDP
