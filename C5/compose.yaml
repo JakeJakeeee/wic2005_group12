@@ -1,7 +1,7 @@
 name: teras-c5
 services:
   lab:
-    image: firdaussahran/netlab-mininet:1.0
+    build: ./lab
     privileged: true
     working_dir: /lab
     stdin_open: true
