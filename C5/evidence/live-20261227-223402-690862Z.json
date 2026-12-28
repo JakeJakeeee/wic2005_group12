@@ -1,0 +1,315 @@
+{
+  "up": [
+    {
+      "metric": {
+        "__name__": "up",
+        "instance": "lab:9108",
+        "job": "teras"
+      },
+      "value": [
+        1798410842.68,
+        "1"
+      ]
+    }
+  ],
+  "collectors": [
+    {
+      "metric": {
+        "__name__": "teras_collector_ok",
+        "hv": "hv1",
+        "instance": "lab:9108",
+        "job": "teras"
+      },
+      "value": [
+        1798410842.683,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "__name__": "teras_collector_ok",
+        "hv": "hv2",
+        "instance": "lab:9108",
+        "job": "teras"
+      },
+      "value": [
+        1798410842.683,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "__name__": "teras_collector_ok",
+        "hv": "hv3",
+        "instance": "lab:9108",
+        "job": "teras"
+      },
+      "value": [
+        1798410842.683,
+        "1"
+      ]
+    }
+  ],
+  "tx_bps": [
+    {
+      "metric": {
+        "hv": "hv1",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv1-sw1"
+      },
+      "value": [
+        1798410842.684,
+        "438156"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv1",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv1-sw2"
+      },
+      "value": [
+        1798410842.684,
+        "264"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv2",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv2-sw1"
+      },
+      "value": [
+        1798410842.684,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv2",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv2-sw2"
+      },
+      "value": [
+        1798410842.684,
+        "264"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv3",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv3-sw1"
+      },
+      "value": [
+        1798410842.684,
+        "264"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv3",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv3-sw2"
+      },
+      "value": [
+        1798410842.684,
+        "0"
+      ]
+    }
+  ],
+  "rx_bps": [
+    {
+      "metric": {
+        "hv": "hv1",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv1-sw1"
+      },
+      "value": [
+        1798410842.685,
+        "528"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv1",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv1-sw2"
+      },
+      "value": [
+        1798410842.685,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv2",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv2-sw1"
+      },
+      "value": [
+        1798410842.685,
+        "438156"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv2",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv2-sw2"
+      },
+      "value": [
+        1798410842.685,
+        "264"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv3",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv3-sw1"
+      },
+      "value": [
+        1798410842.685,
+        "264"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv3",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv3-sw2"
+      },
+      "value": [
+        1798410842.685,
+        "264"
+      ]
+    }
+  ],
+  "peak_tx_bps": [
+    {
+      "metric": {
+        "hv": "hv1",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv1-sw1"
+      },
+      "value": [
+        1798410842.687,
+        "438156"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv1",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv1-sw2"
+      },
+      "value": [
+        1798410842.687,
+        "1912"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv2",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv2-sw1"
+      },
+      "value": [
+        1798410842.687,
+        "1112"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv2",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv2-sw2"
+      },
+      "value": [
+        1798410842.687,
+        "1432"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv3",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv3-sw1"
+      },
+      "value": [
+        1798410842.687,
+        "264"
+      ]
+    },
+    {
+      "metric": {
+        "hv": "hv3",
+        "instance": "lab:9108",
+        "job": "teras",
+        "port": "hv3-sw2"
+      },
+      "value": [
+        1798410842.687,
+        "568"
+      ]
+    }
+  ],
+  "repairs": [
+    {
+      "metric": {
+        "__name__": "teras_repairs_total",
+        "instance": "lab:9108",
+        "job": "teras"
+      },
+      "value": [
+        1798410842.689,
+        "2"
+      ]
+    }
+  ],
+  "disabled": [
+    {
+      "metric": {
+        "__name__": "teras_repair_disabled",
+        "instance": "lab:9108",
+        "job": "teras"
+      },
+      "value": [
+        1798410842.689,
+        "0"
+      ]
+    }
+  ],
+  "state": [
+    {
+      "metric": {
+        "__name__": "teras_guard_state",
+        "instance": "lab:9108",
+        "job": "teras",
+        "state": "healthy"
+      },
+      "value": [
+        1798410842.69,
+        "1"
+      ]
+    }
+  ]
+}
