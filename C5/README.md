@@ -10,7 +10,9 @@ Use a Linux Docker host with Compose v2 or newer, OpenSSL, ports 3000 and 9090 f
 sudo bash C5/start.sh
 ```
 
-The script runs promtool against the config and alert rules, starts both services and opens the monitored C4 prompt. Use [Grafana](http://127.0.0.1:3000/d/teras-hub/overview) with user `admin` and the temporary password printed at startup. Keep that password out of screenshots. [Prometheus targets](http://127.0.0.1:9090/targets) and [alerts](http://127.0.0.1:9090/alerts) are available on the same host. Wait for C4 startup and at least two scrapes. The target is down until the lab starts.
+The first start builds a local image from the course image using [the lab Dockerfile](lab/Dockerfile). It needs internet access for Python packages and the base image's APT repositories. The [system tool installer](lab/install-tools.sh) adds missing tools including yanglint, Open vSwitch utilities and traffic measurement commands. Docker caches the dependency layers for later starts. No host Python installation is required for the launcher.
+
+Before starting services the script checks the gRPC, gNMI and Mininet imports, validates C4 intent and runs promtool against the config and alert rules. It then opens the monitored C4 prompt. Use [Grafana](http://127.0.0.1:3000/d/teras-hub/overview) with user `admin` and the temporary password printed at startup. Keep that password out of screenshots. [Prometheus targets](http://127.0.0.1:9090/targets) and [alerts](http://127.0.0.1:9090/alerts) are available on the same host. Wait for C4 startup and at least two scrapes. The target is down until the lab starts.
 
 ## Demonstration
 
