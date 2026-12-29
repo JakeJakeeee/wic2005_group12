@@ -1,9 +1,8 @@
 """Build the C5 and C6 reports from saved evidence. Run with python3 -m docs.make_operations."""
 from base64 import b64encode
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from C5 import report
 from docs.make_site import CSS, esc, home_page, load_site, nav
 
 
@@ -17,7 +16,7 @@ def write_page(part, title, body, adr, style=''):
     base = load_site()["repository"] + "/blob/main"
     results = Path(f"{part.upper()}/evidence/offline.txt").read_text()
     heading = f'<p class="meta">TERAS HUB / {part.upper()} · GROUP 12</p>'
-    if part == "c5":
+    if part in ("c5", "c6"):
         heading = ""
     document = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -84,6 +83,8 @@ def security_runs():
 
 
 def build_c5():
+    from C5 import report
+
     generated = datetime.now(report.MYT).strftime("%Y-%m-%d %H:%M MYT")
     write_page("c5", "C5 · Uplink monitoring and automatic repair", f"""
 <p class="meta">Owner Titustyf · generated {generated} ·
@@ -118,7 +119,10 @@ def build_c6():
                      f"<pre>{esc(latest.read_text())}</pre>")
     model = Path("C6/threat-model.md").read_text()
     rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in model.splitlines() if line.startswith("|")]
-    write_page("c6", "Tenant and management security", f"""
+    generated = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M MYT")
+    write_page("c6", "C6 · Tenant and management security", f"""
+<p class="meta">Owner Titustyf · generated {generated} ·
+<a href="{esc(load_site()['repository'])}/tree/main/C6">C6 folder</a></p>
 <p>{esc(model.splitlines()[2])}</p>
 {security_runs()}
 {container}

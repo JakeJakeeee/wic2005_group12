@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tenant and management security · Teras Hub</title><style>
+<title>C6 · Tenant and management security · Teras Hub</title><style>
 body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:1100px;margin:0 auto;padding:0 1rem 3rem;color:#1f2328;line-height:1.55}
 nav{display:flex;flex-wrap:wrap;gap:.4rem;padding:1rem 0;border-bottom:1px solid #d0d7de;margin-bottom:1.5rem}
 nav a,nav span{padding:.35rem .8rem;border:1px solid #d0d7de;border-radius:6px;text-decoration:none;color:#1f2328;font-size:.92rem}
@@ -27,11 +27,46 @@ a.card:hover{border-color:#1f2328}
 pre.mermaid{background:none;border:none;text-align:center}
 .diagram{border:1px solid #d0d7de;padding:.5rem;background:#fff} .diagram svg{width:100%;height:auto}
 </style></head>
-<body><nav><a href='../index.html'>Home</a><a href='../c1/index.html'>C1</a><a href='../c2/index.html'>C2</a><a href='../c3/index.html'>C3</a><a href='../c4/index.html'>C4</a><a href='../c5/index.html'>C5</a><span class='here'>C6</span><a href='../curveball/index.html'>CURVEBALL</a></nav><p class="meta">TERAS HUB / C6 · GROUP 12</p>
-<h1>Tenant and management security</h1>
+<body><nav><a href='../index.html'>Home</a><a href='../c1/index.html'>C1</a><a href='../c2/index.html'>C2</a><a href='../c3/index.html'>C3</a><a href='../c4/index.html'>C4</a><a href='../c5/index.html'>C5</a><span class='here'>C6</span><a href='../curveball/index.html'>CURVEBALL</a></nav>
+<h1>C6 · Tenant and management security</h1>
+<p class="meta">Owner Titustyf · generated 2026-12-29 23:46 MYT ·
+<a href="https://github.com/JakeJakeeee/wic2005_group12/tree/main/C6">C6 folder</a></p>
 <p>Assets include building access and camera traffic, tenant data, the management identity and startup call continuity. The tenants are mutually untrusted. The Docker host, repository maintainers and C4 lab process form the trusted administration boundary. Critical means control of building systems or network administration. High means service disruption or exposure of private data. Medium means degraded service or visibility.</p>
+<h2>Recorded management checks</h2><p>C4/evidence/20261229-150715-012020Z/session.txt</p><pre>[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[PASS] C4 rejected the role swap before Set
+[C6] Certificate-free Get failed UNAVAILABLE
+[PASS] Authenticated Get succeeded before and after. Configuration unchanged.</pre><p>C4/evidence/20261223-190826-402169Z/session.txt</p><pre>[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[PASS] C4 rejected the role swap before Set
+[C6] Certificate-free Get failed UNAVAILABLE
+[PASS] Authenticated Get succeeded before and after. Configuration unchanged.</pre><p>C4/evidence/20261223-183006-351295Z/session.txt</p><pre>[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[PASS] C4 rejected the role swap before Set
+[C6] Certificate-free Get failed UNAVAILABLE
+[PASS] Authenticated Get succeeded before and after. Configuration unchanged.</pre>
+<h2>Container security tests</h2><p>docker-20261229-150713-160978197Z.txt</p><pre>test_certificate_free_get_against_c4 (C6.test_security.SecurityTests.test_certificate_free_get_against_c4) ... VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[PASS] C4 rejected the role swap before Set
+I1229 15:07:14.138291      13 ssl_transport_security.cc:2696] Handshake failed with error SSL_ERROR_SSL: error:100000c0:SSL routines:OPENSSL_internal:PEER_DID_NOT_RETURN_A_CERTIFICATE
+[C6] Certificate-free Get failed UNAVAILABLE
+[PASS] Authenticated Get succeeded before and after. Configuration unchanged.
+ok
+test_certificate_required_real_tls_in_memory (C6.test_security.SecurityTests.test_certificate_required_real_tls_in_memory) ... [PASS] Trusted client accepted. Missing certificate rejected by TLS server.
+ok
+test_cross_tenant_permit_rejected (C6.test_security.SecurityTests.test_cross_tenant_permit_rejected) ... ok
+test_extra_tenant_allowed (C6.test_security.SecurityTests.test_extra_tenant_allowed) ... ok
+test_missing_or_duplicate_role_rejected (C6.test_security.SecurityTests.test_missing_or_duplicate_role_rejected) ... ok
+test_role_swap_rejected_without_editing_file (C6.test_security.SecurityTests.test_role_swap_rejected_without_editing_file) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.051s
+
+OK
+[PASS] C4 rejected the role swap before Set
+</pre>
+
 <h2>Threat model</h2><div style="overflow-x:auto"><table><thead><tr><th>Event</th><th>Impact and damage</th><th>Implemented control and demonstration</th><th>Remaining risk</th></tr></thead><tbody><tr><td>Tenant uses a building address</td><td>Critical. A tenant could reach CCTV or access devices.</td><td>Separate VNIs, C3 deny rules and C2 spoofed-address tests T15/T16. C4 tests delivery and denial on both IP families.</td><td>A compromised hypervisor is trusted by the overlay.</td></tr><tr><td>Engineer swaps the building and startup roles</td><td>High. The intent labels the wrong tenant as protected.</td><td>C6 binds names to roles in C4. The in-memory role swap must fail before Set.</td><td>Direct use of a lower-level builder bypasses this extra check.</td></tr><tr><td>Duplicate VNI or cross-tenant permit</td><td>Critical. Tenant traffic could escape its overlay.</td><td>C1 rejects both bad fixtures in C1/evidence/test-results.txt. C4 protects the original rules.</td><td>A privileged operator can change the validators. Review code changes.</td></tr><tr><td>Grafana password leaks</td><td>Medium. A reader could inspect operational data or alter visualisation settings.</td><td>Loopback host port, random session password, no write route from the exporter to gNMI. Check the Compose bindings.</td><td>Local administrators can inspect container settings. Replace the password by ending the lab.</td></tr><tr><td>Untrusted management client</td><td>Critical. Configuration and isolation could be changed.</td><td>C4 requires mutual TLS. C6 compares trusted and certificate-free read requests.</td><td>A stolen valid client key works until the session or certificate expires.</td></tr><tr><td>Host password or Docker authority leaks</td><td>Critical. An attacker could take control of the privileged lab and mounted files.</td><td>Only the Mininet service needs privilege. No host login password is stored in the project.</td><td>Host compromise defeats the lab boundary. Restrict host access and rotate leaked credentials.</td></tr><tr><td>Manual priority deletion or repeated repair</td><td>Medium to high. Calls degrade or repeated changes disrupt service.</td><td>C5 detects drift, limits writes and stops after failures. Offline tests exercise cooldown, stale plans and failed verification.</td><td>Limits reset when the disposable process ends.</td></tr><tr><td>Cable failure during uploads</td><td>High. Calls and transfers may stall.</td><td>Bond failover and priority scheduling. C2 records both repair paths and the curveball measures call gaps.</td><td>Single-link capacity falls and some call packets are lost.</td></tr></tbody></table></div>
 <h2>Demonstrate protection</h2>
+<p>From the Ubuntu host, run the security suite and open the lab.</p>
+<pre>sudo bash C6/start.sh</pre>
 <p>At the C4 prompt, run these commands on a healthy deployment.</p>
 <pre>verify
 test-security
@@ -41,7 +76,7 @@ The authenticated client must still read the same configuration before and after
 The separate offline TLS test checks the exact failure reason.</p>
 
 <h2>Offline verification</h2>
-<p>These are local tests. Use the lab procedure to collect live results.</p>
+<p>These test results are separate from the recorded Mininet session.</p>
 <details><summary>View test output</summary><pre>test_certificate_free_get_against_c4 (C6.test_security.SecurityTests.test_certificate_free_get_against_c4) ... skipped &#x27;gRPC, pygnmi and openssl required&#x27;
 test_certificate_required_real_tls_in_memory (C6.test_security.SecurityTests.test_certificate_required_real_tls_in_memory) ... ok
 test_cross_tenant_permit_rejected (C6.test_security.SecurityTests.test_cross_tenant_permit_rejected) ... ok
