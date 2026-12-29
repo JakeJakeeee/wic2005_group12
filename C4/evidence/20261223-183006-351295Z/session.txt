@@ -1,0 +1,754 @@
+Evidence C4/evidence/20261223-183006-351295Z
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+Starting current network from C1/teras.yaml and C2/topology.yaml
+
+*** Underlay (bond) on hv1
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
+  ip link set hv1-sw1 down
+  ip link set hv1-sw1 master bond0
+  ip link set hv1-sw2 down
+  ip link set hv1-sw2 master bond0
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.1/24 dev bond0
+  tc qdisc add dev hv1-sw1 root handle 1: htb default 20
+  tc class add dev hv1-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv1-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv1-sw2 root handle 1: htb default 20
+  tc class add dev hv1-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv1-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv1-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+
+*** Underlay (bond) on hv2
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
+  ip link set hv2-sw1 down
+  ip link set hv2-sw1 master bond0
+  ip link set hv2-sw2 down
+  ip link set hv2-sw2 master bond0
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.2/24 dev bond0
+  tc qdisc add dev hv2-sw1 root handle 1: htb default 20
+  tc class add dev hv2-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv2-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv2-sw2 root handle 1: htb default 20
+  tc class add dev hv2-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv2-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv2-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+
+*** Underlay (bond) on hv3
+  ip link add bond0 type bond mode balance-tlb tlb_dynamic_lb 0 xmit_hash_policy layer3+4 miimon 100
+  ip link set hv3-sw1 down
+  ip link set hv3-sw1 master bond0
+  ip link set hv3-sw2 down
+  ip link set hv3-sw2 master bond0
+  ip link set bond0 mtu 9000
+  ip link set bond0 up
+  ip addr add 10.83.0.3/24 dev bond0
+  tc qdisc add dev hv3-sw1 root handle 1: htb default 20
+  tc class add dev hv3-sw1 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw1 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv3-sw1 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+  tc qdisc add dev hv3-sw2 root handle 1: htb default 20
+  tc class add dev hv3-sw2 parent 1: classid 1:1 htb rate 100mbit ceil 100mbit quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:10 htb rate 10mbit ceil 100mbit prio 0 quantum 1514
+  tc class add dev hv3-sw2 parent 1:1 classid 1:20 htb rate 90mbit ceil 100mbit prio 1 quantum 1514
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 70 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x0800 0xffff at 48 match u8 17 0xff at 59 match u16 5004 0xffff at 72 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 90 flowid 1:10
+  tc filter add dev hv3-sw2 parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match u16 4789 0xffff at 22 match u32 0x00006400 0xffffff00 at 32 match u16 0x86dd 0xffff at 48 match u8 17 0xff at 56 match u16 5004 0xffff at 92 flowid 1:10
+
+*** Start isolated Open vSwitch on hv1
+  ovsdb-tool create /tmp/ovs_hv1/conf.db /usr/share/openvswitch/vswitch.ovsschema
+  ovsdb-server --remote=punix:/tmp/ovs_hv1/db.sock --pidfile=/tmp/ovs_hv1/ovsdb.pid --unixctl=/tmp/ovs_hv1/db.ctl --detach /tmp/ovs_hv1/conf.db
+  ovs-vswitchd unix:/tmp/ovs_hv1/db.sock --pidfile=/tmp/ovs_hv1/vswitchd.pid --unixctl=/tmp/ovs_hv1/switch.ctl --detach
+
+*** VTEP commands on hv1 (10.83.0.1), tenants: building-systems, research, startup
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-br hv1-br999 -- set bridge hv1-br999 datapath_type=netdev protocols=OpenFlow13
+  ip link set hv1-br999 up
+  ip link add vxlan999 type vxlan id 999 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan999 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-port hv1-br999 vxlan999
+  ip link set hv1-cam1 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-port hv1-br999 hv1-cam1
+  bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.3
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-br hv1-br200 -- set bridge hv1-br200 datapath_type=netdev protocols=OpenFlow13
+  ip link set hv1-br200 up
+  ip link add vxlan200 type vxlan id 200 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan200 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-port hv1-br200 vxlan200
+  ip link set hv1-rs1 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-port hv1-br200 hv1-rs1
+  bridge fdb append 00:00:00:00:00:00 dev vxlan200 dst 10.83.0.2
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-br hv1-br100 -- set bridge hv1-br100 datapath_type=netdev protocols=OpenFlow13
+  ip link set hv1-br100 up
+  ip link add vxlan100 type vxlan id 100 local 10.83.0.1 dstport 4789 dev bond0
+  ip link set vxlan100 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-port hv1-br100 vxlan100
+  ip link set hv1-st1 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv1/db.sock --may-exist add-port hv1-br100 hv1-st1
+  bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.2
+
+*** Start isolated Open vSwitch on hv2
+  ovsdb-tool create /tmp/ovs_hv2/conf.db /usr/share/openvswitch/vswitch.ovsschema
+  ovsdb-server --remote=punix:/tmp/ovs_hv2/db.sock --pidfile=/tmp/ovs_hv2/ovsdb.pid --unixctl=/tmp/ovs_hv2/db.ctl --detach /tmp/ovs_hv2/conf.db
+  ovs-vswitchd unix:/tmp/ovs_hv2/db.sock --pidfile=/tmp/ovs_hv2/vswitchd.pid --unixctl=/tmp/ovs_hv2/switch.ctl --detach
+
+*** VTEP commands on hv2 (10.83.0.2), tenants: research, startup
+  ovs-vsctl --db=unix:/tmp/ovs_hv2/db.sock --may-exist add-br hv2-br200 -- set bridge hv2-br200 datapath_type=netdev protocols=OpenFlow13
+  ip link set hv2-br200 up
+  ip link add vxlan200 type vxlan id 200 local 10.83.0.2 dstport 4789 dev bond0
+  ip link set vxlan200 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv2/db.sock --may-exist add-port hv2-br200 vxlan200
+  ip link set hv2-rs2 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv2/db.sock --may-exist add-port hv2-br200 hv2-rs2
+  bridge fdb append 00:00:00:00:00:00 dev vxlan200 dst 10.83.0.1
+  ovs-vsctl --db=unix:/tmp/ovs_hv2/db.sock --may-exist add-br hv2-br100 -- set bridge hv2-br100 datapath_type=netdev protocols=OpenFlow13
+  ip link set hv2-br100 up
+  ip link add vxlan100 type vxlan id 100 local 10.83.0.2 dstport 4789 dev bond0
+  ip link set vxlan100 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv2/db.sock --may-exist add-port hv2-br100 vxlan100
+  ip link set hv2-st2 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv2/db.sock --may-exist add-port hv2-br100 hv2-st2
+  bridge fdb append 00:00:00:00:00:00 dev vxlan100 dst 10.83.0.1
+
+*** Start isolated Open vSwitch on hv3
+  ovsdb-tool create /tmp/ovs_hv3/conf.db /usr/share/openvswitch/vswitch.ovsschema
+  ovsdb-server --remote=punix:/tmp/ovs_hv3/db.sock --pidfile=/tmp/ovs_hv3/ovsdb.pid --unixctl=/tmp/ovs_hv3/db.ctl --detach /tmp/ovs_hv3/conf.db
+  ovs-vswitchd unix:/tmp/ovs_hv3/db.sock --pidfile=/tmp/ovs_hv3/vswitchd.pid --unixctl=/tmp/ovs_hv3/switch.ctl --detach
+
+*** VTEP commands on hv3 (10.83.0.3), tenants: building-systems
+  ovs-vsctl --db=unix:/tmp/ovs_hv3/db.sock --may-exist add-br hv3-br999 -- set bridge hv3-br999 datapath_type=netdev protocols=OpenFlow13
+  ip link set hv3-br999 up
+  ip link add vxlan999 type vxlan id 999 local 10.83.0.3 dstport 4789 dev bond0
+  ip link set vxlan999 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv3/db.sock --may-exist add-port hv3-br999 vxlan999
+  ip link set hv3-cctv1 up
+  ovs-vsctl --db=unix:/tmp/ovs_hv3/db.sock --may-exist add-port hv3-br999 hv3-cctv1
+  bridge fdb append 00:00:00:00:00:00 dev vxlan999 dst 10.83.0.1
+
+*** OpenFlow 1.3 ACL (IPv4+IPv6) on hv1
+  ovs-ofctl -O OpenFlow13 del-flows hv1-br999
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=400,arp,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=400,icmp6,icmp_type=135,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=400,icmp6,icmp_type=136,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=200,udp,nw_src=10.83.99.0/24,nw_dst=10.83.99.0/24,tp_dst=514,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=200,udp,nw_src=10.83.99.1,nw_dst=10.83.99.2,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=200,udp,nw_src=10.83.99.2,nw_dst=10.83.99.1,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=200,udp6,ipv6_src=fd00:4883:99::/64,ipv6_dst=fd00:4883:99::/64,tp_dst=514,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=200,udp6,ipv6_src=fd00:4883:99::1,ipv6_dst=fd00:4883:99::2,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=200,udp6,ipv6_src=fd00:4883:99::2,ipv6_dst=fd00:4883:99::1,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=10,ip,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br999 priority=10,ipv6,actions=drop
+  ovs-ofctl -O OpenFlow13 del-flows hv1-br200
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=400,arp,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=400,icmp6,icmp_type=135,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=400,icmp6,icmp_type=136,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=300,ip,nw_dst=10.83.99.0/24,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=300,ipv6,ipv6_dst=fd00:4883:99::/64,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=22,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=22,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=22,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=22,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=10,ip,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br200 priority=10,ipv6,actions=drop
+  ovs-ofctl -O OpenFlow13 del-flows hv1-br100
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=400,arp,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=400,icmp6,icmp_type=135,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=400,icmp6,icmp_type=136,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=300,ip,nw_dst=10.83.99.0/24,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=300,ipv6,ipv6_dst=fd00:4883:99::/64,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=443,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=443,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=443,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=443,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,udp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=5004,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,udp,nw_src=10.83.10.1,nw_dst=10.83.10.2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,udp,nw_src=10.83.10.2,nw_dst=10.83.10.1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,udp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=5004,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,udp6,ipv6_src=fd00:4883:10::1,ipv6_dst=fd00:4883:10::2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=200,udp6,ipv6_src=fd00:4883:10::2,ipv6_dst=fd00:4883:10::1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=10,ip,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv1-br100 priority=10,ipv6,actions=drop
+
+*** OpenFlow 1.3 ACL (IPv4+IPv6) on hv2
+  ovs-ofctl -O OpenFlow13 del-flows hv2-br200
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=400,arp,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=400,icmp6,icmp_type=135,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=400,icmp6,icmp_type=136,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=300,ip,nw_dst=10.83.99.0/24,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=300,ipv6,ipv6_dst=fd00:4883:99::/64,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=22,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=22,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=22,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=22,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=10,ip,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br200 priority=10,ipv6,actions=drop
+  ovs-ofctl -O OpenFlow13 del-flows hv2-br100
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=400,arp,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=400,icmp6,icmp_type=135,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=400,icmp6,icmp_type=136,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=300,ip,nw_dst=10.83.99.0/24,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=300,ipv6,ipv6_dst=fd00:4883:99::/64,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=443,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,tcp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_src=443,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=443,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,tcp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_src=443,tcp_flags=+ack,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,udp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=5004,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,udp,nw_src=10.83.10.1,nw_dst=10.83.10.2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,udp,nw_src=10.83.10.2,nw_dst=10.83.10.1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,udp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=5004,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,udp6,ipv6_src=fd00:4883:10::1,ipv6_dst=fd00:4883:10::2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=200,udp6,ipv6_src=fd00:4883:10::2,ipv6_dst=fd00:4883:10::1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=10,ip,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv2-br100 priority=10,ipv6,actions=drop
+
+*** OpenFlow 1.3 ACL (IPv4+IPv6) on hv3
+  ovs-ofctl -O OpenFlow13 del-flows hv3-br999
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=400,arp,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=400,icmp6,icmp_type=135,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=400,icmp6,icmp_type=136,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=200,udp,nw_src=10.83.99.0/24,nw_dst=10.83.99.0/24,tp_dst=514,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=200,udp,nw_src=10.83.99.1,nw_dst=10.83.99.2,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=200,udp,nw_src=10.83.99.2,nw_dst=10.83.99.1,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=200,udp6,ipv6_src=fd00:4883:99::/64,ipv6_dst=fd00:4883:99::/64,tp_dst=514,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=200,udp6,ipv6_src=fd00:4883:99::1,ipv6_dst=fd00:4883:99::2,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=200,udp6,ipv6_src=fd00:4883:99::2,ipv6_dst=fd00:4883:99::1,tp_src=514,tp_dst=0x8000/0x8000,actions=normal
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=10,ip,actions=drop
+  ovs-ofctl -O OpenFlow13 add-flow hv3-br999 priority=10,ipv6,actions=drop
+
+OpenFlow ACL installation completed in 806.51 ms
+Initial live settings {"hv1/bond": {"dynamic": 0, "hash": "layer3+4", "miimon": 100, "mode": "balance-tlb", "primary": "none"}, "hv1/hv1-br100/acl": [], "hv1/hv1-br100/call": ["priority=200,udp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=5004,actions=normal", "priority=200,udp,nw_src=10.83.10.1,nw_dst=10.83.10.2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal", "priority=200,udp,nw_src=10.83.10.2,nw_dst=10.83.10.1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal", "priority=200,udp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=5004,actions=normal", "priority=200,udp6,ipv6_src=fd00:4883:10::1,ipv6_dst=fd00:4883:10::2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal", "priority=200,udp6,ipv6_src=fd00:4883:10::2,ipv6_dst=fd00:4883:10::1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal"], "hv1/hv1-br200/acl": [], "hv1/hv1-br999/acl": [], "hv1/hv1-sw1/priority": ["ipv4-dst", "ipv4-src", "ipv6-dst", "ipv6-src"], "hv1/hv1-sw1/queues": {"1:1": {"ceil": 100000, "rate": 100000}, "1:10": {"ceil": 100000, "prio": 0, "rate": 10000}, "1:20": {"ceil": 100000, "prio": 1, "rate": 90000}}, "hv1/hv1-sw2/priority": ["ipv4-dst", "ipv4-src", "ipv6-dst", "ipv6-src"], "hv1/hv1-sw2/queues": {"1:1": {"ceil": 100000, "rate": 100000}, "1:10": {"ceil": 100000, "prio": 0, "rate": 10000}, "1:20": {"ceil": 100000, "prio": 1, "rate": 90000}}, "hv2/bond": {"dynamic": 0, "hash": "layer3+4", "miimon": 100, "mode": "balance-tlb", "primary": "none"}, "hv2/hv2-br100/acl": [], "hv2/hv2-br100/call": ["priority=200,udp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=5004,actions=normal", "priority=200,udp,nw_src=10.83.10.1,nw_dst=10.83.10.2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal", "priority=200,udp,nw_src=10.83.10.2,nw_dst=10.83.10.1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal", "priority=200,udp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=5004,actions=normal", "priority=200,udp6,ipv6_src=fd00:4883:10::1,ipv6_dst=fd00:4883:10::2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal", "priority=200,udp6,ipv6_src=fd00:4883:10::2,ipv6_dst=fd00:4883:10::1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal"], "hv2/hv2-br200/acl": [], "hv2/hv2-sw1/priority": ["ipv4-dst", "ipv4-src", "ipv6-dst", "ipv6-src"], "hv2/hv2-sw1/queues": {"1:1": {"ceil": 100000, "rate": 100000}, "1:10": {"ceil": 100000, "prio": 0, "rate": 10000}, "1:20": {"ceil": 100000, "prio": 1, "rate": 90000}}, "hv2/hv2-sw2/priority": ["ipv4-dst", "ipv4-src", "ipv6-dst", "ipv6-src"], "hv2/hv2-sw2/queues": {"1:1": {"ceil": 100000, "rate": 100000}, "1:10": {"ceil": 100000, "prio": 0, "rate": 10000}, "1:20": {"ceil": 100000, "prio": 1, "rate": 90000}}, "hv3/bond": {"dynamic": 0, "hash": "layer3+4", "miimon": 100, "mode": "balance-tlb", "primary": "none"}, "hv3/hv3-br999/acl": [], "hv3/hv3-sw1/priority": ["ipv4-dst", "ipv4-src", "ipv6-dst", "ipv6-src"], "hv3/hv3-sw1/queues": {"1:1": {"ceil": 100000, "rate": 100000}, "1:10": {"ceil": 100000, "prio": 0, "rate": 10000}, "1:20": {"ceil": 100000, "prio": 1, "rate": 90000}}, "hv3/hv3-sw2/priority": ["ipv4-dst", "ipv4-src", "ipv6-dst", "ipv6-src"], "hv3/hv3-sw2/queues": {"1:1": {"ceil": 100000, "rate": 100000}, "1:10": {"ceil": 100000, "prio": 0, "rate": 10000}, "1:20": {"ceil": 100000, "prio": 1, "rate": 90000}}}
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 0 -> 1
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 0 -> 2
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 1 -> 2
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 1 -> 3
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+gNMI ready on 127.0.0.1:9339
+check | plan | apply | verify | drift | test-rollback | test-curveball
+policy add/remove TENANT tcp|udp PORT | policy modify TENANT tcp|udp OLD NEW
+fault remove-call-priority | fault remove-call-acl | fault remove-extra-acl | exit
+test-security | monitor-status (with --monitor)
+[C5] /metrics on port 9108. Automatic call priority repair enabled.
+C4> [C5] {'state': 'healthy', 'confirmations': 0, 'attempts': 0, 'repairs': 0, 'disabled': 0, 'last_check': 1798050619.7443175, 'utc': '2026-12-23T18:30:19.744328+00:00', 'error': None}
+C4> Command monitor-status
+{'state': 'healthy', 'confirmations': 0, 'attempts': 0, 'repairs': 0, 'disabled': 0, 'last_check': 1798050743.7215722}
+C4> Command drift
+CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+[PASS] No drift
+C4> Command fault remove-call-priority
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[TEST FAULT] Removed hv1/hv1-sw1/priority
+C4> [C5] {'state': 'pending', 'confirmations': 1, 'attempts': 0, 'repairs': 0, 'disabled': 0, 'last_check': 1798050810.5914474, 'utc': '2026-12-23T18:33:30.591455+00:00', 'error': None}
+PLAN - 1 changed setting
+  Uplinks with call priority changes - 1
+  hv1/hv1-sw1/priority off -> ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+[C5] Confirmed missing filters on hv1/hv1-sw1/priority. Applying one gNMI Set.
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 1 -> 2
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 2 -> 4
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 6 -> 7
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 7 -> 9
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 2 -> 3
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 4 -> 6
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 7 -> 8
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 9 -> 11
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[C5] {'state': 'repaired', 'confirmations': 0, 'attempts': 1, 'repairs': 1, 'disabled': 0, 'last_check': 1798050839.9604423, 'utc': '2026-12-23T18:33:59.960448+00:00', 'error': None}
+[C5] {'state': 'healthy', 'confirmations': 0, 'attempts': 1, 'repairs': 1, 'disabled': 0, 'last_check': 1798050845.099847, 'utc': '2026-12-23T18:34:05.099852+00:00', 'error': None}
+C4> Command monitor-status
+{'state': 'healthy', 'confirmations': 0, 'attempts': 1, 'repairs': 1, 'disabled': 0, 'last_check': 1798050886.2989757}
+C4> Command drift
+CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+[PASS] No drift
+C4> Command apply
+CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+APPLY - zero Set requests
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 3 -> 4
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 6 -> 8
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 9 -> 10
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 12 -> 14
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+C4> Command test-security
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 4 -> 5
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 8 -> 10
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 10 -> 11
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 14 -> 16
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[PASS] C4 rejected the role swap before Set
+[C6] Certificate-free Get failed UNAVAILABLE
+[PASS] Authenticated Get succeeded before and after. Configuration unchanged.
+C4> Command test-curveball
+CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 5 -> 6
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 10 -> 12
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 11 -> 12
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 16 -> 18
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+Uploads 0, cut call uplink False
+Call only, hv1-sw1 TX +1092176 bytes (100.00%), hv1-sw2 TX +0 bytes (0.00%), UDP lost 0/1050 (0.00%), mean jitter 0.26 ms, max arrival gap 24.44 ms at 1.341s, max sender gap 23.46 ms
+    cgroup CPU (100% per core) 4.72%, hv1-sw1 1: sent 1053 dropped 0, hv1-sw1 1:10 sent 1050 dropped 0, hv1-sw1 1:20 sent 3 dropped 0, hv1-sw2 1: sent 0 dropped 0, hv1-sw2 1:10 sent 0 dropped 0, hv1-sw2 1:20 sent 0 dropped 0
+Uploads 1, cut call uplink False
+Receiver 57.93 Mbps, TCP retransmissions 5341, hv1-sw1 TX +2209 bytes (0.00%), hv1-sw2 TX +166009937 bytes (100.00%), UDP lost 4/1050 (0.38%), mean jitter 0.14 ms, max arrival gap 40.42 ms at 12.380s, max sender gap 24.52 ms
+    cgroup CPU (100% per core) 98.04%, hv1-sw1 1: sent 15 dropped 0, hv1-sw1 1:10 sent 0 dropped 0, hv1-sw1 1:20 sent 15 dropped 0, hv1-sw2 1: sent 106499 dropped 0, hv1-sw2 1:10 sent 1050 dropped 0, hv1-sw2 1:20 sent 105449 dropped 0
+Uploads 8, cut call uplink False
+Receiver 124.76 Mbps, TCP retransmissions 16136, hv1-sw1 TX +203458275 bytes (55.89%), hv1-sw2 TX +160595799 bytes (44.11%), UDP lost 22/1050 (2.10%), mean jitter 0.23 ms, max arrival gap 41.76 ms at 16.561s, max sender gap 21.97 ms
+    cgroup CPU (100% per core) 141.18%, hv1-sw1 1: sent 130119 dropped 0, hv1-sw1 1:10 sent 0 dropped 0, hv1-sw1 1:20 sent 130119 dropped 0, hv1-sw2 1: sent 103045 dropped 0, hv1-sw2 1:10 sent 1050 dropped 0, hv1-sw2 1:20 sent 101995 dropped 0
+Uploads 8, cut call uplink True
+Receiver 104.81 Mbps, TCP retransmissions 22526, hv1-sw1 TX +317068602 bytes (68.60%), hv1-sw2 TX +145107623 bytes (31.40%), 8/8 uploads progressed after repair, both uplinks sent TCP uploads after repair, approximate sender Mbps before 117.95, during 69.42, after 127.90, UDP lost 38/1550 (2.45%), mean jitter 0.14 ms, max arrival gap 41.79 ms at 0.022s, max sender gap 24.09 ms, cut hv1-sw2, arrivals before/during/after 486/487/489, gap across cut 20.11 ms, gap across repair 19.93 ms
+    cgroup CPU (100% per core) 130.75%, hv1-sw1 1: sent 202913 dropped 0, hv1-sw1 1:10 sent 501 dropped 0, hv1-sw1 1:20 sent 202412 dropped 0, hv1-sw2 1: sent 93145 dropped 0, hv1-sw2 1:10 sent 1049 dropped 0, hv1-sw2 1:20 sent 92096 dropped 0
+CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 6 -> 7
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 12 -> 14
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 12 -> 13
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 18 -> 20
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[PASS] Curveball traffic checks completed. Review the measured call quality.
+C4> Command python3 -B -m unittest -b -v C5.test_monitor
+Unknown command
+C4> Command monitor-status
+{'state': 'healthy', 'confirmations': 0, 'attempts': 1, 'repairs': 1, 'disabled': 0, 'last_check': 1798051349.6359243}
+C4> Command drift
+CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 0 changed settings
+[PASS] No drift
+C4> Command fault remove-call-priority
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[TEST FAULT] Removed hv1/hv1-sw1/priority
+C4> [C5] {'state': 'pending', 'confirmations': 1, 'attempts': 1, 'repairs': 1, 'disabled': 0, 'last_check': 1798051395.950572, 'utc': '2026-12-23T18:43:15.950578+00:00', 'error': None}
+PLAN - 1 changed setting
+  Uplinks with call priority changes - 1
+  hv1/hv1-sw1/priority off -> ipv4-dst, ipv4-src, ipv6-dst, ipv6-src
+[C5] Confirmed missing filters on hv1/hv1-sw1/priority. Applying one gNMI Set.
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 7 -> 8
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 14 -> 16
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 14 -> 15
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 21 -> 23
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 8 -> 9
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 16 -> 18
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 15 -> 16
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 23 -> 25
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[C5] {'state': 'repaired', 'confirmations': 0, 'attempts': 2, 'repairs': 2, 'disabled': 0, 'last_check': 1798051425.3949552, 'utc': '2026-12-23T18:43:45.394961+00:00', 'error': None}
+[C5] {'state': 'healthy', 'confirmations': 0, 'attempts': 2, 'repairs': 2, 'disabled': 0, 'last_check': 1798051430.5543025, 'utc': '2026-12-23T18:43:50.554308+00:00', 'error': None}
+C4> Command fault remove-call-acl
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[TEST FAULT] Removed hv1/hv1-br100/call
+C4> [C5] {'state': 'manual', 'confirmations': 0, 'attempts': 2, 'repairs': 2, 'disabled': 0, 'last_check': 1798051610.978475, 'utc': '2026-12-23T18:46:50.978483+00:00', 'error': None}
+C4> Command plan
+CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 1 changed setting
+  hv1/hv1-br100/call
+    + priority=200,udp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=5004,actions=normal
+    + priority=200,udp,nw_src=10.83.10.1,nw_dst=10.83.10.2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp,nw_src=10.83.10.2,nw_dst=10.83.10.1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=5004,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::1,ipv6_dst=fd00:4883:10::2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::2,ipv6_dst=fd00:4883:10::1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+C4> Command apply
+CHECK - validating C1 intent and C2 topology
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+PLAN - 1 changed setting
+  hv1/hv1-br100/call
+    + priority=200,udp,nw_src=10.83.10.0/24,nw_dst=10.83.10.0/24,tp_dst=5004,actions=normal
+    + priority=200,udp,nw_src=10.83.10.1,nw_dst=10.83.10.2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp,nw_src=10.83.10.2,nw_dst=10.83.10.1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::/64,ipv6_dst=fd00:4883:10::/64,tp_dst=5004,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::1,ipv6_dst=fd00:4883:10::2,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+    + priority=200,udp6,ipv6_src=fd00:4883:10::2,ipv6_dst=fd00:4883:10::1,tp_src=5004,tp_dst=0x8000/0x8000,actions=normal
+Type apply to approve this exact plan > APPLY - sending approved changes through gNMI
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 9 -> 10
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 18 -> 20
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 17 -> 18
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 26 -> 28
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+APPLY - one gNMI Set
+VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] C2/topology.yaml is valid (with C1/teras.yaml).
+[PASS] IPv4 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 call used the priority queue
+[PASS] IPv4 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv4 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv4 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 10 -> 11
+[PASS] IPv4 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 20 -> 22
+[PASS] IPv4 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv4 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 st1 to st2 tcp/443
+       Expected st2, packets by endpoint {'st2': 6, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 st1 to st2 udp/5004
+       Expected st2, packets by endpoint {'st2': 1, 'rs1': 0, 'rs2': 0, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 call used the priority queue
+[PASS] IPv6 rs1 to rs2 tcp/22
+       Expected rs2, packets by endpoint {'st1': 0, 'st2': 0, 'rs2': 6, 'cam1': 0, 'cctv1': 0}
+[PASS] IPv6 cam1 to cctv1 udp/514
+       Expected cctv1, packets by endpoint {'st1': 0, 'st2': 0, 'rs1': 0, 'rs2': 0, 'cctv1': 1}
+[PASS] IPv6 rs1 to rs2 5004 blocked
+       Client result TIMEOUT, drop counter 18 -> 19
+[PASS] IPv6 st1 to st2 22 blocked
+       Client result TIMEOUT, drop counter 28 -> 30
+[PASS] IPv6 st1 to cctv1 443 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] IPv6 rs1 to cctv1 22 blocked (no route)
+       ACL hit not demonstrated.
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+C4> [C5] {'state': 'healthy', 'confirmations': 0, 'attempts': 2, 'repairs': 2, 'disabled': 0, 'last_check': 1798052438.0492613, 'utc': '2026-12-23T19:00:38.049279+00:00', 'error': None}
+C4> Command exit
