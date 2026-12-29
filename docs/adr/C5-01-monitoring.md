@@ -1,6 +1,9 @@
 # ADR C5-01 · Monitor uplinks and restore missing call priority
 
-**Accepted 24 December 2026 · Evidence updated 28 December 2026 · C5 · Titustyf**
+- **Date:** 24 December 2026 · Evidence updated 28 December 2026 
+- **Status:** Accepted
+- **Part:** C5
+- **Owner:** Titus Tan Yu Fan
 
 ## 1. What did Teras Hub need us to decide?
 
