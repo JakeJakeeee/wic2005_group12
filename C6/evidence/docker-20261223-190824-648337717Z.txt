@@ -1,0 +1,19 @@
+test_certificate_free_get_against_c4 (C6.test_security.SecurityTests.test_certificate_free_get_against_c4) ... VERIFY - reading live settings and testing IPv4, IPv6 and tenant isolation
+[PASS] VERIFY - configuration, dual-stack services and tenant isolation
+[PASS] C4 rejected the role swap before Set
+I1223 19:08:25.601238      15 ssl_transport_security.cc:2696] Handshake failed with error SSL_ERROR_SSL: error:100000c0:SSL routines:OPENSSL_internal:PEER_DID_NOT_RETURN_A_CERTIFICATE
+[C6] Certificate-free Get failed UNAVAILABLE
+[PASS] Authenticated Get succeeded before and after. Configuration unchanged.
+ok
+test_certificate_required_real_tls_in_memory (C6.test_security.SecurityTests.test_certificate_required_real_tls_in_memory) ... [PASS] Trusted client accepted. Missing certificate rejected by TLS server.
+ok
+test_cross_tenant_permit_rejected (C6.test_security.SecurityTests.test_cross_tenant_permit_rejected) ... ok
+test_extra_tenant_allowed (C6.test_security.SecurityTests.test_extra_tenant_allowed) ... ok
+test_missing_or_duplicate_role_rejected (C6.test_security.SecurityTests.test_missing_or_duplicate_role_rejected) ... ok
+test_role_swap_rejected_without_editing_file (C6.test_security.SecurityTests.test_role_swap_rejected_without_editing_file) ... [PASS] C4 rejected the role swap before Set
+ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.099s
+
+OK
