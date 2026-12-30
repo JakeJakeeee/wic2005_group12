@@ -79,12 +79,6 @@ python3 C3/make_page.py --run
 python3 C3/make_page.py
 ```
 
-**Rebuild from specific log or JSON files:**
-
-```bash
-python3 C3/make_page.py --run
-```
-
 ## AI Use
 
 - **Tool used:** Google Gemini.
