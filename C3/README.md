@@ -11,5 +11,5 @@ Part C3 enforces the `C1/teras.yaml` security policies across Teras Hub's three 
 - **What it did:**
   - Helped explain the C3 task requirements, dual-stack ACL concepts, and curveball implications.
   - Prepared and refined code (`C3/acl_tests.py`, `C3/make_page.py`, and ACL rule logic) based on my explanations, design intent, and debugging outputs from the Docker/Mininet environment.
-  - Assisted with drafting and editing the text for ADR `C3-01`, the one-page C3 report, and this README section.
-- **Ownership & verification:** All engineering decisions (including choosing OpenFlow 1.3 over static `nftables`) are my own and rest on our measured evidence. Every benchmark result, test log (`C3/evidence/acl_evidence.json`), and webpage screenshot comes directly from our own Mininet/Docker network, and I can explain all submitted code and configurations.
+  - Assisted with drafting and editing the text for ADR `C3-01`
+- **Ownership & verification:** All engineering decisions (including choosing OpenFlow 1.3 over static `nftables`) are my own and rest on our measured evidence. Every benchmark result, test log (`C3/evidence/acl_evidence.json`), and webpage screenshot comes directly from our own Mininet/Docker network
