@@ -49,3 +49,10 @@ python3 -B -m unittest -b -v C5.test_monitor
 ```
 
 [Offline test output](evidence/offline.txt) covers a real Linux loopback counter, simulated HTTP requests, worker lifecycle and simulated faults through the C4 transaction code. [ADR C5-01](../docs/adr/C5-01-monitoring.md) explains the choice. Only a live run supplies the Mininet and dashboard evidence.
+
+## AI use
+- **Tool:** Chatgpt Gemini -- Level 3
+I used AI to:
+- help design and implement the Prometheus exporter, Grafana dashboard, alert rules and automatic repair logic. Code suggestion for the C4 integration, Docker setup and automated tests. It also helped troubleshoot missing dependencies, draft the decision record and build the evidence page.
+
+

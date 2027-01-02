@@ -49,3 +49,9 @@ Certificates are short-lived and specific to one session. The management service
 ## Rebuild the security report
 
 Place reviewed PNG, JPEG or WebP screenshots in `C6/evidence/screenshots/`. Remove passwords or private information before including them. Run `python3 C6/make_page.py` from the repository root in a host terminal to rebuild `docs/c6/index.html`. The page includes selected checks from each saved C4 `test-security` transcript, the threat model, screenshots and offline results.
+
+## AI use
+- **Tool:** Chatgpt Gemini -- Level 3
+I used AI to:
+- help draft the threat model and decision record, implement the tenant-role checks, and write the security tests, Docker launcher and report generator. It also helped diagnose a certificate validation error and update the lab certificate authority’s key usage.
+
